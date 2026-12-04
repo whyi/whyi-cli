@@ -24,4 +24,14 @@ Use `whyi templates` to list built-in recipes or `whyi start --help` to view pro
 - **Maintenance:** Keep the Astro scripts and generated output paths covered by the CLI smoke tests.
 - **Removal:** Archive the recipe migration, remove its template and registry entry, and update discovery and packed-package tests.
 
+## API
+
+- **Command:** `whyi start api <directory>`
+- **Stack:** Dependency-free Node.js HTTP server
+- **Purpose:** A minimal API with a `/health` endpoint and native Node.js test tooling.
+- **Requirements:** Node.js 22.19 or newer and npm 9.6.5 or newer.
+- **Validation:** Builds the generated project and verifies `dist/server.mjs`.
+- **Maintenance:** Keep the health endpoint, native build script, and server smoke test covered.
+- **Removal:** Archive the recipe migration, remove its template and registry entry, and update discovery and packed-package tests.
+
 Both recipes generate native projects with no whyi runtime dependency. Existing files and partial launch state are protected by the shared launch engine.

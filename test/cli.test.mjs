@@ -7,14 +7,14 @@ import test from "node:test";
 
 const cliPath = path.resolve("dist/index.js");
 
-test("template registry exposes built-in blog and static templates", async () => {
+test("template registry exposes built-in blog, static, and API templates", async () => {
   const { getTemplate, listTemplates } = await import(
     `../dist/template-registry.js?test=${Date.now()}`
   );
 
   assert.deepEqual(
     listTemplates().map((template) => template.name),
-    ["blog", "static"],
+    ["blog", "static", "api"],
   );
   assert.equal(getTemplate("docs"), undefined);
 
@@ -39,6 +39,10 @@ test("template registry exposes built-in blog and static templates", async () =>
   ]);
   assert.equal(staticTemplate.directory, "templates/static");
   assert.ok(staticTemplate.maintenance.length > 0);
+  const apiTemplate = getTemplate("api");
+  assert.ok(apiTemplate);
+  assert.equal(apiTemplate.name, "api");
+  assert.deepEqual(apiTemplate.buildOutputs, ["dist/server.mjs"]);
 });
 
 test("package metadata and packed files expose an installable whyi command", async () => {
@@ -67,6 +71,8 @@ test("package metadata and packed files expose an installable whyi command", asy
     assert.ok(packedFiles.has("dist/templates/blog/package.json"));
     assert.ok(packedFiles.has("dist/templates/static/README.md"));
     assert.ok(packedFiles.has("dist/templates/static/package.json"));
+    assert.ok(packedFiles.has("dist/templates/api/README.md"));
+    assert.ok(packedFiles.has("dist/templates/api/package.json"));
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
@@ -163,6 +169,34 @@ test("start static creates, installs, and validates a complete static site", asy
     assert.match(
       await readFile(path.join(targetDirectory, "src/pages/about.astro"), "utf8"),
       /Built simply/,
+    );
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("start api creates, installs, builds, and validates a native Node API", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
+  const targetDirectory = path.join(tempDirectory, "nested", "my-api");
+
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const result = runCli(["start", "api", targetDirectory], fakeNpm.env);
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Native Node.js API build/);
+    assert.match(result.stdout, /Verify generated api project/);
+    assert.match(result.stdout, /Created and validated/);
+
+    const packageJson = JSON.parse(
+      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+    );
+    assert.equal(packageJson.name, "my-api");
+    assert.equal(packageJson.scripts.start, "node dist/server.mjs");
+    assert.equal(packageJson.scripts.test, "node --test");
+    assert.match(
+      await readFile(path.join(targetDirectory, "src/server.mjs"), "utf8"),
+      /\/health/,
     );
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
@@ -314,11 +348,13 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.match(startHelp.stdout, /Built-in project types:/);
   assert.match(startHelp.stdout, /blog\s+Create and validate a static Astro blog/);
   assert.match(startHelp.stdout, /static\s+Create and validate a static Astro site/);
+  assert.match(startHelp.stdout, /api\s+Create and validate a native Node\.js API/);
 
   const templates = runCli(["templates"]);
   assert.equal(templates.status, 0);
   assert.match(templates.stdout, /^blog\s+Create and validate a static Astro blog/m);
   assert.match(templates.stdout, /^static\s+Create and validate a static Astro site/m);
+  assert.match(templates.stdout, /^api\s+Create and validate a native Node\.js API/m);
 
   const unknownTemplate = runCli(["start", "unknown", "project"]);
   assert.equal(unknownTemplate.status, 2);
@@ -364,6 +400,7 @@ if (args[0] === "run" && args[1] === "build") {
     "dist/blog/index.html",
     "dist/blog/first-post/index.html",
     "dist/about/index.html",
+    "dist/server.mjs",
   ]) {
     const output = path.join(process.cwd(), file);
     mkdirSync(path.dirname(output), { recursive: true });

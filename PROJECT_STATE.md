@@ -45,13 +45,13 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 
 ## Current Milestone
 
-Milestone 8 is complete:
+Milestone 9 is complete:
 
-- Built-in recipes are listed through `whyi templates`.
-- `whyi start --help` displays all registered project types from the same registry.
-- Recipe metadata identifies template location and maintenance/removal guidance.
-- Per-recipe choices, prerequisites, validation, maintenance, and removal rules are documented in `docs/recipes.md`.
-- Tests verify registry metadata and both discovery surfaces.
+- A dependency-free native Node.js API is available through `whyi start api <directory>`.
+- The API template provides a health endpoint, native build script, test, and start command.
+- The shared launch engine installs, builds, and verifies `dist/server.mjs`.
+- All three curated recipes are included in discovery, documentation, and package contents.
+- Tests verify API creation, package metadata, build planning, and generated-project smoke setup.
 
 ## Completed Milestones
 
@@ -102,6 +102,11 @@ Milestone 8:
 - Recipe discovery is available through `whyi templates` and `whyi start --help`.
 - Registry metadata includes template location and maintenance guidance.
 - Built-in recipe choices and removal expectations are documented in `docs/recipes.md`.
+
+Milestone 9:
+
+- A native Node.js API recipe is registered alongside blog and static recipes.
+- The API template includes a health endpoint, build script, start command, and generated-project test.
 
 ## Repository State
 

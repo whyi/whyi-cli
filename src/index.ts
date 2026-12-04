@@ -80,6 +80,16 @@ startCommand
   .argument("<directory>", "Directory for the new static site")
   .action(async (directory: string) => launchTemplate("static", directory));
 
+startCommand
+  .command("api")
+  .description("Create and validate a native Node.js API")
+  .addHelpText(
+    "after",
+    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
+  )
+  .argument("<directory>", "Directory for the new API")
+  .action(async (directory: string) => launchTemplate("api", directory));
+
 async function launchTemplate(templateName: string, directory: string): Promise<void> {
   const template = getTemplate(templateName);
   if (!template) {
@@ -134,7 +144,8 @@ async function launchTemplate(templateName: string, directory: string): Promise<
     return;
   }
 
-  const fallbackName = templateName === "blog" ? "my-blog" : "my-site";
+  const fallbackName =
+    templateName === "blog" ? "my-blog" : templateName === "static" ? "my-site" : "my-api";
   const projectName = path.basename(targetDirectory) || fallbackName;
   const packageName = toPackageName(projectName, fallbackName);
   const recipeFiles = template.createFiles(projectName, packageName);
@@ -149,8 +160,12 @@ async function launchTemplate(templateName: string, directory: string): Promise<
   }
   console.log(`- Write ${recipeFiles.length} project files`);
   console.log("- Install dependencies with npm");
-  console.log("- Run the Astro production build");
-  console.log(`- Verify generated ${templateName} pages`);
+  console.log(`- Run the ${template.buildDescription}`);
+  console.log(
+    templateName === "blog" || templateName === "static"
+      ? `- Verify generated ${templateName} pages`
+      : "- Verify generated api project",
+  );
 
   try {
     await writeRecipeFiles(
@@ -185,7 +200,7 @@ async function launchTemplate(templateName: string, directory: string): Promise<
 
   await markPartialPhase(targetDirectory, template.name, "build");
   const buildResult = await runNpm(["run", "build"], targetDirectory);
-  if (!reportCommandFailure("Astro production build", buildResult, targetDirectory)) {
+  if (!reportCommandFailure(template.buildDescription, buildResult, targetDirectory)) {
     return;
   }
 

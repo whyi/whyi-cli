@@ -21,7 +21,7 @@
     "build": "tsc && node scripts/copy-template.mjs",
     "prepack": "npm run build",
     "dev": "tsx src/index.ts",
-    "test": "pnpm run build && node --test"
+    "test": "pnpm run build && node --test test/cli.test.mjs"
   },
   "dependencies": {
     "commander": "^14.0.2"

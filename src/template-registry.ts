@@ -1,11 +1,13 @@
 import { blogBuildOutputs, createBlogRecipe, type RecipeFile } from "./blog-recipe.js";
 import { createStaticRecipe, staticBuildOutputs } from "./static-recipe.js";
+import { apiBuildOutputs, createApiRecipe } from "./api-recipe.js";
 
 export interface TemplateDefinition {
   name: string;
   description: string;
   directory: string;
   maintenance: readonly string[];
+  buildDescription: string;
   nodeMinimum: string;
   npmMinimum: string;
   createFiles(projectName: string, packageName: string): RecipeFile[];
@@ -58,6 +60,7 @@ registerTemplate({
   npmMinimum: "9.6.5",
   createFiles: createBlogRecipe,
   buildOutputs: blogBuildOutputs,
+  buildDescription: "Astro production build",
   nextSteps: ["npm run dev"],
 });
 
@@ -73,5 +76,22 @@ registerTemplate({
   npmMinimum: "9.6.5",
   createFiles: createStaticRecipe,
   buildOutputs: staticBuildOutputs,
+  buildDescription: "Astro production build",
+  nextSteps: ["npm run dev"],
+});
+
+registerTemplate({
+  name: "api",
+  description: "Create and validate a native Node.js API",
+  directory: "templates/api",
+  maintenance: [
+    "Keep the native server, build script, and health endpoint smoke-tested.",
+    "Remove only after an archived migration and updated discovery tests.",
+  ],
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createApiRecipe,
+  buildOutputs: apiBuildOutputs,
+  buildDescription: "Native Node.js API build",
   nextSteps: ["npm run dev"],
 });

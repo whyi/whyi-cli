@@ -17,6 +17,9 @@ post were generated. The target must be empty or not exist.
 `whyi start static <directory>` creates a basic static Astro site with home and about
 pages. It follows the same prerequisite, conflict, install, build, and validation flow.
 
+`whyi start api <directory>` creates a dependency-free Node.js HTTP API with a health
+endpoint. It installs, builds, and verifies `dist/server.mjs` through the same launch flow.
+
 List the built-in project types with:
 
 ```bash
