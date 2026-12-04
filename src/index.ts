@@ -3,7 +3,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import path from "node:path";
 import { Command, CommanderError } from "commander";
-import { getTemplate } from "./template-registry.js";
+import { getTemplate, listTemplates } from "./template-registry.js";
 import {
   PARTIAL_STATE_FILE,
   inspectLaunchTarget,
@@ -43,6 +43,22 @@ program
 const startCommand = program
   .command("start")
   .description("Create a new project from a built-in recipe");
+
+startCommand.addHelpText(
+  "after",
+  `\nBuilt-in project types:\n${listTemplates()
+    .map((template) => `  ${template.name}  ${template.description}`)
+    .join("\n")}`,
+);
+
+program
+  .command("templates")
+  .description("List built-in project templates")
+  .action(() => {
+    for (const template of listTemplates()) {
+      console.log(`${template.name}  ${template.description}`);
+    }
+  });
 
 startCommand
   .command("blog")

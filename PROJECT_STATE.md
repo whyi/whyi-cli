@@ -45,13 +45,13 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 
 ## Current Milestone
 
-Milestone 7 is complete:
+Milestone 8 is complete:
 
-- The static Astro project is available through `whyi start static <directory>`.
-- Both built-in recipes share the reusable launch engine and exit-code behavior.
-- The static template includes project-specific README/package metadata, home, and about pages.
-- The build packages both blog and static templates.
-- Tests verify static-site creation, package substitution, build, and validation.
+- Built-in recipes are listed through `whyi templates`.
+- `whyi start --help` displays all registered project types from the same registry.
+- Recipe metadata identifies template location and maintenance/removal guidance.
+- Per-recipe choices, prerequisites, validation, maintenance, and removal rules are documented in `docs/recipes.md`.
+- Tests verify registry metadata and both discovery surfaces.
 
 ## Completed Milestones
 
@@ -96,6 +96,12 @@ Milestone 7:
 
 - A static Astro recipe is registered alongside the blog recipe.
 - Static-site launch uses the same launch engine, conflict protections, and partial-state handling.
+
+Milestone 8:
+
+- Recipe discovery is available through `whyi templates` and `whyi start --help`.
+- Registry metadata includes template location and maintenance guidance.
+- Built-in recipe choices and removal expectations are documented in `docs/recipes.md`.
 
 ## Repository State
 

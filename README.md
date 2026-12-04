@@ -17,6 +17,12 @@ post were generated. The target must be empty or not exist.
 `whyi start static <directory>` creates a basic static Astro site with home and about
 pages. It follows the same prerequisite, conflict, install, build, and validation flow.
 
+List the built-in project types with:
+
+```bash
+whyi templates
+```
+
 For development from a repository checkout:
 
 ```bash

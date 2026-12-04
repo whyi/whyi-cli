@@ -4,6 +4,8 @@ import { createStaticRecipe, staticBuildOutputs } from "./static-recipe.js";
 export interface TemplateDefinition {
   name: string;
   description: string;
+  directory: string;
+  maintenance: readonly string[];
   nodeMinimum: string;
   npmMinimum: string;
   createFiles(projectName: string, packageName: string): RecipeFile[];
@@ -47,6 +49,11 @@ export function listTemplates(): TemplateDefinition[] {
 registerTemplate({
   name: "blog",
   description: "Create and validate a static Astro blog",
+  directory: "templates/blog",
+  maintenance: [
+    "Keep native Astro scripts and build outputs smoke-tested.",
+    "Remove only after an archived migration and updated discovery tests.",
+  ],
   nodeMinimum: "22.19.0",
   npmMinimum: "9.6.5",
   createFiles: createBlogRecipe,
@@ -57,6 +64,11 @@ registerTemplate({
 registerTemplate({
   name: "static",
   description: "Create and validate a static Astro site",
+  directory: "templates/static",
+  maintenance: [
+    "Keep native Astro scripts and build outputs smoke-tested.",
+    "Remove only after an archived migration and updated discovery tests.",
+  ],
   nodeMinimum: "22.19.0",
   npmMinimum: "9.6.5",
   createFiles: createStaticRecipe,

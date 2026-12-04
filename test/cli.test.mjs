@@ -27,6 +27,8 @@ test("template registry exposes built-in blog and static templates", async () =>
     "dist/blog/first-post/index.html",
   ]);
   assert.equal(blog.createFiles("Example", "example").length > 0, true);
+  assert.equal(blog.directory, "templates/blog");
+  assert.ok(blog.maintenance.length > 0);
 
   const staticTemplate = getTemplate("static");
   assert.ok(staticTemplate);
@@ -35,6 +37,8 @@ test("template registry exposes built-in blog and static templates", async () =>
     "dist/index.html",
     "dist/about/index.html",
   ]);
+  assert.equal(staticTemplate.directory, "templates/static");
+  assert.ok(staticTemplate.maintenance.length > 0);
 });
 
 test("package metadata and packed files expose an installable whyi command", async () => {
@@ -302,6 +306,22 @@ test("CLI help and invalid usage have stable exit codes", () => {
   const missingArgument = runCli(["start", "blog"]);
   assert.equal(missingArgument.status, 2);
   assert.match(missingArgument.stderr, /required argument/);
+});
+
+test("template discovery is available in help and a dedicated command", () => {
+  const startHelp = runCli(["start", "--help"]);
+  assert.equal(startHelp.status, 0);
+  assert.match(startHelp.stdout, /Built-in project types:/);
+  assert.match(startHelp.stdout, /blog\s+Create and validate a static Astro blog/);
+  assert.match(startHelp.stdout, /static\s+Create and validate a static Astro site/);
+
+  const templates = runCli(["templates"]);
+  assert.equal(templates.status, 0);
+  assert.match(templates.stdout, /^blog\s+Create and validate a static Astro blog/m);
+  assert.match(templates.stdout, /^static\s+Create and validate a static Astro site/m);
+
+  const unknownTemplate = runCli(["start", "unknown", "project"]);
+  assert.equal(unknownTemplate.status, 2);
 });
 
 function runCli(args, environment = process.env) {

@@ -1,0 +1,27 @@
+# Built-in Recipes
+
+## Discovery
+
+Use `whyi templates` to list built-in recipes or `whyi start --help` to view project types alongside launch guidance.
+
+## Blog
+
+- **Command:** `whyi start blog <directory>`
+- **Stack:** Astro static site
+- **Purpose:** A small content-focused blog with a home page, blog index, and sample post.
+- **Requirements:** Node.js 22.19 or newer and npm 9.6.5 or newer.
+- **Validation:** Builds the generated project and verifies `dist/index.html`, `dist/blog/index.html`, and `dist/blog/first-post/index.html`.
+- **Maintenance:** Keep the Astro scripts and generated output paths covered by the CLI smoke tests.
+- **Removal:** Archive the recipe migration, remove its template and registry entry, and update discovery and packed-package tests.
+
+## Static
+
+- **Command:** `whyi start static <directory>`
+- **Stack:** Astro static site
+- **Purpose:** A minimal general-purpose static website with home and about pages.
+- **Requirements:** Node.js 22.19 or newer and npm 9.6.5 or newer.
+- **Validation:** Builds the generated project and verifies `dist/index.html` and `dist/about/index.html`.
+- **Maintenance:** Keep the Astro scripts and generated output paths covered by the CLI smoke tests.
+- **Removal:** Archive the recipe migration, remove its template and registry entry, and update discovery and packed-package tests.
+
+Both recipes generate native projects with no whyi runtime dependency. Existing files and partial launch state are protected by the shared launch engine.
