@@ -45,13 +45,13 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 
 ## Current Milestone
 
-Milestone 12 is complete:
+Milestone 13 is complete:
 
-- `whyi status [directory]` inspects existing blog, static, and API projects from native package structure.
-- `whyi dev [directory]` runs the project's native `npm run dev` script.
-- Lifecycle recognition adds no proprietary metadata or runtime dependency.
-- Unsupported directories receive explicit conflict guidance.
-- Tests cover status recognition, native development execution, and unsupported projects.
+- `.whyi/recipes.json` defines versioned local recipe metadata and template paths.
+- Local recipes are validated for names, paths, build outputs, and next steps.
+- Template directories cannot escape the project or contain symbolic links.
+- Local recipes use the shared launch engine and fixed npm install/build operations.
+- Discovery reads static data only and never executes recipe code.
 
 ## Completed Milestones
 

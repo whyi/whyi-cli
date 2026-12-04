@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -478,6 +478,111 @@ test("project-local configuration reset requires explicit local scope", async ()
     assert.equal(reset.status, 0, reset.stderr);
     assert.match(reset.stdout, /config.*removed/i);
     await assert.rejects(readFile(configPath, "utf8"));
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("governed local recipe loads without discovery-time code execution", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-local-recipe-"));
+  const recipeDirectory = path.join(tempDirectory, ".whyi", "recipes");
+  const templateDirectory = path.join(recipeDirectory, "docs");
+  const targetDirectory = path.join(tempDirectory, "my-docs");
+
+  try {
+    await mkdir(templateDirectory, { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "recipes.json"),
+      JSON.stringify({
+        version: 1,
+        recipes: [{
+          name: "docs",
+          description: "Create and validate a local docs site",
+          templateDirectory: ".whyi/recipes/docs",
+          buildOutputs: ["dist/index.html"],
+          nextSteps: ["npm run dev"],
+        }],
+      }),
+    );
+    await writeFile(
+      path.join(templateDirectory, "package.json"),
+      JSON.stringify({
+        name: "{{PACKAGE_NAME}}",
+        scripts: { dev: "node dev.mjs", build: "node build.mjs" },
+      }),
+    );
+    await writeFile(
+      path.join(templateDirectory, "README.md"),
+      "# {{PROJECT_NAME}}\n",
+    );
+
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const launch = runCli(["start", "docs", targetDirectory], fakeNpm.env, tempDirectory);
+    assert.equal(launch.status, 0, launch.stderr);
+    assert.match(launch.stdout, /Create and validate a local docs site/);
+
+    const packageJson = JSON.parse(
+      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+    );
+    assert.equal(packageJson.name, "my-docs");
+    assert.equal(
+      await readFile(path.join(targetDirectory, "README.md"), "utf8"),
+      "# my-docs\n",
+    );
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("local recipe manifest rejects path escape and symbolic links", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-local-invalid-"));
+
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "recipes.json"),
+      JSON.stringify({
+        version: 1,
+        recipes: [{
+          name: "outside",
+          description: "Outside",
+          templateDirectory: "../outside",
+          buildOutputs: ["dist/index.html"],
+          nextSteps: ["npm run dev"],
+        }],
+      }),
+    );
+    const escape = runCli(["templates"], process.env, tempDirectory);
+    assert.equal(escape.status, 2);
+    assert.match(escape.stderr, /templateDirectory must stay inside/);
+
+    await rm(path.join(tempDirectory, ".whyi", "recipes.json"));
+    await mkdir(path.join(tempDirectory, "recipe"), { recursive: true });
+    await writeFile(path.join(tempDirectory, "recipe", "README.md"), "# Test\n");
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "recipes.json"),
+      JSON.stringify({
+        version: 1,
+        recipes: [{
+          name: "linked",
+          description: "Linked",
+          templateDirectory: "recipe",
+          buildOutputs: ["dist/index.html"],
+          nextSteps: ["npm run dev"],
+        }],
+      }),
+    );
+    await mkdir(path.join(tempDirectory, "linked-target"), { recursive: true });
+    await writeFile(path.join(tempDirectory, "linked-target", "README.md"), "# Linked\n");
+    await rm(path.join(tempDirectory, "recipe", "README.md"), { force: true });
+    await symlink(
+      "../linked-target/README.md",
+      path.join(tempDirectory, "recipe", "README.md"),
+    );
+    const linked = runCli(["templates"], process.env, tempDirectory);
+    assert.equal(linked.status, 2);
+    assert.match(linked.stderr, /cannot contain symbolic links/);
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }

@@ -35,3 +35,14 @@ Use `whyi templates` to list built-in recipes or `whyi start --help` to view pro
 - **Removal:** Archive the recipe migration, remove its template and registry entry, and update discovery and packed-package tests.
 
 Both recipes generate native projects with no whyi runtime dependency. Existing files and partial launch state are protected by the shared launch engine.
+
+## Local Recipe Governance
+
+Local recipes use `.whyi/recipes.json` as a versioned static manifest. Each entry
+defines a name, description, in-project template directory, build outputs, and
+next steps. The launcher validates names and paths, rejects symbolic links and
+template paths outside the project, and applies the same prerequisite, conflict,
+partial-state, npm install/build, and output-validation phases as built-in recipes.
+
+Discovery never executes recipe code. Local recipe execution remains limited to
+the native `npm install` and `npm run build` operations.

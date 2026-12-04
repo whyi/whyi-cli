@@ -4,8 +4,9 @@ import { spawn, spawnSync } from "node:child_process";
 import { lstat, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { Command, CommanderError } from "commander";
-import { getTemplate, listTemplates } from "./template-registry.js";
+import { getTemplate, listTemplates, registerTemplate } from "./template-registry.js";
 import { ConfigError, loadEffectiveConfig } from "./config.js";
+import { loadLocalRecipes, LocalRecipeError } from "./local-recipe.js";
 import {
   PARTIAL_STATE_FILE,
   inspectLaunchTarget,
@@ -25,6 +26,27 @@ const EXIT_CODES = {
   validation: 6,
   cancelled: 7,
 } as const;
+
+let localRecipeLoadError: LocalRecipeError | undefined;
+let localRecipes: Awaited<ReturnType<typeof loadLocalRecipes>> = [];
+try {
+  localRecipes = await loadLocalRecipes(process.cwd());
+  for (const recipe of localRecipes) {
+    if (getTemplate(recipe.name)) {
+      throw new LocalRecipeError(
+        `Local recipe name "${recipe.name}" conflicts with a built-in recipe.`,
+        path.join(process.cwd(), ".whyi", "recipes.json"),
+      );
+    }
+    registerTemplate(recipe);
+  }
+} catch (error) {
+  if (error instanceof LocalRecipeError) {
+    localRecipeLoadError = error;
+  } else {
+    throw error;
+  }
+}
 
 let cancellationRequested = false;
 let activeChild: ReturnType<typeof spawn> | undefined;
@@ -167,6 +189,18 @@ startCommand
   )
   .argument("[directory]", "Directory for the new API")
   .action(async (directory?: string) => launchTemplate("api", directory));
+
+for (const recipe of localRecipes) {
+  startCommand
+    .command(recipe.name)
+    .description(recipe.description)
+    .addHelpText(
+      "after",
+      `\nRequirements: Node.js ${recipe.nodeMinimum.replace(/\.0$/, "")}+ and npm ${recipe.npmMinimum}+.\nThe target must be empty or not exist; dependencies are installed and the local build is verified.`,
+    )
+    .argument("[directory]", `Directory for the ${recipe.name} project`)
+    .action(async (directory?: string) => launchTemplate(recipe.name, directory));
+}
 
 async function lifecycleDirectory(directory?: string): Promise<string> {
   if (directory) {
@@ -475,7 +509,12 @@ async function launchTemplate(
 }
 
 try {
-  await program.parseAsync();
+  if (localRecipeLoadError) {
+    console.error(`Error: ${localRecipeLoadError.message}`);
+    process.exitCode = EXIT_CODES.usage;
+  } else {
+    await program.parseAsync();
+  }
 } catch (error) {
   if (error instanceof CommanderError) {
     process.exitCode =

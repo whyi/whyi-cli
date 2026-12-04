@@ -51,6 +51,28 @@ Reset only project-local configuration explicitly:
 whyi config reset --local
 ```
 
+## Local recipes
+
+Add governed local recipes under `.whyi/recipes.json`:
+
+```json
+{
+  "version": 1,
+  "recipes": [
+    {
+      "name": "docs",
+      "description": "Create and validate a local docs site",
+      "templateDirectory": ".whyi/recipes/docs",
+      "buildOutputs": ["dist/index.html"],
+      "nextSteps": ["npm run dev"]
+    }
+  ]
+}
+```
+
+Template directories must stay inside the project and cannot contain symbolic links.
+Discovery reads static JSON and template files only; it never executes recipe code.
+
 Inspect or start an existing generated project through its native tooling:
 
 ```bash
