@@ -45,13 +45,13 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 
 ## Current Milestone
 
-Milestone 5 is complete:
+Milestone 6 is complete:
 
-- A reusable launch engine now owns target inspection, recipe file creation, partial-state tracking, and build-output validation.
-- Interrupted or failed launches write `.whyi-partial.json` with the current phase.
-- Repeated launches detect partial project state and refuse to overwrite it until the directory is deliberately replaced or cleaned.
-- The CLI retains deterministic plan, error, cancellation, and exit-code behavior.
-- Tests cover successful launch, filesystem conflicts, build failure, and partial-state retry protection.
+- The package is publishable and exposes the `whyi` executable through its `bin` entry.
+- Package metadata declares Node.js 22.19 or newer and includes the distribution and built-in templates.
+- The build copies templates with an OS-neutral Node script and marks the CLI executable.
+- README documents global installation, repository development use, and local package verification.
+- Tests verify package metadata, executable permissions, and packed template contents.
 
 ## Completed Milestones
 
@@ -86,6 +86,12 @@ Milestone 5:
 - Launch phases use reusable target, file-generation, and output-validation helpers.
 - Partial project state is recorded and detected across install, build, and validation failures.
 
+Milestone 6:
+
+- The CLI package exposes a working `whyi` executable.
+- Distribution contents include compiled CLI files and the built-in blog template.
+- Package, build, and local pack verification are documented and tested.
+
 ## Repository State
 
 The implementation currently uses:
@@ -104,8 +110,7 @@ The generated project remains a native Astro site and has no whyi runtime depend
 ## Known Usage Limitations
 
 - The CLI currently requires an explicit target directory; `whyi start blog` alone is not supported.
-- The documented development invocation is `node dist/index.js start blog <directory>`. A persistent, straightforward installation path for the `whyi` command is not yet documented or verified.
-- In a user-local npm setup, `npm link --prefix` failed. A shell function invoking the built CLI was verified as a temporary, session-only workaround.
+- Third-party and remote recipe installation remains outside the current MVP.
 
 ## MVP Milestone Backlog
 

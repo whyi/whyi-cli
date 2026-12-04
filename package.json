@@ -1,19 +1,25 @@
 {
   "name": "whyi",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "An opinionated project launcher.",
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.19.0"
   },
   "packageManager": "pnpm@10.34.9",
   "bin": {
     "whyi": "./dist/index.js"
   },
+  "files": [
+    "dist",
+    "templates",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
-    "build": "tsc && mkdir -p dist/templates && cp -R templates/blog dist/templates/blog",
+    "build": "tsc && node scripts/copy-template.mjs",
+    "prepack": "npm run build",
     "dev": "tsx src/index.ts",
     "test": "pnpm run build && node --test"
   },

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -27,6 +27,35 @@ test("template registry exposes only the built-in blog template", async () => {
     "dist/blog/first-post/index.html",
   ]);
   assert.equal(blog.createFiles("Example", "example").length > 0, true);
+});
+
+test("package metadata and packed files expose an installable whyi command", async () => {
+  const packageJson = JSON.parse(await readFile("package.json", "utf8"));
+  assert.equal(packageJson.private, undefined);
+  assert.equal(packageJson.bin.whyi, "./dist/index.js");
+  assert.equal(packageJson.engines.node, ">=22.19.0");
+  assert.ok(packageJson.files.includes("dist"));
+  assert.ok(packageJson.files.includes("templates"));
+
+  const executable = await stat("dist/index.js");
+  assert.equal(executable.mode & 0o111, 0o111);
+
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-pack-"));
+  try {
+    const packed = spawnSync(
+      "npm",
+      ["pack", "--json", "--ignore-scripts", "--pack-destination", tempDirectory],
+      { cwd: path.resolve("."), encoding: "utf8" },
+    );
+    assert.equal(packed.status, 0, packed.stderr);
+    const result = JSON.parse(packed.stdout)[0];
+    const packedFiles = new Set(result.files.map((file) => file.path));
+    assert.ok(packedFiles.has("dist/index.js"));
+    assert.ok(packedFiles.has("dist/templates/blog/README.md"));
+    assert.ok(packedFiles.has("dist/templates/blog/package.json"));
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
 });
 
 test("built-in blog template files provide README and package substitution", async () => {

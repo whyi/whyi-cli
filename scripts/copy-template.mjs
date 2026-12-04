@@ -1,0 +1,18 @@
+import { chmod, cp, mkdir, rm } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const repositoryDirectory = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+);
+const destinationDirectory = path.join(repositoryDirectory, "dist", "templates");
+
+await rm(destinationDirectory, { recursive: true, force: true });
+await mkdir(destinationDirectory, { recursive: true });
+await cp(
+  path.join(repositoryDirectory, "templates", "blog"),
+  path.join(destinationDirectory, "blog"),
+  { recursive: true },
+);
+await chmod(path.join(repositoryDirectory, "dist", "index.js"), 0o755);

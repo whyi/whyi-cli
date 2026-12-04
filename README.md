@@ -5,14 +5,30 @@ An opinionated project launcher that creates native projects with curated defaul
 ## Usage
 
 ```bash
-pnpm install
-pnpm run build
-node dist/index.js start blog ./my-blog
+npm install --global whyi
+whyi --help
+whyi start blog ./my-blog
 ```
 
 `whyi start blog <directory>` creates a static Astro blog, installs its dependencies
 with npm, runs the production build, and checks that the home, blog index, and sample
 post were generated. The target must be empty or not exist.
+
+For development from a repository checkout:
+
+```bash
+pnpm install
+pnpm run build
+node dist/index.js --help
+node dist/index.js start blog ./my-blog
+```
+
+To verify the package layout locally:
+
+```bash
+npm pack
+npm install --global ./whyi-0.1.0.tgz
+```
 
 ## Requirements
 
