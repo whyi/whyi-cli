@@ -1,10 +1,18 @@
 #!/usr/bin/env node
 
 import { spawn, spawnSync } from "node:child_process";
-import { access, lstat, mkdir, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Command, CommanderError } from "commander";
 import { getTemplate } from "./template-registry.js";
+import {
+  PARTIAL_STATE_FILE,
+  inspectLaunchTarget,
+  markPartialPhase,
+  readPartialState,
+  removePartialState,
+  validateBuildOutputs,
+  writeRecipeFiles,
+} from "./launch-engine.js";
 
 const EXIT_CODES = {
   success: 0,
@@ -51,33 +59,43 @@ program
     }
 
     const targetDirectory = path.resolve(directory);
-    let targetExists = true;
+    let targetState;
 
     try {
-      const targetStat = await lstat(targetDirectory);
-      if (!targetStat.isDirectory() || targetStat.isSymbolicLink()) {
-        console.error(`Error: Target is not a directory: ${targetDirectory}`);
-        process.exitCode = EXIT_CODES.conflict;
-        return;
-      }
-
-      const existingEntries = await readdir(targetDirectory);
-      if (existingEntries.length > 0) {
-        console.error(`Error: Directory is not empty: ${targetDirectory}`);
-        process.exitCode = EXIT_CODES.conflict;
-        return;
-      }
+      targetState = await inspectLaunchTarget(targetDirectory);
     } catch (error) {
       if (!isFileSystemError(error)) {
         throw error;
       }
 
       if (error.code !== "ENOENT") {
-        reportFileSystemError(error, targetDirectory);
+        if (error.code === "ENOTDIR") {
+          console.error(`Error: Target is not a directory: ${targetDirectory}`);
+          process.exitCode = EXIT_CODES.conflict;
+        } else if (error.code === "ENOTEMPTY") {
+          console.error(`Error: Directory is not empty: ${targetDirectory}`);
+          process.exitCode = EXIT_CODES.conflict;
+        } else {
+          reportFileSystemError(error, targetDirectory);
+        }
         return;
       }
 
-      targetExists = false;
+      targetState = { exists: false, partial: false };
+    }
+
+    if (targetState.partial) {
+      let phase = "unknown";
+      try {
+        phase = (await readPartialState(targetDirectory)).phase;
+      } catch {
+        phase = "unknown";
+      }
+      console.error(
+        `Error: Partial project state was detected (${phase}). Remove ${PARTIAL_STATE_FILE} and any generated files intentionally, or start in a new empty directory.`,
+      );
+      process.exitCode = EXIT_CODES.conflict;
+      return;
     }
 
     if (!checkPrerequisites(template.nodeMinimum, template.npmMinimum, template.description)) {
@@ -93,7 +111,7 @@ program
     const recipeFiles = template.createFiles(projectName, packageName);
 
     console.log(`Plan: Create and validate an Astro blog at ${targetDirectory}`);
-    if (!targetExists) {
+    if (!targetState.exists) {
       console.log("- Create the target directory");
     }
     console.log(`- Write ${recipeFiles.length} project files`);
@@ -102,24 +120,14 @@ program
     console.log("- Verify generated blog pages");
 
     try {
-      if (!targetExists) {
-        await mkdir(targetDirectory, { recursive: true });
-      }
-
-      for (const file of recipeFiles) {
-        if (cancellationRequested) {
-          reportCancellation("Project file creation", targetDirectory);
-          return;
-        }
-
-        const filePath = path.join(targetDirectory, file.path);
-        await mkdir(path.dirname(filePath), { recursive: true });
-        if (cancellationRequested) {
-          reportCancellation("Project file creation", targetDirectory);
-          return;
-        }
-        await writeFile(filePath, file.contents, { encoding: "utf8", flag: "wx" });
-      }
+      await writeRecipeFiles(
+        targetDirectory,
+        targetState,
+        recipeFiles,
+        template.name,
+        () => cancellationRequested,
+        (operation) => reportCancellation(operation, targetDirectory),
+      );
     } catch (error) {
       if (!isFileSystemError(error)) {
         throw error;
@@ -134,6 +142,8 @@ program
       return;
     }
 
+    await markPartialPhase(targetDirectory, template.name, "dependency-install");
+
     const installResult = await runNpm(
       ["install", "--no-audit", "--no-fund"],
       targetDirectory,
@@ -142,35 +152,40 @@ program
       return;
     }
 
+    await markPartialPhase(targetDirectory, template.name, "build");
+
     const buildResult = await runNpm(["run", "build"], targetDirectory);
     if (!reportCommandFailure("Astro production build", buildResult, targetDirectory)) {
       return;
     }
 
-    for (const output of template.buildOutputs) {
-      try {
-        await access(path.join(targetDirectory, output));
-      } catch (error) {
-        if (!isFileSystemError(error)) {
-          throw error;
-        }
-
-        if (error.code === "ENOENT") {
-          console.error(
-            `Error: Project validation failed; expected ${output} was not generated.`,
-          );
-          process.exitCode = EXIT_CODES.validation;
-        } else {
-          reportFileSystemError(error, targetDirectory);
-        }
-        return;
+    await markPartialPhase(targetDirectory, template.name, "validation");
+    let validation;
+    try {
+      validation = await validateBuildOutputs(
+        targetDirectory,
+        template.buildOutputs,
+        () => cancellationRequested,
+        (operation) => reportCancellation(operation, targetDirectory),
+      );
+    } catch (error) {
+      if (!isFileSystemError(error)) {
+        throw error;
       }
-
-      if (cancellationRequested) {
-        reportCancellation("Project validation", targetDirectory);
-        return;
-      }
+      reportFileSystemError(error, targetDirectory);
+      return;
     }
+    if (!validation.valid) {
+      if (validation.missing) {
+        console.error(
+          `Error: Project validation failed; expected ${validation.missing} was not generated.`,
+        );
+        process.exitCode = EXIT_CODES.validation;
+      }
+      return;
+    }
+
+    await removePartialState(targetDirectory);
 
     console.log(`Created and validated ${targetDirectory}`);
     console.log("Next steps:");

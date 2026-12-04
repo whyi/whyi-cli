@@ -186,6 +186,26 @@ test("start blog reports a failed native build and retains the project for recov
   }
 });
 
+test("start blog recognizes partial project state and refuses to overwrite it", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
+  const targetDirectory = path.join(tempDirectory, "my-blog");
+
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory, {
+      WHYI_TEST_FAIL_BUILD: "1",
+    });
+    const first = runCli(["start", "blog", targetDirectory], fakeNpm.env);
+    assert.equal(first.status, 5);
+
+    const retry = runCli(["start", "blog", targetDirectory], fakeNpm.env);
+    assert.equal(retry.status, 4);
+    assert.match(retry.stderr, /Partial project state was detected \(build\)/);
+    assert.match(retry.stderr, /\.whyi-partial\.json/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("start blog reports failed output validation with its dedicated exit code", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
   const targetDirectory = path.join(tempDirectory, "my-blog");

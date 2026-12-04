@@ -45,13 +45,13 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 
 ## Current Milestone
 
-Milestone 4 is complete:
+Milestone 5 is complete:
 
-- The built-in blog template lives in `templates/blog/` in the repository.
-- Generated projects include template-backed `README.md` and `package.json` files.
-- Project names and package names are substituted into template files at generation time.
-- The build copies the template directory into the CLI distribution.
-- Registry and CLI tests verify template discovery and README/package substitution.
+- A reusable launch engine now owns target inspection, recipe file creation, partial-state tracking, and build-output validation.
+- Interrupted or failed launches write `.whyi-partial.json` with the current phase.
+- Repeated launches detect partial project state and refuse to overwrite it until the directory is deliberately replaced or cleaned.
+- The CLI retains deterministic plan, error, cancellation, and exit-code behavior.
+- Tests cover successful launch, filesystem conflicts, build failure, and partial-state retry protection.
 
 ## Completed Milestones
 
@@ -80,6 +80,11 @@ Milestone 4:
 - The built-in blog files are stored inside the repository.
 - Template placeholders generate project-specific README and package metadata.
 - The package build includes the blog template in the distributable CLI.
+
+Milestone 5:
+
+- Launch phases use reusable target, file-generation, and output-validation helpers.
+- Partial project state is recorded and detected across install, build, and validation failures.
 
 ## Repository State
 
