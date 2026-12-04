@@ -7,6 +7,28 @@ import test from "node:test";
 
 const cliPath = path.resolve("dist/index.js");
 
+test("template registry exposes only the built-in blog template", async () => {
+  const { getTemplate, listTemplates } = await import(
+    `../dist/template-registry.js?test=${Date.now()}`
+  );
+
+  assert.deepEqual(
+    listTemplates().map((template) => template.name),
+    ["blog"],
+  );
+  assert.equal(getTemplate("docs"), undefined);
+
+  const blog = getTemplate("blog");
+  assert.ok(blog);
+  assert.equal(blog.name, "blog");
+  assert.deepEqual(blog.buildOutputs, [
+    "dist/index.html",
+    "dist/blog/index.html",
+    "dist/blog/first-post/index.html",
+  ]);
+  assert.equal(blog.createFiles("Example", "example").length > 0, true);
+});
+
 test("start blog creates, installs, and validates a complete Astro project", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
   const targetDirectory = path.join(tempDirectory, "nested", "my-blog");

@@ -42,7 +42,17 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 
 ## Current Milestone
 
-Milestone 1 is complete:
+Milestone 2 is complete:
+
+- A central template registry provides lookup and enumeration for built-in project templates.
+- The Astro blog is registered as the `blog` template in the registry.
+- Launch execution resolves the selected template through the registry instead of importing recipe-specific setup into the command implementation.
+- The template contract defines metadata, prerequisites, file generation, build outputs, and next-step guidance for future templates.
+- Registry and CLI tests verify the blog registration and that unregistered template names remain unavailable.
+
+## Completed Milestones
+
+Milestone 1:
 
 - The `whyi start blog <directory>` command exists.
 - Node.js 22.19+ and npm 9.6.5+ prerequisites are checked before changes.
@@ -61,6 +71,7 @@ The implementation currently uses:
 - TypeScript
 - Commander.js
 - pnpm
+- A central built-in template registry
 - A built-in Astro blog recipe with native npm scripts
 - Node.js built-in filesystem and process APIs
 - Node.js built-in test runner
@@ -76,7 +87,7 @@ The generated project remains a native Astro site and has no whyi runtime depend
 
 ## Next Milestone
 
-Milestone 2: Reliable Launch Engine.
+Milestone 3: Reliable Launch Engine.
 
 1. Extract a reusable recipe execution model as additional recipes are introduced.
 2. Improve interruption handling and safe recovery from partial project creation.

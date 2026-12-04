@@ -1,0 +1,54 @@
+import { blogBuildOutputs, createBlogRecipe, type RecipeFile } from "./blog-recipe.js";
+
+export interface TemplateDefinition {
+  name: string;
+  description: string;
+  nodeMinimum: string;
+  npmMinimum: string;
+  createFiles(projectName: string, packageName: string): RecipeFile[];
+  buildOutputs: readonly string[];
+  nextSteps: readonly string[];
+}
+
+export class TemplateRegistry {
+  private readonly templates = new Map<string, TemplateDefinition>();
+
+  register(template: TemplateDefinition): void {
+    if (this.templates.has(template.name)) {
+      throw new Error(`Template "${template.name}" is already registered.`);
+    }
+    this.templates.set(template.name, template);
+  }
+
+  get(name: string): TemplateDefinition | undefined {
+    return this.templates.get(name);
+  }
+
+  list(): TemplateDefinition[] {
+    return Array.from(this.templates.values());
+  }
+}
+
+export const templateRegistry = new TemplateRegistry();
+
+export function registerTemplate(template: TemplateDefinition): void {
+  templateRegistry.register(template);
+}
+
+export function getTemplate(name: string): TemplateDefinition | undefined {
+  return templateRegistry.get(name);
+}
+
+export function listTemplates(): TemplateDefinition[] {
+  return templateRegistry.list();
+}
+
+registerTemplate({
+  name: "blog",
+  description: "Create and validate a static Astro blog",
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createBlogRecipe,
+  buildOutputs: blogBuildOutputs,
+  nextSteps: ["npm run dev"],
+});

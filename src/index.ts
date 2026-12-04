@@ -4,7 +4,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { access, lstat, mkdir, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Command, CommanderError } from "commander";
-import { blogBuildOutputs, createBlogRecipe } from "./blog-recipe.js";
+import { getTemplate } from "./template-registry.js";
 
 const EXIT_CODES = {
   success: 0,
@@ -43,6 +43,13 @@ program
   )
   .argument("<directory>", "Directory for the new blog")
   .action(async (directory: string) => {
+    const template = getTemplate("blog");
+    if (!template) {
+      console.error("Error: The blog template is not registered.");
+      process.exitCode = EXIT_CODES.execution;
+      return;
+    }
+
     const targetDirectory = path.resolve(directory);
     let targetExists = true;
 
@@ -73,7 +80,7 @@ program
       targetExists = false;
     }
 
-    if (!checkPrerequisites()) {
+    if (!checkPrerequisites(template.nodeMinimum, template.npmMinimum, template.description)) {
       return;
     }
     if (cancellationRequested) {
@@ -83,7 +90,7 @@ program
 
     const projectName = path.basename(targetDirectory) || "my-blog";
     const packageName = toPackageName(projectName);
-    const recipeFiles = createBlogRecipe(projectName, packageName);
+    const recipeFiles = template.createFiles(projectName, packageName);
 
     console.log(`Plan: Create and validate an Astro blog at ${targetDirectory}`);
     if (!targetExists) {
@@ -140,7 +147,7 @@ program
       return;
     }
 
-    for (const output of blogBuildOutputs) {
+    for (const output of template.buildOutputs) {
       try {
         await access(path.join(targetDirectory, output));
       } catch (error) {
@@ -168,7 +175,9 @@ program
     console.log(`Created and validated ${targetDirectory}`);
     console.log("Next steps:");
     console.log(`  cd ${JSON.stringify(path.relative(process.cwd(), targetDirectory) || ".")}`);
-    console.log("  npm run dev");
+    for (const nextStep of template.nextSteps) {
+      console.log(`  ${nextStep}`);
+    }
   });
 
 try {
@@ -186,10 +195,14 @@ try {
   }
 }
 
-function checkPrerequisites(): boolean {
-  if (!isVersionAtLeast(process.versions.node, "22.19.0")) {
+function checkPrerequisites(
+  nodeMinimum: string,
+  npmMinimum: string,
+  templateDescription: string,
+): boolean {
+  if (!isVersionAtLeast(process.versions.node, nodeMinimum)) {
     console.error(
-      `Error: The blog recipe requires Node.js 22.19 or newer; found ${process.versions.node}.`,
+      `Error: ${templateDescription} requires Node.js ${nodeMinimum.replace(/\.0$/, "")} or newer; found ${process.versions.node}.`,
     );
     process.exitCode = EXIT_CODES.prerequisite;
     return false;
@@ -200,9 +213,13 @@ function checkPrerequisites(): boolean {
     shell: process.platform === "win32",
     windowsHide: true,
   });
-  if (npmCheck.error || npmCheck.status !== 0 || !isVersionAtLeast(npmCheck.stdout, "9.6.5")) {
+  if (
+    npmCheck.error ||
+    npmCheck.status !== 0 ||
+    !isVersionAtLeast(npmCheck.stdout, npmMinimum)
+  ) {
     console.error(
-      "Error: The blog recipe requires npm 9.6.5 or newer. Install or update npm and try again.",
+      `Error: ${templateDescription} requires npm ${npmMinimum} or newer. Install or update npm and try again.`,
     );
     process.exitCode = EXIT_CODES.prerequisite;
     return false;
