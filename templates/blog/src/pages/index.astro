@@ -1,0 +1,53 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+---
+
+<SiteLayout title="{{HTML_PROJECT_NAME}} — Home">
+  <main class="home">
+    <p class="eyebrow">A small corner of the internet</p>
+    <h1>Stories, notes,<br />and ideas.</h1>
+    <p class="intro">Welcome to {{HTML_PROJECT_NAME}}. Take a look around and stay awhile.</p>
+    <a class="button" href="/blog/">Read the blog <span aria-hidden="true">→</span></a>
+  </main>
+</SiteLayout>
+
+<style>
+  .home {
+    max-width: 60rem;
+    margin: 7rem auto;
+    padding: 0 1.25rem;
+  }
+
+  .eyebrow {
+    color: #a34f2d;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin: 1rem 0;
+    font-size: clamp(3rem, 8vw, 6rem);
+    font-weight: 500;
+    letter-spacing: -0.06em;
+    line-height: 1.02;
+  }
+
+  .intro {
+    max-width: 34rem;
+    color: #655e55;
+    font-size: 1.2rem;
+  }
+
+  .button {
+    display: inline-flex;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding: 0.7rem 1rem;
+    border: 1px solid #24211f;
+    border-radius: 0.25rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+</style>

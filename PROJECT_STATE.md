@@ -42,13 +42,13 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 
 ## Current Milestone
 
-Milestone 2 is complete:
+Milestone 4 is complete:
 
-- A central template registry provides lookup and enumeration for built-in project templates.
-- The Astro blog is registered as the `blog` template in the registry.
-- Launch execution resolves the selected template through the registry instead of importing recipe-specific setup into the command implementation.
-- The template contract defines metadata, prerequisites, file generation, build outputs, and next-step guidance for future templates.
-- Registry and CLI tests verify the blog registration and that unregistered template names remain unavailable.
+- The built-in blog template lives in `templates/blog/` in the repository.
+- Generated projects include template-backed `README.md` and `package.json` files.
+- Project names and package names are substituted into template files at generation time.
+- The build copies the template directory into the CLI distribution.
+- Registry and CLI tests verify template discovery and README/package substitution.
 
 ## Completed Milestones
 
@@ -87,10 +87,8 @@ The generated project remains a native Astro site and has no whyi runtime depend
 
 ## Next Milestone
 
-Milestone 3: Reliable Launch Engine.
+Milestone 5: Lifecycle Convenience.
 
-1. Extract a reusable recipe execution model as additional recipes are introduced.
-2. Improve interruption handling and safe recovery from partial project creation.
-3. Expand structured validation and filesystem race-condition coverage.
-4. Verify the complete launch flow across supported operating systems.
-5. Establish and document a reliable CLI installation and command-discovery workflow.
+1. Add common post-generation lifecycle commands.
+2. Keep lifecycle behavior native to generated projects.
+3. Preserve deterministic plan and validation output.

@@ -1,0 +1,55 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+---
+
+<SiteLayout title="Blog — {{HTML_PROJECT_NAME}}">
+  <main class="content">
+    <p class="eyebrow">The journal</p>
+    <h1>Latest writing</h1>
+    <article>
+      <p class="date">{{POST_DATE}} · 3 min read</p>
+      <h2><a href="/blog/first-post/">A beginning, not a blank page</a></h2>
+      <p>A few thoughts on starting small, finding a rhythm, and making a place your own.</p>
+    </article>
+  </main>
+</SiteLayout>
+
+<style>
+  .content {
+    max-width: 46rem;
+    margin: 5rem auto;
+    padding: 0 1.25rem;
+  }
+
+  .eyebrow,
+  .date {
+    color: #8a7662;
+    font-size: 0.9rem;
+  }
+
+  h1 {
+    margin: 0.5rem 0 3rem;
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    font-weight: 500;
+    letter-spacing: -0.04em;
+  }
+
+  article {
+    padding: 1.5rem 0;
+    border-top: 1px solid #e8dfd3;
+  }
+
+  h2 {
+    margin: 0.25rem 0;
+    font-size: 1.8rem;
+  }
+
+  article > p:last-child {
+    color: #655e55;
+  }
+
+  a {
+    text-decoration-color: #bf6d45;
+    text-underline-offset: 0.2em;
+  }
+</style>

@@ -13,7 +13,7 @@
     "whyi": "./dist/index.js"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && mkdir -p dist/templates && cp -R templates/blog dist/templates/blog",
     "dev": "tsx src/index.ts",
     "test": "pnpm run build && node --test"
   },

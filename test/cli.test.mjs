@@ -29,6 +29,29 @@ test("template registry exposes only the built-in blog template", async () => {
   assert.equal(blog.createFiles("Example", "example").length > 0, true);
 });
 
+test("built-in blog template files provide README and package substitution", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const readmeTemplate = await readFile("templates/blog/README.md", "utf8");
+  const packageTemplate = await readFile("templates/blog/package.json", "utf8");
+
+  assert.match(readmeTemplate, /{{PROJECT_NAME}}/);
+  assert.match(packageTemplate, /{{PACKAGE_NAME}}/);
+
+  const { getTemplate } = await import(
+    `../dist/template-registry.js?test=${Date.now()}`
+  );
+  const blog = getTemplate("blog");
+  assert.ok(blog);
+
+  const files = blog.createFiles("My <Blog>", "my-blog");
+  const readme = files.find((file) => file.path === "README.md");
+  const pkg = files.find((file) => file.path === "package.json");
+  assert.ok(readme);
+  assert.ok(pkg);
+  assert.match(readme.contents, /^# My <Blog>/);
+  assert.equal(JSON.parse(pkg.contents).name, "my-blog");
+});
+
 test("start blog creates, installs, and validates a complete Astro project", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
   const targetDirectory = path.join(tempDirectory, "nested", "my-blog");
