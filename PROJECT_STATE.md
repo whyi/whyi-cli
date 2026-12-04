@@ -45,13 +45,12 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 
 ## Current Milestone
 
-Milestone 13 is complete:
+Milestone 14 is complete:
 
-- `.whyi/recipes.json` defines versioned local recipe metadata and template paths.
-- Local recipes are validated for names, paths, build outputs, and next steps.
-- Template directories cannot escape the project or contain symbolic links.
-- Local recipes use the shared launch engine and fixed npm install/build operations.
-- Discovery reads static data only and never executes recipe code.
+- CI validates Linux, macOS, and Windows on Node.js 22.
+- A release acceptance script verifies package metadata, executable permissions, required files, and npm tarball contents.
+- Tagged and manually dispatched release workflows preserve the package tarball as an artifact.
+- Installation, upgrade, rollback, release gating, and known limitations are documented.
 
 ## Completed Milestones
 
@@ -122,6 +121,17 @@ Milestone 12:
 
 - Existing native projects can be inspected with `whyi status`.
 - Existing generated projects can run their native development command with `whyi dev`.
+
+Milestone 13:
+
+- Governed local recipe manifests are loaded from `.whyi/recipes.json`.
+- Local recipe paths, names, output paths, and templates are validated.
+- Discovery does not execute local recipe code.
+
+Milestone 14:
+
+- Supported-platform CI and release artifact verification are complete.
+- Installation, upgrade, rollback, release gates, and known limitations are documented.
 
 ## Repository State
 

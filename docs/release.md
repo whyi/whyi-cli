@@ -1,0 +1,39 @@
+# Release Process
+
+## Acceptance Gate
+
+Before publishing whyi:
+
+1. Run `pnpm install --frozen-lockfile`.
+2. Run `pnpm test` on Node.js 22.19 or newer.
+3. Run `pnpm run release-check`.
+4. Confirm the three built-in recipes remain discoverable and launchable.
+5. Confirm the package archive contains the CLI, built-in templates, README, and license.
+
+`pnpm run release-check` verifies package metadata, executable permissions on
+non-Windows platforms, required distribution files, and the contents of `npm pack`.
+
+## Installation
+
+Publish or install a generated package tarball:
+
+```bash
+npm install --global ./whyi-0.1.0.tgz
+whyi --help
+```
+
+## Upgrade and Rollback
+
+- Upgrade: install the newer package version over the existing global package.
+- Verify: run `whyi --version`, `whyi templates`, and one release smoke launch.
+- Rollback: install the previously known-good package tarball with npm.
+- Configuration: reset only project-local `.whyi.json` if it is incompatible;
+  user configuration is not removed by the normal rollback flow.
+
+## Known Limitations
+
+- The MVP requires an explicit target directory unless target configuration supplies one.
+- Blog, static, and API are the curated built-in recipes.
+- Lifecycle support is limited to native `npm run dev` and project status inspection.
+- Remote and signed third-party recipes are outside the MVP.
+- Partial launch state requires deliberate cleanup or a fresh target directory.

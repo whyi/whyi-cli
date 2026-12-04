@@ -105,6 +105,9 @@ npm pack
 npm install --global ./whyi-0.1.0.tgz
 ```
 
+For release acceptance, upgrade, rollback, and known limitations, see
+[Release Process](docs/release.md).
+
 ## Requirements
 
 - Node.js 22.19 or newer
