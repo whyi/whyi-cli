@@ -45,11 +45,14 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 Milestone 1 is complete:
 
 - The `whyi start blog <directory>` command exists.
-- A missing target directory is created recursively.
-- A non-empty target directory is refused without modification.
-- An empty target directory receives a minimal `README.md`.
-- TypeScript builds successfully.
-- CLI tests cover successful creation and existing-directory protection.
+- Node.js 22.19+ and npm 9.6.5+ prerequisites are checked before changes.
+- A concise plan is printed before creating project files.
+- The built-in Astro recipe creates a home page, blog index, sample post, and native npm scripts.
+- npm installs dependencies and runs the generated project's production build.
+- The launcher verifies the generated static pages and reports next steps.
+- Non-empty, non-directory, and symlink targets are refused; filesystem errors are classified.
+- CLI tests cover the recipe, prerequisites, conflicts, build failures, help, and usage exit codes.
+- GitHub Actions runs the build and CLI tests on Node.js 22.
 
 ## Repository State
 
@@ -58,19 +61,18 @@ The implementation currently uses:
 - TypeScript
 - Commander.js
 - pnpm
-- Node.js built-in filesystem APIs
+- A built-in Astro blog recipe with native npm scripts
+- Node.js built-in filesystem and process APIs
 - Node.js built-in test runner
+- GitHub Actions for build and CLI test automation
 
-The working tree was initialized and the planning documents plus MVP implementation were committed as separate logical commits.
+The generated project remains a native Astro site and has no whyi runtime dependency. The recipe has been verified by installing its dependencies and completing its native production build.
 
-## Next Tasks
+## Next Milestone
 
-1. Run a remote fetch and verify `origin/main` before continuing.
-2. Add a meaningful project license and package metadata if required.
-3. Improve error handling for file-target conflicts and permission failures.
-4. Add plan-before-change output to the `start` command.
-5. Add prerequisite detection for the blog recipe.
-6. Add one complete, validated blog scaffolding recipe.
-7. Validate the generated project with its native build command.
-8. Refine help text and stable exit codes.
-9. Add CI for build and CLI tests.
+Milestone 2: Reliable Launch Engine.
+
+1. Extract a reusable recipe execution model as additional recipes are introduced.
+2. Improve interruption handling and safe recovery from partial project creation.
+3. Expand structured validation and filesystem race-condition coverage.
+4. Verify the complete launch flow across supported operating systems.

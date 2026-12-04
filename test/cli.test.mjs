@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -7,41 +7,227 @@ import test from "node:test";
 
 const cliPath = path.resolve("dist/index.js");
 
-test("start blog creates README.md", async () => {
+test("start blog creates, installs, and validates a complete Astro project", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
   const targetDirectory = path.join(tempDirectory, "nested", "my-blog");
 
   try {
-    const result = spawnSync(
-      process.execPath,
-      [cliPath, "start", "blog", targetDirectory],
-      { encoding: "utf8" },
-    );
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const result = runCli(["start", "blog", targetDirectory], fakeNpm.env);
 
     assert.equal(result.status, 0, result.stderr);
-    assert.match(await readFile(path.join(targetDirectory, "README.md"), "utf8"), /^# my-blog/);
+    assert.match(result.stdout, /Plan: Create and validate an Astro blog/);
+    assert.match(result.stdout, /Install dependencies with npm/);
+    assert.match(result.stdout, /Created and validated/);
+    assert.match(result.stdout, /npm run dev/);
+
+    const packageJson = JSON.parse(
+      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+    );
+    assert.equal(packageJson.name, "my-blog");
+    assert.equal(packageJson.scripts.build, "astro build");
+    assert.deepEqual(packageJson.engines, {
+      node: ">=22.19.0",
+      npm: ">=9.6.5",
+    });
+    assert.equal(packageJson.dependencies.astro, "^5.13.5");
+    assert.match(
+      await readFile(path.join(targetDirectory, "src/pages/blog/first-post.astro"), "utf8"),
+      /A beginning, not a blank page/,
+    );
+
+    const calls = (await readFile(fakeNpm.callsPath, "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    assert.deepEqual(calls, [
+      ["--version"],
+      ["install", "--no-audit", "--no-fund"],
+      ["run", "build"],
+    ]);
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
 });
 
-test("start blog refuses a non-empty directory", async () => {
+test("start blog refuses a non-empty directory without modifying it", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
   const targetDirectory = path.join(tempDirectory, "my-blog");
   await mkdir(targetDirectory);
   await writeFile(path.join(targetDirectory, "KEEP.txt"), "keep");
 
   try {
-    const result = spawnSync(
-      process.execPath,
-      [cliPath, "start", "blog", targetDirectory],
-      { encoding: "utf8" },
-    );
+    const result = runCli(["start", "blog", targetDirectory]);
 
-    assert.equal(result.status, 1);
+    assert.equal(result.status, 4);
     assert.match(result.stderr, /Directory is not empty/);
     assert.equal(await readFile(path.join(targetDirectory, "KEEP.txt"), "utf8"), "keep");
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
 });
+
+test("start blog refuses a file target without modifying it", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
+  const targetFile = path.join(tempDirectory, "not-a-directory");
+  await writeFile(targetFile, "keep");
+
+  try {
+    const result = runCli(["start", "blog", targetFile]);
+
+    assert.equal(result.status, 4);
+    assert.match(result.stderr, /Target is not a directory/);
+    assert.equal(await readFile(targetFile, "utf8"), "keep");
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("start blog reports a missing npm prerequisite without creating files", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
+  const emptyPath = path.join(tempDirectory, "empty-path");
+  const targetDirectory = path.join(tempDirectory, "my-blog");
+  await mkdir(emptyPath);
+
+  try {
+    const result = runCli(["start", "blog", targetDirectory], {
+      PATH: emptyPath,
+    });
+
+    assert.equal(result.status, 3);
+    assert.match(result.stderr, /npm 9\.6\.5 or newer/);
+    await assert.rejects(readFile(path.join(targetDirectory, "package.json")));
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("start blog rejects an outdated npm version before creating files", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
+  const targetDirectory = path.join(tempDirectory, "my-blog");
+
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory, {
+      WHYI_TEST_NPM_VERSION: "9.2.0",
+    });
+    const result = runCli(["start", "blog", targetDirectory], fakeNpm.env);
+
+    assert.equal(result.status, 3);
+    assert.match(result.stderr, /npm 9\.6\.5 or newer/);
+    await assert.rejects(readFile(path.join(targetDirectory, "package.json")));
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("start blog reports a failed native build and retains the project for recovery", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
+  const targetDirectory = path.join(tempDirectory, "my-blog");
+
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory, {
+      WHYI_TEST_FAIL_BUILD: "1",
+    });
+    const result = runCli(["start", "blog", targetDirectory], fakeNpm.env);
+
+    assert.equal(result.status, 5);
+    assert.match(result.stderr, /Astro production build failed/);
+    assert.equal(
+      JSON.parse(await readFile(path.join(targetDirectory, "package.json"), "utf8")).name,
+      "my-blog",
+    );
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("start blog reports failed output validation with its dedicated exit code", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
+  const targetDirectory = path.join(tempDirectory, "my-blog");
+
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory, {
+      WHYI_TEST_SKIP_BUILD_OUTPUT: "1",
+    });
+    const result = runCli(["start", "blog", targetDirectory], fakeNpm.env);
+
+    assert.equal(result.status, 6);
+    assert.match(result.stderr, /expected dist\/index\.html was not generated/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("CLI help and invalid usage have stable exit codes", () => {
+  const help = runCli(["start", "blog", "--help"]);
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /Node\.js 22\.19\+/);
+  assert.match(help.stdout, /target must be empty or not exist/i);
+
+  const missingArgument = runCli(["start", "blog"]);
+  assert.equal(missingArgument.status, 2);
+  assert.match(missingArgument.stderr, /required argument/);
+});
+
+function runCli(args, environment = process.env) {
+  return spawnSync(process.execPath, [cliPath, ...args], {
+    encoding: "utf8",
+    env: environment,
+  });
+}
+
+async function createFakeNpm(tempDirectory, extraEnvironment = {}) {
+  const binDirectory = path.join(tempDirectory, "fake-bin");
+  const npmPath = path.join(binDirectory, "npm");
+  const callsPath = path.join(tempDirectory, "npm-calls.jsonl");
+  await mkdir(binDirectory);
+  await writeFile(
+    npmPath,
+    `#!/usr/bin/env node
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+const args = process.argv.slice(2);
+appendFileSync(process.env.WHYI_TEST_NPM_CALLS, JSON.stringify(args) + "\\n");
+
+if (args.length === 1 && args[0] === "--version") {
+  console.log(process.env.WHYI_TEST_NPM_VERSION ?? "10.8.2");
+  process.exit(0);
+}
+if (args[0] === "install") {
+  process.exit(0);
+}
+if (args[0] === "run" && args[1] === "build") {
+  if (process.env.WHYI_TEST_FAIL_BUILD) {
+    process.exit(1);
+  }
+  if (process.env.WHYI_TEST_SKIP_BUILD_OUTPUT) {
+    process.exit(0);
+  }
+  for (const file of [
+    "dist/index.html",
+    "dist/blog/index.html",
+    "dist/blog/first-post/index.html",
+  ]) {
+    const output = path.join(process.cwd(), file);
+    mkdirSync(path.dirname(output), { recursive: true });
+    writeFileSync(output, "<!doctype html>");
+  }
+  process.exit(0);
+}
+process.exit(1);
+`,
+    "utf8",
+  );
+  await chmod(npmPath, 0o755);
+
+  return {
+    callsPath,
+    env: {
+      ...process.env,
+      PATH: `${binDirectory}${path.delimiter}${process.env.PATH ?? ""}`,
+      WHYI_TEST_NPM_CALLS: callsPath,
+      ...extraEnvironment,
+    },
+  };
+}
