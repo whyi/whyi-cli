@@ -14,6 +14,9 @@ whyi start blog ./my-blog
 with npm, runs the production build, and checks that the home, blog index, and sample
 post were generated. The target must be empty or not exist.
 
+`whyi start static <directory>` creates a basic static Astro site with home and about
+pages. It follows the same prerequisite, conflict, install, build, and validation flow.
+
 For development from a repository checkout:
 
 ```bash

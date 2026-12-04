@@ -1,0 +1,48 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = "A fast, simple static site." } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+  </head>
+  <body>
+    <header>
+      <a class="wordmark" href="/">{ {{PROJECT_NAME_JSON}} }</a>
+      <nav aria-label="Main navigation">
+        <a href="/">Home</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+    <slot />
+  </body>
+</html>
+
+<style>
+  :global(*) { box-sizing: border-box; }
+  :global(body) {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 1.5rem;
+    color: #20231f;
+    background: #f7f8f4;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  nav { display: flex; gap: 1.25rem; }
+  a { color: inherit; }
+  .wordmark { font-weight: 700; text-decoration: none; }
+</style>

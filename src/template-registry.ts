@@ -1,4 +1,5 @@
 import { blogBuildOutputs, createBlogRecipe, type RecipeFile } from "./blog-recipe.js";
+import { createStaticRecipe, staticBuildOutputs } from "./static-recipe.js";
 
 export interface TemplateDefinition {
   name: string;
@@ -50,5 +51,15 @@ registerTemplate({
   npmMinimum: "9.6.5",
   createFiles: createBlogRecipe,
   buildOutputs: blogBuildOutputs,
+  nextSteps: ["npm run dev"],
+});
+
+registerTemplate({
+  name: "static",
+  description: "Create and validate a static Astro site",
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createStaticRecipe,
+  buildOutputs: staticBuildOutputs,
   nextSteps: ["npm run dev"],
 });

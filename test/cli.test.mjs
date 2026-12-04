@@ -7,14 +7,14 @@ import test from "node:test";
 
 const cliPath = path.resolve("dist/index.js");
 
-test("template registry exposes only the built-in blog template", async () => {
+test("template registry exposes built-in blog and static templates", async () => {
   const { getTemplate, listTemplates } = await import(
     `../dist/template-registry.js?test=${Date.now()}`
   );
 
   assert.deepEqual(
     listTemplates().map((template) => template.name),
-    ["blog"],
+    ["blog", "static"],
   );
   assert.equal(getTemplate("docs"), undefined);
 
@@ -27,6 +27,14 @@ test("template registry exposes only the built-in blog template", async () => {
     "dist/blog/first-post/index.html",
   ]);
   assert.equal(blog.createFiles("Example", "example").length > 0, true);
+
+  const staticTemplate = getTemplate("static");
+  assert.ok(staticTemplate);
+  assert.equal(staticTemplate.name, "static");
+  assert.deepEqual(staticTemplate.buildOutputs, [
+    "dist/index.html",
+    "dist/about/index.html",
+  ]);
 });
 
 test("package metadata and packed files expose an installable whyi command", async () => {
@@ -53,6 +61,8 @@ test("package metadata and packed files expose an installable whyi command", asy
     assert.ok(packedFiles.has("dist/index.js"));
     assert.ok(packedFiles.has("dist/templates/blog/README.md"));
     assert.ok(packedFiles.has("dist/templates/blog/package.json"));
+    assert.ok(packedFiles.has("dist/templates/static/README.md"));
+    assert.ok(packedFiles.has("dist/templates/static/package.json"));
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
@@ -104,6 +114,7 @@ test("start blog creates, installs, and validates a complete Astro project", asy
       node: ">=22.19.0",
       npm: ">=9.6.5",
     });
+
     assert.equal(packageJson.dependencies.astro, "^5.13.5");
     assert.match(
       await readFile(path.join(targetDirectory, "src/pages/blog/first-post.astro"), "utf8"),
@@ -119,6 +130,36 @@ test("start blog creates, installs, and validates a complete Astro project", asy
       ["install", "--no-audit", "--no-fund"],
       ["run", "build"],
     ]);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("start static creates, installs, and validates a complete static site", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
+  const targetDirectory = path.join(tempDirectory, "nested", "my-site");
+
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const result = runCli(["start", "static", targetDirectory], fakeNpm.env);
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Create and validate a static Astro site/);
+    assert.match(result.stdout, /Verify generated static pages/);
+    assert.match(result.stdout, /Created and validated/);
+
+    const packageJson = JSON.parse(
+      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+    );
+    assert.equal(packageJson.name, "my-site");
+    assert.equal(packageJson.scripts.build, "astro build");
+
+    const readme = await readFile(path.join(targetDirectory, "README.md"), "utf8");
+    assert.match(readme, /^# my-site/);
+    assert.match(
+      await readFile(path.join(targetDirectory, "src/pages/about.astro"), "utf8"),
+      /Built simply/,
+    );
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
@@ -302,6 +343,7 @@ if (args[0] === "run" && args[1] === "build") {
     "dist/index.html",
     "dist/blog/index.html",
     "dist/blog/first-post/index.html",
+    "dist/about/index.html",
   ]) {
     const output = path.join(process.cwd(), file);
     mkdirSync(path.dirname(output), { recursive: true });

@@ -1,0 +1,16 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+---
+
+<SiteLayout title="{{HTML_PROJECT_NAME}} — Home">
+  <main>
+    <p>Welcome</p>
+    <h1>A clear place for {{HTML_PROJECT_NAME}}.</h1>
+    <p>This is a fast static site, ready for your next idea.</p>
+  </main>
+</SiteLayout>
+
+<style>
+  main { margin: 7rem 0; }
+  h1 { max-width: 18ch; font-size: clamp(3rem, 8vw, 6rem); line-height: 1; }
+</style>

@@ -40,9 +40,11 @@ program
   .showHelpAfterError("(add -h for additional information)")
   .exitOverride();
 
-program
+const startCommand = program
   .command("start")
-  .description("Create a new project from a built-in recipe")
+  .description("Create a new project from a built-in recipe");
+
+startCommand
   .command("blog")
   .description("Create and validate a static Astro blog")
   .addHelpText(
@@ -50,150 +52,161 @@ program
     "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
   )
   .argument("<directory>", "Directory for the new blog")
-  .action(async (directory: string) => {
-    const template = getTemplate("blog");
-    if (!template) {
-      console.error("Error: The blog template is not registered.");
-      process.exitCode = EXIT_CODES.execution;
+  .action(async (directory: string) => launchTemplate("blog", directory));
+
+startCommand
+  .command("static")
+  .description("Create and validate a static Astro site")
+  .addHelpText(
+    "after",
+    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
+  )
+  .argument("<directory>", "Directory for the new static site")
+  .action(async (directory: string) => launchTemplate("static", directory));
+
+async function launchTemplate(templateName: string, directory: string): Promise<void> {
+  const template = getTemplate(templateName);
+  if (!template) {
+    console.error(`Error: The ${templateName} template is not registered.`);
+    process.exitCode = EXIT_CODES.execution;
+    return;
+  }
+
+  const targetDirectory = path.resolve(directory);
+  let targetState;
+
+  try {
+    targetState = await inspectLaunchTarget(targetDirectory);
+  } catch (error) {
+    if (!isFileSystemError(error)) {
+      throw error;
+    }
+    if (error.code !== "ENOENT") {
+      if (error.code === "ENOTDIR") {
+        console.error(`Error: Target is not a directory: ${targetDirectory}`);
+        process.exitCode = EXIT_CODES.conflict;
+      } else if (error.code === "ENOTEMPTY") {
+        console.error(`Error: Directory is not empty: ${targetDirectory}`);
+        process.exitCode = EXIT_CODES.conflict;
+      } else {
+        reportFileSystemError(error, targetDirectory);
+      }
       return;
     }
+    targetState = { exists: false, partial: false };
+  }
 
-    const targetDirectory = path.resolve(directory);
-    let targetState;
-
+  if (targetState.partial) {
+    let phase = "unknown";
     try {
-      targetState = await inspectLaunchTarget(targetDirectory);
-    } catch (error) {
-      if (!isFileSystemError(error)) {
-        throw error;
-      }
-
-      if (error.code !== "ENOENT") {
-        if (error.code === "ENOTDIR") {
-          console.error(`Error: Target is not a directory: ${targetDirectory}`);
-          process.exitCode = EXIT_CODES.conflict;
-        } else if (error.code === "ENOTEMPTY") {
-          console.error(`Error: Directory is not empty: ${targetDirectory}`);
-          process.exitCode = EXIT_CODES.conflict;
-        } else {
-          reportFileSystemError(error, targetDirectory);
-        }
-        return;
-      }
-
-      targetState = { exists: false, partial: false };
+      phase = (await readPartialState(targetDirectory)).phase;
+    } catch {
+      phase = "unknown";
     }
-
-    if (targetState.partial) {
-      let phase = "unknown";
-      try {
-        phase = (await readPartialState(targetDirectory)).phase;
-      } catch {
-        phase = "unknown";
-      }
-      console.error(
-        `Error: Partial project state was detected (${phase}). Remove ${PARTIAL_STATE_FILE} and any generated files intentionally, or start in a new empty directory.`,
-      );
-      process.exitCode = EXIT_CODES.conflict;
-      return;
-    }
-
-    if (!checkPrerequisites(template.nodeMinimum, template.npmMinimum, template.description)) {
-      return;
-    }
-    if (cancellationRequested) {
-      reportCancellation("Project setup", targetDirectory);
-      return;
-    }
-
-    const projectName = path.basename(targetDirectory) || "my-blog";
-    const packageName = toPackageName(projectName);
-    const recipeFiles = template.createFiles(projectName, packageName);
-
-    console.log(`Plan: Create and validate an Astro blog at ${targetDirectory}`);
-    if (!targetState.exists) {
-      console.log("- Create the target directory");
-    }
-    console.log(`- Write ${recipeFiles.length} project files`);
-    console.log("- Install dependencies with npm");
-    console.log("- Run the Astro production build");
-    console.log("- Verify generated blog pages");
-
-    try {
-      await writeRecipeFiles(
-        targetDirectory,
-        targetState,
-        recipeFiles,
-        template.name,
-        () => cancellationRequested,
-        (operation) => reportCancellation(operation, targetDirectory),
-      );
-    } catch (error) {
-      if (!isFileSystemError(error)) {
-        throw error;
-      }
-
-      reportFileSystemError(error, targetDirectory);
-      return;
-    }
-
-    if (cancellationRequested) {
-      reportCancellation("Project file creation", targetDirectory);
-      return;
-    }
-
-    await markPartialPhase(targetDirectory, template.name, "dependency-install");
-
-    const installResult = await runNpm(
-      ["install", "--no-audit", "--no-fund"],
-      targetDirectory,
+    console.error(
+      `Error: Partial project state was detected (${phase}). Remove ${PARTIAL_STATE_FILE} and any generated files intentionally, or start in a new empty directory.`,
     );
-    if (!reportCommandFailure("Dependency installation", installResult, targetDirectory)) {
-      return;
+    process.exitCode = EXIT_CODES.conflict;
+    return;
+  }
+
+  if (!checkPrerequisites(template.nodeMinimum, template.npmMinimum, template.description)) {
+    return;
+  }
+  if (cancellationRequested) {
+    reportCancellation("Project setup", targetDirectory);
+    return;
+  }
+
+  const fallbackName = templateName === "blog" ? "my-blog" : "my-site";
+  const projectName = path.basename(targetDirectory) || fallbackName;
+  const packageName = toPackageName(projectName, fallbackName);
+  const recipeFiles = template.createFiles(projectName, packageName);
+
+  console.log(
+    templateName === "blog"
+      ? `Plan: Create and validate an Astro blog at ${targetDirectory}`
+      : `Plan: ${template.description} at ${targetDirectory}`,
+  );
+  if (!targetState.exists) {
+    console.log("- Create the target directory");
+  }
+  console.log(`- Write ${recipeFiles.length} project files`);
+  console.log("- Install dependencies with npm");
+  console.log("- Run the Astro production build");
+  console.log(`- Verify generated ${templateName} pages`);
+
+  try {
+    await writeRecipeFiles(
+      targetDirectory,
+      targetState,
+      recipeFiles,
+      template.name,
+      () => cancellationRequested,
+      (operation) => reportCancellation(operation, targetDirectory),
+    );
+  } catch (error) {
+    if (!isFileSystemError(error)) {
+      throw error;
     }
+    reportFileSystemError(error, targetDirectory);
+    return;
+  }
 
-    await markPartialPhase(targetDirectory, template.name, "build");
+  if (cancellationRequested) {
+    reportCancellation("Project file creation", targetDirectory);
+    return;
+  }
 
-    const buildResult = await runNpm(["run", "build"], targetDirectory);
-    if (!reportCommandFailure("Astro production build", buildResult, targetDirectory)) {
-      return;
+  await markPartialPhase(targetDirectory, template.name, "dependency-install");
+  const installResult = await runNpm(
+    ["install", "--no-audit", "--no-fund"],
+    targetDirectory,
+  );
+  if (!reportCommandFailure("Dependency installation", installResult, targetDirectory)) {
+    return;
+  }
+
+  await markPartialPhase(targetDirectory, template.name, "build");
+  const buildResult = await runNpm(["run", "build"], targetDirectory);
+  if (!reportCommandFailure("Astro production build", buildResult, targetDirectory)) {
+    return;
+  }
+
+  await markPartialPhase(targetDirectory, template.name, "validation");
+  let validation;
+  try {
+    validation = await validateBuildOutputs(
+      targetDirectory,
+      template.buildOutputs,
+      () => cancellationRequested,
+      (operation) => reportCancellation(operation, targetDirectory),
+    );
+  } catch (error) {
+    if (!isFileSystemError(error)) {
+      throw error;
     }
-
-    await markPartialPhase(targetDirectory, template.name, "validation");
-    let validation;
-    try {
-      validation = await validateBuildOutputs(
-        targetDirectory,
-        template.buildOutputs,
-        () => cancellationRequested,
-        (operation) => reportCancellation(operation, targetDirectory),
+    reportFileSystemError(error, targetDirectory);
+    return;
+  }
+  if (!validation.valid) {
+    if (validation.missing) {
+      console.error(
+        `Error: Project validation failed; expected ${validation.missing} was not generated.`,
       );
-    } catch (error) {
-      if (!isFileSystemError(error)) {
-        throw error;
-      }
-      reportFileSystemError(error, targetDirectory);
-      return;
+      process.exitCode = EXIT_CODES.validation;
     }
-    if (!validation.valid) {
-      if (validation.missing) {
-        console.error(
-          `Error: Project validation failed; expected ${validation.missing} was not generated.`,
-        );
-        process.exitCode = EXIT_CODES.validation;
-      }
-      return;
-    }
+    return;
+  }
 
-    await removePartialState(targetDirectory);
-
-    console.log(`Created and validated ${targetDirectory}`);
-    console.log("Next steps:");
-    console.log(`  cd ${JSON.stringify(path.relative(process.cwd(), targetDirectory) || ".")}`);
-    for (const nextStep of template.nextSteps) {
-      console.log(`  ${nextStep}`);
-    }
-  });
+  await removePartialState(targetDirectory);
+  console.log(`Created and validated ${targetDirectory}`);
+  console.log("Next steps:");
+  console.log(`  cd ${JSON.stringify(path.relative(process.cwd(), targetDirectory) || ".")}`);
+  for (const nextStep of template.nextSteps) {
+    console.log(`  ${nextStep}`);
+  }
+}
 
 try {
   await program.parseAsync();
@@ -357,12 +370,12 @@ function reportFileSystemError(error: NodeJS.ErrnoException, targetDirectory: st
   }
 }
 
-function toPackageName(projectName: string): string {
+function toPackageName(projectName: string, fallback = "my-blog"): string {
   const name = projectName
     .toLowerCase()
     .replace(/[^a-z0-9._-]+/g, "-")
     .replace(/^[._-]+|[._-]+$/g, "")
     .slice(0, 214)
     .replace(/[._-]+$/g, "");
-  return name || "my-blog";
+  return name || fallback;
 }

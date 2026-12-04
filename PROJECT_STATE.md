@@ -45,13 +45,13 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 
 ## Current Milestone
 
-Milestone 6 is complete:
+Milestone 7 is complete:
 
-- The package is publishable and exposes the `whyi` executable through its `bin` entry.
-- Package metadata declares Node.js 22.19 or newer and includes the distribution and built-in templates.
-- The build copies templates with an OS-neutral Node script and marks the CLI executable.
-- README documents global installation, repository development use, and local package verification.
-- Tests verify package metadata, executable permissions, and packed template contents.
+- The static Astro project is available through `whyi start static <directory>`.
+- Both built-in recipes share the reusable launch engine and exit-code behavior.
+- The static template includes project-specific README/package metadata, home, and about pages.
+- The build packages both blog and static templates.
+- Tests verify static-site creation, package substitution, build, and validation.
 
 ## Completed Milestones
 
@@ -91,6 +91,11 @@ Milestone 6:
 - The CLI package exposes a working `whyi` executable.
 - Distribution contents include compiled CLI files and the built-in blog template.
 - Package, build, and local pack verification are documented and tested.
+
+Milestone 7:
+
+- A static Astro recipe is registered alongside the blog recipe.
+- Static-site launch uses the same launch engine, conflict protections, and partial-state handling.
 
 ## Repository State
 
