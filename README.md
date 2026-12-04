@@ -20,6 +20,29 @@ pages. It follows the same prerequisite, conflict, install, build, and validatio
 `whyi start api <directory>` creates a dependency-free Node.js HTTP API with a health
 endpoint. It installs, builds, and verifies `dist/server.mjs` through the same launch flow.
 
+## Personal configuration
+
+Create a project-local `.whyi.json`:
+
+```json
+{
+  "defaultTemplate": "static",
+  "targetDirectory": "./my-site"
+}
+```
+
+Whyi also reads `~/.config/whyi/config.json` or `$XDG_CONFIG_HOME/whyi/config.json`.
+Project-local values override user values. `WHYI_CONFIG_PATH` or `WHYI_CONFIG` can
+select another JSON file for the current process. An explicit command directory
+always overrides the configured target directory.
+
+View the effective configuration:
+
+```bash
+whyi config
+whyi config --json
+```
+
 List the built-in project types with:
 
 ```bash

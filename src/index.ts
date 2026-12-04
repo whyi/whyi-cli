@@ -4,6 +4,7 @@ import { spawn, spawnSync } from "node:child_process";
 import path from "node:path";
 import { Command, CommanderError } from "commander";
 import { getTemplate, listTemplates } from "./template-registry.js";
+import { ConfigError, loadEffectiveConfig } from "./config.js";
 import {
   PARTIAL_STATE_FILE,
   inspectLaunchTarget,
@@ -42,7 +43,26 @@ program
 
 const startCommand = program
   .command("start")
-  .description("Create a new project from a built-in recipe");
+  .description("Create a new project from a built-in recipe")
+  .action(async () => {
+    const effective = await loadEffectiveConfig();
+    const templateName = effective.config.defaultTemplate ?? "blog";
+    if (!getTemplate(templateName)) {
+      console.error(
+        `Error: Configured default template "${templateName}" is not registered.`,
+      );
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
+    if (!effective.config.targetDirectory) {
+      console.error(
+        'Error: A target directory is required. Pass <directory> or set "targetDirectory" in .whyi.json.',
+      );
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
+    await launchTemplate(templateName, undefined, effective, "config");
+  });
 
 startCommand.addHelpText(
   "after",
@@ -60,6 +80,24 @@ program
     }
   });
 
+program
+  .command("config")
+  .description("Show effective personal launcher configuration")
+  .option("--json", "Output configuration as JSON")
+  .action(async (options: { json?: boolean }) => {
+    const effective = await loadEffectiveConfig();
+    if (options.json) {
+      console.log(JSON.stringify({
+        defaultTemplate: effective.config.defaultTemplate ?? null,
+        targetDirectory: effective.config.targetDirectory ?? null,
+        sources: effective.sources,
+      }, null, 2));
+      return;
+    }
+    console.log(`defaultTemplate: ${effective.config.defaultTemplate ?? "blog"} (${effective.sources.defaultTemplate.kind})`);
+    console.log(`targetDirectory: ${effective.config.targetDirectory ?? "(required)"} (${effective.sources.targetDirectory.kind})`);
+  });
+
 startCommand
   .command("blog")
   .description("Create and validate a static Astro blog")
@@ -67,8 +105,8 @@ startCommand
     "after",
     "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
   )
-  .argument("<directory>", "Directory for the new blog")
-  .action(async (directory: string) => launchTemplate("blog", directory));
+  .argument("[directory]", "Directory for the new blog")
+  .action(async (directory?: string) => launchTemplate("blog", directory));
 
 startCommand
   .command("static")
@@ -77,8 +115,8 @@ startCommand
     "after",
     "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
   )
-  .argument("<directory>", "Directory for the new static site")
-  .action(async (directory: string) => launchTemplate("static", directory));
+  .argument("[directory]", "Directory for the new static site")
+  .action(async (directory?: string) => launchTemplate("static", directory));
 
 startCommand
   .command("api")
@@ -87,10 +125,15 @@ startCommand
     "after",
     "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
   )
-  .argument("<directory>", "Directory for the new API")
-  .action(async (directory: string) => launchTemplate("api", directory));
+  .argument("[directory]", "Directory for the new API")
+  .action(async (directory?: string) => launchTemplate("api", directory));
 
-async function launchTemplate(templateName: string, directory: string): Promise<void> {
+async function launchTemplate(
+  templateName: string,
+  directory?: string,
+  providedEffective?: Awaited<ReturnType<typeof loadEffectiveConfig>>,
+  templateSource: "command" | "config" = "command",
+): Promise<void> {
   const template = getTemplate(templateName);
   if (!template) {
     console.error(`Error: The ${templateName} template is not registered.`);
@@ -98,7 +141,23 @@ async function launchTemplate(templateName: string, directory: string): Promise<
     return;
   }
 
-  const targetDirectory = path.resolve(directory);
+  const effective = providedEffective ?? await loadEffectiveConfig();
+  if (!directory && !effective.config.targetDirectory) {
+    console.error(
+      'Error: required argument <directory>. Pass <directory> or set "targetDirectory" in .whyi.json.',
+    );
+    process.exitCode = EXIT_CODES.usage;
+    return;
+  }
+  const targetDirectory = directory
+    ? path.resolve(directory)
+    : effective.config.targetDirectory as string;
+  console.log(
+    `Configuration: template=${templateName} (${templateSource})`,
+  );
+  console.log(
+    `Configuration: targetDirectory=${targetDirectory} (${directory ? "command" : effective.sources.targetDirectory.kind})`,
+  );
   let targetState;
 
   try {
@@ -247,6 +306,9 @@ try {
       error.code === "commander.helpDisplayed" || error.code === "commander.version"
         ? EXIT_CODES.success
         : EXIT_CODES.usage;
+  } else if (error instanceof ConfigError) {
+    console.error(`Error: ${error.message}`);
+    process.exitCode = EXIT_CODES.usage;
   } else {
     const message = error instanceof Error ? error.message : String(error);
     console.error(`Error: Unexpected launch failure: ${message}`);

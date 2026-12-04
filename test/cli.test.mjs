@@ -360,10 +360,70 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.equal(unknownTemplate.status, 2);
 });
 
-function runCli(args, environment = process.env) {
+test("local configuration supplies defaults and effective configuration is reported", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-config-"));
+  const targetDirectory = path.join(tempDirectory, "configured-api");
+
+  try {
+    await writeFile(
+      path.join(tempDirectory, ".whyi.json"),
+      JSON.stringify({
+        defaultTemplate: "api",
+        targetDirectory: "configured-api",
+      }),
+    );
+
+    const config = runCli(["config", "--json"], process.env, tempDirectory);
+    assert.equal(config.status, 0, config.stderr);
+    const effective = JSON.parse(config.stdout);
+    assert.equal(effective.defaultTemplate, "api");
+    assert.equal(effective.targetDirectory, targetDirectory);
+    assert.equal(effective.sources.defaultTemplate.kind, "local");
+    assert.equal(effective.sources.targetDirectory.kind, "local");
+
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const launch = runCli(["start"], fakeNpm.env, tempDirectory);
+    assert.equal(launch.status, 0, launch.stderr);
+    assert.match(launch.stdout, /template=api \(config\)/);
+    assert.match(launch.stdout, new RegExp(`targetDirectory=${targetDirectory}`));
+    assert.equal(
+      JSON.parse(await readFile(path.join(targetDirectory, "package.json"), "utf8")).name,
+      "configured-api",
+    );
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("explicit directory overrides local configuration and invalid JSON fails safely", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-config-"));
+  const explicitDirectory = path.join(tempDirectory, "explicit-site");
+
+  try {
+    await writeFile(
+      path.join(tempDirectory, ".whyi.json"),
+      JSON.stringify({ targetDirectory: "configured-api" }),
+    );
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const launch = runCli(["start", "static", explicitDirectory], fakeNpm.env, tempDirectory);
+    assert.equal(launch.status, 0, launch.stderr);
+    assert.match(launch.stdout, /template=static \(command\)/);
+    assert.match(launch.stdout, new RegExp(`targetDirectory=${explicitDirectory}`));
+
+    await writeFile(path.join(tempDirectory, ".whyi.json"), "{invalid");
+    const invalid = runCli(["config"], process.env, tempDirectory);
+    assert.equal(invalid.status, 2);
+    assert.match(invalid.stderr, /Invalid JSON in configuration/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+function runCli(args, environment = process.env, cwd = process.cwd()) {
   return spawnSync(process.execPath, [cliPath, ...args], {
     encoding: "utf8",
     env: environment,
+    cwd,
   });
 }
 

@@ -45,13 +45,14 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 
 ## Current Milestone
 
-Milestone 9 is complete:
+Milestone 10 is complete:
 
-- A dependency-free native Node.js API is available through `whyi start api <directory>`.
-- The API template provides a health endpoint, native build script, test, and start command.
-- The shared launch engine installs, builds, and verifies `dist/server.mjs`.
-- All three curated recipes are included in discovery, documentation, and package contents.
-- Tests verify API creation, package metadata, build planning, and generated-project smoke setup.
+- Project-local `.whyi.json` and user-local `config.json` discovery are implemented.
+- `WHYI_CONFIG_PATH` and `WHYI_CONFIG` provide process-local configuration overrides.
+- Effective defaults cover `defaultTemplate` and `targetDirectory`.
+- Explicit directories override configured targets, and effective values are printed before launch.
+- `whyi config` reports effective text or JSON configuration and source precedence.
+- Tests cover local defaults, explicit override, source reporting, and invalid JSON handling.
 
 ## Completed Milestones
 
@@ -107,6 +108,11 @@ Milestone 9:
 
 - A native Node.js API recipe is registered alongside blog and static recipes.
 - The API template includes a health endpoint, build script, start command, and generated-project test.
+
+Milestone 10:
+
+- Personal configuration discovery and precedence are implemented for built-in, user, local, environment, and command values.
+- Effective launch configuration is shown before project changes.
 
 ## Repository State
 
