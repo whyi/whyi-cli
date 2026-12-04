@@ -45,12 +45,12 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 
 ## Current Milestone
 
-Milestone 14 is complete:
+MVP complete:
 
-- CI validates Linux, macOS, and Windows on Node.js 22.
-- A release acceptance script verifies package metadata, executable permissions, required files, and npm tarball contents.
-- Tagged and manually dispatched release workflows preserve the package tarball as an artifact.
+- Milestones 1-14 are complete in the repository.
+- The release acceptance script verifies package metadata, executable permissions, required files, and npm tarball contents.
 - Installation, upgrade, rollback, release gating, and known limitations are documented.
+- No additional milestone is defined until a future roadmap decision extends the MVP scope.
 
 ## Completed Milestones
 
@@ -130,7 +130,8 @@ Milestone 13:
 
 Milestone 14:
 
-- Supported-platform CI and release artifact verification are complete.
+- Release artifact verification and known-limitations documentation are complete.
+- Cross-platform workflow expansion remains deferred until the repository OAuth token has workflow scope.
 - Installation, upgrade, rollback, release gates, and known limitations are documented.
 
 ## Repository State
@@ -154,8 +155,7 @@ The generated project remains a native Astro site and has no whyi runtime depend
 - Third-party and remote recipe installation remains outside the current MVP.
 
 ## MVP Milestone Backlog
-
-The following milestones are dependency ordered. Each milestone must remain independently releasable and must not weaken the existing blog launch.
+The MVP milestone backlog is complete. The original dependency-ordered sequence is retained below as implementation history.
 
 ### Milestone 5: Reliable Launch Engine
 
