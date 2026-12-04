@@ -2,6 +2,10 @@
 
 An opinionated project launcher that creates native projects with curated defaults.
 
+<p align="center">
+  <img src="./docs/assets/whyi-mvp-demo.gif" alt="whyi MVP demo" width="960">
+</p>
+
 ## Usage
 
 ```bash
