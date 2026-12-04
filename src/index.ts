@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawn, spawnSync } from "node:child_process";
-import { rm } from "node:fs/promises";
+import { lstat, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { Command, CommanderError } from "commander";
 import { getTemplate, listTemplates } from "./template-registry.js";
@@ -81,6 +81,18 @@ program
     }
   });
 
+program
+  .command("status")
+  .description("Inspect an existing native project")
+  .argument("[directory]", "Project directory")
+  .action(async (directory?: string) => inspectLifecycleProject(directory));
+
+program
+  .command("dev")
+  .description("Run the native development command for an existing project")
+  .argument("[directory]", "Project directory")
+  .action(async (directory?: string) => runLifecycleDev(directory));
+
 const configCommand = program
   .command("config")
   .description("Show effective personal launcher configuration")
@@ -155,6 +167,142 @@ startCommand
   )
   .argument("[directory]", "Directory for the new API")
   .action(async (directory?: string) => launchTemplate("api", directory));
+
+async function lifecycleDirectory(directory?: string): Promise<string> {
+  if (directory) {
+    return path.resolve(directory);
+  }
+  const effective = await loadEffectiveConfig();
+  return effective.config.targetDirectory ?? process.cwd();
+}
+
+interface LifecycleProject {
+  kind: "blog" | "static" | "api" | "unknown";
+  packageName: string;
+  devScript: string;
+}
+
+async function inspectLifecycleProject(directory?: string): Promise<void> {
+  const targetDirectory = await lifecycleDirectory(directory);
+  const project = await recognizeLifecycleProject(targetDirectory);
+  if (!project) {
+    console.error(
+      `Error: No supported native project was found at ${targetDirectory}. Supported projects have a package.json with a dev script.`,
+    );
+    process.exitCode = EXIT_CODES.conflict;
+    return;
+  }
+
+  console.log(`Project: ${targetDirectory}`);
+  console.log(`Type: ${project.kind}`);
+  console.log(`Package: ${project.packageName}`);
+  console.log(`Development command: npm run dev`);
+}
+
+async function runLifecycleDev(directory?: string): Promise<void> {
+  const targetDirectory = await lifecycleDirectory(directory);
+  const project = await recognizeLifecycleProject(targetDirectory);
+  if (!project) {
+    console.error(
+      `Error: No supported native project was found at ${targetDirectory}. Run \`whyi status ${JSON.stringify(targetDirectory)}\` for details.`,
+    );
+    process.exitCode = EXIT_CODES.conflict;
+    return;
+  }
+
+  console.log(`Running native development command in ${targetDirectory}`);
+  const result = await runNativeNpm(["run", "dev"], targetDirectory);
+  if (cancellationRequested || result.signal === "SIGINT") {
+    reportCancellation("Native development command", targetDirectory);
+  } else if (result.code !== 0) {
+    console.error(
+      `Error: Native development command failed${result.signal ? ` (${result.signal})` : ` with exit code ${result.code}`}.`,
+    );
+    process.exitCode = EXIT_CODES.execution;
+  }
+}
+
+async function recognizeLifecycleProject(
+  targetDirectory: string,
+): Promise<LifecycleProject | undefined> {
+  try {
+    const stat = await lstat(targetDirectory);
+    if (!stat.isDirectory() || stat.isSymbolicLink()) {
+      return undefined;
+    }
+  } catch (error) {
+    if (isFileSystemError(error) && error.code === "ENOENT") {
+      return undefined;
+    }
+    throw error;
+  }
+
+  let packageJson: {
+    name?: unknown;
+    scripts?: Record<string, unknown>;
+    dependencies?: Record<string, unknown>;
+  };
+  try {
+    packageJson = JSON.parse(
+      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+    );
+  } catch (error) {
+    if (isFileSystemError(error) && error.code === "ENOENT") {
+      return undefined;
+    }
+    if (error instanceof SyntaxError) {
+      return undefined;
+    }
+    throw error;
+  }
+
+  if (
+    !packageJson ||
+    typeof packageJson.name !== "string" ||
+    !packageJson.scripts ||
+    typeof packageJson.scripts.dev !== "string"
+  ) {
+    return undefined;
+  }
+
+  let kind: LifecycleProject["kind"] = "unknown";
+  try {
+    await lstat(path.join(targetDirectory, "astro.config.mjs"));
+    if (
+      await fileExists(path.join(targetDirectory, "src/pages/blog"))
+    ) {
+      kind = "blog";
+    } else {
+      kind = "static";
+    }
+  } catch {
+    try {
+      await lstat(path.join(targetDirectory, "src/server.mjs"));
+      kind = "api";
+    } catch {
+      kind = "unknown";
+    }
+  }
+
+  if (kind === "unknown") {
+    return undefined;
+  }
+
+  return {
+    kind,
+    packageName: packageJson.name,
+    devScript: packageJson.scripts.dev,
+  };
+}
+
+async function fileExists(filePath: string): Promise<boolean> {
+  try {
+    await lstat(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 async function launchTemplate(
   templateName: string,
@@ -378,6 +526,27 @@ function checkPrerequisites(
 }
 
 function runNpm(args: string[], cwd: string): Promise<ProcessResult> {
+  return new Promise((resolve) => {
+    const child = spawn(npmCommand(), args, {
+      cwd,
+      shell: process.platform === "win32",
+      stdio: "inherit",
+      windowsHide: true,
+    });
+
+    activeChild = child;
+    child.once("error", (error) => {
+      activeChild = undefined;
+      resolve({ code: null, signal: null, error });
+    });
+    child.once("close", (code, signal) => {
+      activeChild = undefined;
+      resolve({ code, signal });
+    });
+  });
+}
+
+function runNativeNpm(args: string[], cwd: string): Promise<ProcessResult> {
   return new Promise((resolve) => {
     const child = spawn(npmCommand(), args, {
       cwd,

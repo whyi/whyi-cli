@@ -51,6 +51,16 @@ Reset only project-local configuration explicitly:
 whyi config reset --local
 ```
 
+Inspect or start an existing generated project through its native tooling:
+
+```bash
+whyi status ./my-blog
+whyi dev ./my-blog
+```
+
+Lifecycle commands recognize blog, static, and API projects from native
+`package.json` structure and do not add whyi metadata to the project.
+
 List the built-in project types with:
 
 ```bash

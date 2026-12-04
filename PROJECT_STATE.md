@@ -45,14 +45,13 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 
 ## Current Milestone
 
-Milestone 11 is complete:
+Milestone 12 is complete:
 
-- Configuration JSON is validated as a supported version-1 object.
-- Unknown top-level, nested launch, and unsupported value fields fail before launch.
-- Unknown configured template defaults are reported as actionable usage errors.
-- `whyi config reset --local` safely removes only project-local `.whyi.json`.
-- Reset behavior requires explicit scope and preserves user-level configuration.
-- Tests cover malformed JSON, unsupported versions, unknown keys, unknown templates, and reset scope.
+- `whyi status [directory]` inspects existing blog, static, and API projects from native package structure.
+- `whyi dev [directory]` runs the project's native `npm run dev` script.
+- Lifecycle recognition adds no proprietary metadata or runtime dependency.
+- Unsupported directories receive explicit conflict guidance.
+- Tests cover status recognition, native development execution, and unsupported projects.
 
 ## Completed Milestones
 
@@ -113,6 +112,16 @@ Milestone 10:
 
 - Personal configuration discovery and precedence are implemented for built-in, user, local, environment, and command values.
 - Effective launch configuration is shown before project changes.
+
+Milestone 11:
+
+- Configuration JSON and nested values are validated before launch.
+- Unknown keys, unsupported versions, unknown templates, and reset scope are tested.
+
+Milestone 12:
+
+- Existing native projects can be inspected with `whyi status`.
+- Existing generated projects can run their native development command with `whyi dev`.
 
 ## Repository State
 

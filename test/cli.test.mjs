@@ -483,6 +483,53 @@ test("project-local configuration reset requires explicit local scope", async ()
   }
 });
 
+test("lifecycle status recognizes generated native projects", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-status-"));
+  const blogDirectory = path.join(tempDirectory, "my-blog");
+
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const launched = runCli(["start", "blog", blogDirectory], fakeNpm.env);
+    assert.equal(launched.status, 0, launched.stderr);
+
+    const status = runCli(["status", blogDirectory]);
+    assert.equal(status.status, 0, status.stderr);
+    assert.match(status.stdout, /Type: blog/);
+    assert.match(status.stdout, /Package: my-blog/);
+    assert.match(status.stdout, /Development command: npm run dev/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("lifecycle dev runs native tooling and unsupported projects fail clearly", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-dev-"));
+  const apiDirectory = path.join(tempDirectory, "my-api");
+  const unsupportedDirectory = path.join(tempDirectory, "unsupported");
+
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const launched = runCli(["start", "api", apiDirectory], fakeNpm.env);
+    assert.equal(launched.status, 0, launched.stderr);
+
+    await mkdir(unsupportedDirectory);
+    await writeFile(
+      path.join(unsupportedDirectory, "package.json"),
+      JSON.stringify({ name: "unsupported", scripts: {} }),
+    );
+
+    const dev = runCli(["dev", apiDirectory], fakeNpm.env);
+    assert.equal(dev.status, 0, dev.stderr);
+    assert.match(dev.stdout, /Running native development command/);
+
+    const unsupported = runCli(["status", unsupportedDirectory]);
+    assert.equal(unsupported.status, 4);
+    assert.match(unsupported.stderr, /No supported native project/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 function runCli(args, environment = process.env, cwd = process.cwd()) {
   return spawnSync(process.execPath, [cliPath, ...args], {
     encoding: "utf8",
@@ -510,6 +557,9 @@ if (args.length === 1 && args[0] === "--version") {
   process.exit(0);
 }
 if (args[0] === "install") {
+  process.exit(0);
+}
+if (args[0] === "run" && args[1] === "dev") {
   process.exit(0);
 }
 if (args[0] === "run" && args[1] === "build") {
