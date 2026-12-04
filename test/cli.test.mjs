@@ -419,6 +419,70 @@ test("explicit directory overrides local configuration and invalid JSON fails sa
   }
 });
 
+test("unknown keys, unsupported versions, and unknown templates fail configuration safely", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-config-"));
+
+  try {
+    await writeFile(
+      path.join(tempDirectory, ".whyi.json"),
+      JSON.stringify({ defaultTemplate: "api", unknown: true }),
+    );
+    const unknown = runCli(["config"], process.env, tempDirectory);
+    assert.equal(unknown.status, 2);
+    assert.match(unknown.stderr, /Unknown configuration key "unknown"/);
+
+    await writeFile(
+      path.join(tempDirectory, ".whyi.json"),
+      JSON.stringify({ version: 2, defaultTemplate: "api" }),
+    );
+    const version = runCli(["config"], process.env, tempDirectory);
+    assert.equal(version.status, 2);
+    assert.match(version.stderr, /Unsupported configuration version 2/);
+
+    await writeFile(
+      path.join(tempDirectory, ".whyi.json"),
+      JSON.stringify({ version: 1, launch: { typo: "value" } }),
+    );
+    const nested = runCli(["config"], process.env, tempDirectory);
+    assert.equal(nested.status, 2);
+    assert.match(nested.stderr, /Unknown configuration key "launch\.typo"/);
+
+    await writeFile(
+      path.join(tempDirectory, ".whyi.json"),
+      JSON.stringify({ defaultTemplate: "missing-template" }),
+    );
+    const missingTemplate = runCli(["config"], process.env, tempDirectory);
+    assert.equal(missingTemplate.status, 2);
+    assert.match(missingTemplate.stderr, /not registered/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("project-local configuration reset requires explicit local scope", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-reset-"));
+  const configPath = path.join(tempDirectory, ".whyi.json");
+
+  try {
+    await writeFile(configPath, JSON.stringify({ defaultTemplate: "static" }));
+    const refused = runCli(["config", "reset"], process.env, tempDirectory);
+    assert.equal(refused.status, 2);
+    assert.match(refused.stderr, /without --local/);
+    assert.equal(
+      JSON.parse(await readFile(configPath, "utf8")).defaultTemplate,
+      "static",
+    );
+
+    await writeFile(configPath, JSON.stringify({ defaultTemplate: "static" }));
+    const reset = runCli(["config", "reset", "--local"], process.env, tempDirectory);
+    assert.equal(reset.status, 0, reset.stderr);
+    assert.match(reset.stdout, /config.*removed/i);
+    await assert.rejects(readFile(configPath, "utf8"));
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 function runCli(args, environment = process.env, cwd = process.cwd()) {
   return spawnSync(process.execPath, [cliPath, ...args], {
     encoding: "utf8",

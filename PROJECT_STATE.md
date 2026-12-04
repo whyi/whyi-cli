@@ -45,14 +45,14 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 
 ## Current Milestone
 
-Milestone 10 is complete:
+Milestone 11 is complete:
 
-- Project-local `.whyi.json` and user-local `config.json` discovery are implemented.
-- `WHYI_CONFIG_PATH` and `WHYI_CONFIG` provide process-local configuration overrides.
-- Effective defaults cover `defaultTemplate` and `targetDirectory`.
-- Explicit directories override configured targets, and effective values are printed before launch.
-- `whyi config` reports effective text or JSON configuration and source precedence.
-- Tests cover local defaults, explicit override, source reporting, and invalid JSON handling.
+- Configuration JSON is validated as a supported version-1 object.
+- Unknown top-level, nested launch, and unsupported value fields fail before launch.
+- Unknown configured template defaults are reported as actionable usage errors.
+- `whyi config reset --local` safely removes only project-local `.whyi.json`.
+- Reset behavior requires explicit scope and preserves user-level configuration.
+- Tests cover malformed JSON, unsupported versions, unknown keys, unknown templates, and reset scope.
 
 ## Completed Milestones
 

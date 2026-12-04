@@ -43,6 +43,14 @@ whyi config
 whyi config --json
 ```
 
+The supported configuration format is JSON version `1`. Unknown keys, unknown
+launch keys, unsupported values, and unknown template defaults fail before launch.
+Reset only project-local configuration explicitly:
+
+```bash
+whyi config reset --local
+```
+
 List the built-in project types with:
 
 ```bash

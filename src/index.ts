@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { spawn, spawnSync } from "node:child_process";
+import { rm } from "node:fs/promises";
 import path from "node:path";
 import { Command, CommanderError } from "commander";
 import { getTemplate, listTemplates } from "./template-registry.js";
@@ -80,12 +81,21 @@ program
     }
   });
 
-program
+const configCommand = program
   .command("config")
   .description("Show effective personal launcher configuration")
   .option("--json", "Output configuration as JSON")
   .action(async (options: { json?: boolean }) => {
     const effective = await loadEffectiveConfig();
+    if (
+      effective.config.defaultTemplate &&
+      !getTemplate(effective.config.defaultTemplate)
+    ) {
+      throw new ConfigError(
+        `Configured default template "${effective.config.defaultTemplate}" is not registered.`,
+        effective.sources.defaultTemplate.path ?? ".whyi.json",
+      );
+    }
     if (options.json) {
       console.log(JSON.stringify({
         defaultTemplate: effective.config.defaultTemplate ?? null,
@@ -96,6 +106,24 @@ program
     }
     console.log(`defaultTemplate: ${effective.config.defaultTemplate ?? "blog"} (${effective.sources.defaultTemplate.kind})`);
     console.log(`targetDirectory: ${effective.config.targetDirectory ?? "(required)"} (${effective.sources.targetDirectory.kind})`);
+  });
+
+configCommand
+  .command("reset")
+  .description("Remove project-local whyi configuration")
+  .option("--local", "Reset only the project-local .whyi.json file")
+  .action(async (options: { local?: boolean }) => {
+    if (!options.local) {
+      console.error(
+        "Error: Refusing to reset configuration without --local. Use --local to remove .whyi.json.",
+      );
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
+
+    const configPath = path.join(process.cwd(), ".whyi.json");
+    await rm(configPath, { force: true });
+    console.log("Reset project-local configuration: .whyi.json removed.");
   });
 
 startCommand

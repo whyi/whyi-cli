@@ -34,7 +34,7 @@ export async function loadEffectiveConfig(
   await mergeConfigFile(
     userConfigPath,
     "user",
-    path.dirname(userConfigPath),
+    os.homedir(),
     result,
     sources,
   );
@@ -94,10 +94,58 @@ async function mergeConfigFile(
   }
 
   const object = parsed as Record<string, unknown>;
+  if (object.version !== undefined) {
+    if (object.version !== 1) {
+      throw new ConfigError(
+        `Unsupported configuration version ${String(object.version)} at ${filePath}. Supported version is 1.`,
+        filePath,
+      );
+    }
+  }
+
+  const allowedKeys = new Set([
+    "version",
+    "defaultTemplate",
+    "template",
+    "targetDirectory",
+    "directory",
+    "launch",
+  ]);
+  const unknownKeys = Object.keys(object).filter((key) => !allowedKeys.has(key));
+  if (unknownKeys.length > 0) {
+    throw new ConfigError(
+      `Unknown configuration key "${unknownKeys[0]}" at ${filePath}.`,
+      filePath,
+    );
+  }
+
   const launch =
     object.launch && typeof object.launch === "object" && !Array.isArray(object.launch)
       ? object.launch as Record<string, unknown>
       : undefined;
+  if (object.launch !== undefined && !launch) {
+    throw new ConfigError(
+      `Configuration field "launch" at ${filePath} must be a JSON object.`,
+      filePath,
+    );
+  }
+  if (launch) {
+    const allowedLaunchKeys = new Set([
+      "defaultTemplate",
+      "template",
+      "targetDirectory",
+      "directory",
+    ]);
+    const unknownLaunchKeys = Object.keys(launch).filter(
+      (key) => !allowedLaunchKeys.has(key),
+    );
+    if (unknownLaunchKeys.length > 0) {
+      throw new ConfigError(
+        `Unknown configuration key "launch.${unknownLaunchKeys[0]}" at ${filePath}.`,
+        filePath,
+      );
+    }
+  }
   const defaultTemplate =
     object.defaultTemplate ?? object.template ?? launch?.defaultTemplate ?? launch?.template;
   const targetDirectory =
