@@ -18,11 +18,14 @@ The roadmap begins with an end-to-end project launch, then expands only as the c
 
 1. Define the CLI and launch behavior contract.
 2. Implement one validated blog launch.
-3. Improve launch reliability and filesystem safety.
-4. Add additional project recipes.
-5. Add personal configuration.
-6. Add optional lifecycle convenience.
-7. Add governed recipe extensibility.
+3. Package the blog as an in-repository template.
+4. Improve launch reliability and filesystem safety.
+5. Add additional project recipes.
+6. Add personal configuration.
+7. Add optional lifecycle convenience.
+8. Add governed recipe extensibility.
+9. Harden installation and release workflows.
+10. Complete the independently releasable MVP.
 
 Deployment, AI assistance, package management, hosted services, graphical interfaces, and a broad template marketplace are outside the roadmap's current MVP direction.
 
@@ -64,6 +67,20 @@ Milestone 1:
 - CLI tests cover the recipe, prerequisites, conflicts, build failures, help, and usage exit codes.
 - GitHub Actions runs the build and CLI tests on Node.js 22.
 
+Milestone 2:
+
+- A central template registry provides lookup and enumeration for built-in project templates.
+- The Astro blog is registered as the `blog` template in the registry.
+- Launch execution resolves the selected template through the registry instead of importing recipe-specific setup into the command implementation.
+- The template contract defines metadata, prerequisites, file generation, build outputs, and next-step guidance for future templates.
+- Registry and CLI tests verify the blog registration and that unregistered template names remain unavailable.
+
+Milestone 4:
+
+- The built-in blog files are stored inside the repository.
+- Template placeholders generate project-specific README and package metadata.
+- The package build includes the blog template in the distributable CLI.
+
 ## Repository State
 
 The implementation currently uses:
@@ -85,10 +102,88 @@ The generated project remains a native Astro site and has no whyi runtime depend
 - The documented development invocation is `node dist/index.js start blog <directory>`. A persistent, straightforward installation path for the `whyi` command is not yet documented or verified.
 - In a user-local npm setup, `npm link --prefix` failed. A shell function invoking the built CLI was verified as a temporary, session-only workaround.
 
-## Next Milestone
+## MVP Milestone Backlog
 
-Milestone 5: Lifecycle Convenience.
+The following milestones are dependency ordered. Each milestone must remain independently releasable and must not weaken the existing blog launch.
 
-1. Add common post-generation lifecycle commands.
-2. Keep lifecycle behavior native to generated projects.
-3. Preserve deterministic plan and validation output.
+### Milestone 5: Reliable Launch Engine
+
+- Extract reusable recipe execution and validation phases.
+- Improve interruption handling and explicit partial-state recovery.
+- Add filesystem race-condition coverage for directory creation and file writes.
+- Keep planning, execution, validation, and next-step guidance deterministic.
+- **Depends on:** Milestones 1-4.
+- **Exit criteria:** Repeated launches have predictable outcomes, conflicts are safe, and failures classify as usage, prerequisite, conflict, execution, validation, or cancellation.
+
+### Milestone 6: CLI Installation and Discovery
+
+- Establish a reliable package installation and command-discovery workflow.
+- Document supported local and user-level installation paths.
+- Verify `whyi --help`, `whyi start`, and recipe discovery after installation.
+- Remove or replace temporary shell-function workarounds.
+- **Depends on:** Milestone 5.
+- **Exit criteria:** A supported installation exposes a working `whyi` command and a clean-machine smoke test passes.
+
+### Milestone 7: Second Project Recipe
+
+- Select and implement one static-site or web-app archetype.
+- Reuse the common recipe execution model rather than duplicating launch logic.
+- Add recipe-specific prerequisites, build outputs, smoke tests, and next steps.
+- **Depends on:** Milestone 5.
+- **Exit criteria:** The second recipe reaches a validated local working state through `whyi start <project-type> <directory>`.
+
+### Milestone 8: Recipe Set and Discovery
+
+- Standardize recipe metadata and public enumeration.
+- Add stable help and discovery output for supported project types.
+- Document per-recipe choices, prerequisites, maintenance expectations, and removal criteria.
+- **Depends on:** Milestone 7.
+- **Exit criteria:** Users can discover every supported recipe and understand its required environment without external documentation.
+
+### Milestone 9: Third Project Recipe
+
+- Add one API or backend archetype only after the recipe abstraction is stable.
+- Cover native install, build or start, and generated-project smoke validation.
+- Keep project ownership and existing-work protections consistent across recipes.
+- **Depends on:** Milestones 7 and 8.
+- **Exit criteria:** The three curated recipes share launch behavior while retaining isolated recipe-specific setup.
+
+### Milestone 10: Personal Configuration Foundation
+
+- Add local configuration discovery and a documented precedence model.
+- Support personal defaults that do not create required whyi metadata in generated projects.
+- Report effective configuration before project changes.
+- **Depends on:** Milestones 5 and 8.
+- **Exit criteria:** Defaults remain the best first-run experience and overrides are visible before launch.
+
+### Milestone 11: Configuration Validation and Migration
+
+- Validate incompatible values, unknown keys, and invalid target settings.
+- Add safe reset or migration behavior for supported configuration formats.
+- Add actionable remediation for malformed or unreadable configuration.
+- **Depends on:** Milestone 10.
+- **Exit criteria:** Invalid configuration produces explicit guidance and valid repeated launches remain deterministic.
+
+### Milestone 12: Lifecycle Convenience
+
+- Define scoped lifecycle operations that wrap or report native project commands.
+- Add an opt-in status or development command only after existing-project recognition exists.
+- Preserve native ecosystem tooling as the source of truth.
+- **Depends on:** Milestones 6 and 9.
+- **Exit criteria:** Lifecycle commands require no proprietary runtime and unsupported projects receive explicit guidance.
+
+### Milestone 13: Governed Local Extensibility
+
+- Define a stable local recipe format and compatibility metadata.
+- Validate recipes before discovery or execution.
+- Apply the same filesystem ownership, prerequisite, and validation rules to contributed recipes.
+- **Depends on:** Milestones 8 and 11.
+- **Exit criteria:** Local recipes can be reviewed and validated without executing arbitrary code during discovery.
+
+### Milestone 14: MVP Release Hardening
+
+- Automate supported-platform smoke tests and release artifact verification.
+- Publish installation, upgrade, rollback, and known-limitations documentation.
+- Define and test the release acceptance gate across all curated recipes.
+- **Depends on:** Milestones 6, 9, 12, and 13.
+- **Exit criteria:** A versioned MVP release can be installed, launched, updated, and diagnosed with reproducible evidence.
