@@ -68,6 +68,12 @@ The implementation currently uses:
 
 The generated project remains a native Astro site and has no whyi runtime dependency. The recipe has been verified by installing its dependencies and completing its native production build.
 
+## Known Usage Limitations
+
+- The CLI currently requires an explicit target directory; `whyi start blog` alone is not supported.
+- The documented development invocation is `node dist/index.js start blog <directory>`. A persistent, straightforward installation path for the `whyi` command is not yet documented or verified.
+- In a user-local npm setup, `npm link --prefix` failed. A shell function invoking the built CLI was verified as a temporary, session-only workaround.
+
 ## Next Milestone
 
 Milestone 2: Reliable Launch Engine.
@@ -76,3 +82,4 @@ Milestone 2: Reliable Launch Engine.
 2. Improve interruption handling and safe recovery from partial project creation.
 3. Expand structured validation and filesystem race-condition coverage.
 4. Verify the complete launch flow across supported operating systems.
+5. Establish and document a reliable CLI installation and command-discovery workflow.
