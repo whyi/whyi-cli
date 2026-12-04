@@ -1,0 +1,16 @@
+{
+  "name": "whyi-cli",
+  "version": "1.0.0",
+  "description": "An opinionated project launcher.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@10.34.9",
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
