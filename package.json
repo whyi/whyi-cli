@@ -3,6 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "description": "An opinionated project launcher.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@10.34.9",
   "bin": {
     "whyi": "./dist/index.js"
   },
@@ -20,4 +26,3 @@
     "typescript": "^5.9.3"
   }
 }
-
