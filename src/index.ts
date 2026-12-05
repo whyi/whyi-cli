@@ -1651,6 +1651,19 @@ configCommand
       if (!bundleValid) {
         violations.push("source-bundle");
       }
+      let sourceBundleSha256: string | null = null;
+      if (policy?.sourceBundleFile) {
+        try {
+          const bundle = JSON.parse(
+            await readFile(policy.sourceBundleFile, "utf8"),
+          ) as Record<string, unknown>;
+          if (typeof bundle.sha256 === "string") {
+            sourceBundleSha256 = bundle.sha256;
+          }
+        } catch {
+          sourceBundleSha256 = null;
+        }
+      }
 
       const audit = {
         source: policy
@@ -1661,6 +1674,7 @@ configCommand
           policy?.requireSignedRemoteSources ?? false,
         sourceLockValid: lockValid,
         sourceBundleValid: bundleValid,
+        sourceBundleSha256,
         effectiveTemplate: template,
         effectiveTargetDirectory: targetDirectory ?? null,
         violations,
@@ -1680,6 +1694,11 @@ configCommand
         console.log(
           `Target directory root: ${policy.targetDirectoryRoot ?? "(none)"}`,
         );
+        console.log(`Source lock valid: ${lockValid ? "yes" : "no"}`);
+        console.log(`Source bundle valid: ${bundleValid ? "yes" : "no"}`);
+        if (sourceBundleSha256) {
+          console.log(`Source bundle SHA-256: ${sourceBundleSha256}`);
+        }
         console.log(`Source lock valid: ${lockValid ? "yes" : "no"}`);
         console.log(`Source bundle valid: ${bundleValid ? "yes" : "no"}`);
         console.log(

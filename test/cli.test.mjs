@@ -1252,6 +1252,43 @@ test("team policy audit reports effective policy and violations", async () => {
   }
 });
 
+test("team policy JSON exports source lock and bundle validity", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-policy-snapshot-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "team.json"),
+      JSON.stringify({
+        version: 1,
+        policy: { sourceBundleFile: "plans.bundle.json" },
+      }),
+    );
+    const { createHash } = await import("node:crypto");
+    const payload = JSON.stringify({ version: 1, plans: [] });
+    const bundleSha = createHash("sha256").update(payload).digest("hex");
+    await writeFile(
+      path.join(tempDirectory, "plans.bundle.json"),
+      JSON.stringify({
+        version: 1,
+        sha256: bundleSha,
+        plans: [],
+      }),
+    );
+    const audit = runCli(
+      ["config", "policy", "--json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(audit.status, 0);
+    const parsed = JSON.parse(audit.stdout);
+    assert.equal(parsed.sourceLockValid, true);
+    assert.equal(parsed.sourceBundleValid, true);
+    assert.equal(parsed.sourceBundleSha256, bundleSha);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("team policy validates signed remote source requirement", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-signed-policy-"));
   try {
