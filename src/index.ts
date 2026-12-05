@@ -190,6 +190,16 @@ startCommand
   .argument("[directory]", "Directory for the new API")
   .action(async (directory?: string) => launchTemplate("api", directory));
 
+startCommand
+  .command("web")
+  .description("Create and validate a Vite web application")
+  .addHelpText(
+    "after",
+    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
+  )
+  .argument("[directory]", "Directory for the new web application")
+  .action(async (directory?: string) => launchTemplate("web", directory));
+
 for (const recipe of localRecipes) {
   startCommand
     .command(recipe.name)
@@ -211,7 +221,7 @@ async function lifecycleDirectory(directory?: string): Promise<string> {
 }
 
 interface LifecycleProject {
-  kind: "blog" | "static" | "api" | "unknown";
+  kind: "blog" | "static" | "api" | "web" | "unknown";
   packageName: string;
   devScript: string;
 }
@@ -314,7 +324,12 @@ async function recognizeLifecycleProject(
       await lstat(path.join(targetDirectory, "src/server.mjs"));
       kind = "api";
     } catch {
-      kind = "unknown";
+      try {
+        await lstat(path.join(targetDirectory, "vite.config.js"));
+        kind = "web";
+      } catch {
+        kind = "unknown";
+      }
     }
   }
 
@@ -414,7 +429,13 @@ async function launchTemplate(
   }
 
   const fallbackName =
-    templateName === "blog" ? "my-blog" : templateName === "static" ? "my-site" : "my-api";
+    templateName === "blog"
+      ? "my-blog"
+      : templateName === "static"
+        ? "my-site"
+        : templateName === "api"
+          ? "my-api"
+          : "my-web";
   const projectName = path.basename(targetDirectory) || fallbackName;
   const packageName = toPackageName(projectName, fallbackName);
   const recipeFiles = template.createFiles(projectName, packageName);
@@ -433,7 +454,7 @@ async function launchTemplate(
   console.log(
     templateName === "blog" || templateName === "static"
       ? `- Verify generated ${templateName} pages`
-      : "- Verify generated api project",
+      : `- Verify generated ${templateName} project`,
   );
 
   try {

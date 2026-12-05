@@ -50,8 +50,14 @@ Milestone 15 is complete:
 - A static public landing page is available in `docs/index.html`.
 - The page includes the MVP demo GIF, feature overview, recipe commands, GitHub repository link, and v0.1.0 release link.
 - GitHub Pages is enabled from the `docs/` folder on `main`.
-- The public landing page will be available at `https://whyi.github.io/whyi-cli/`.
- - No additional MVP milestone is currently defined.
+- The public landing page is available at `https://whyi.github.io/whyi-cli/`.
+
+Milestone 16 is complete:
+
+- A Vite-based web application is available through `whyi start web <directory>`.
+- The web template includes native dev, build, and preview scripts.
+- Launch validation verifies `dist/index.html`.
+- The web recipe is included in discovery, lifecycle recognition, package packing, and the public landing page.
 
 ## Completed Milestones
 
@@ -139,6 +145,11 @@ Milestone 15:
 
 - The static landing page is hosted through GitHub Pages.
 - The public page links the repository, release, installation flow, demo, and recipes.
+
+Milestone 16:
+
+- A Vite web application recipe is registered alongside blog, static, and API.
+- Web launch uses the shared engine and validates `dist/index.html`.
 
 ## Repository State
 
@@ -244,6 +255,72 @@ The MVP milestone backlog is complete. The original dependency-ordered sequence 
 - Define and test the release acceptance gate across all curated recipes.
 - **Depends on:** Milestones 6, 9, 12, and 13.
 - **Exit criteria:** A versioned MVP release can be installed, launched, updated, and diagnosed with reproducible evidence.
+
+## Post-MVP Milestone Backlog
+
+The MVP is complete. The following milestones extend whyi only after each previous product boundary is stable.
+
+### Milestone 16: Web Application Recipe
+
+- Add a Vite-based browser application as the fourth built-in recipe.
+- Reuse launch planning, filesystem protection, partial-state recovery, and validation.
+- Include native dev, build, and preview scripts with a smoke-testable static output.
+- **Exit criteria:** `whyi start web <directory>` creates and validates a runnable native web application.
+
+### Milestone 17: Cross-Platform Release Matrix
+
+- Automate Linux, macOS, and Windows build and CLI smoke tests.
+- Verify package install and the `whyi` executable on each supported platform.
+- Document platform-specific prerequisites and known limitations.
+- **Exit criteria:** Every supported platform passes install, discovery, and launch smoke gates.
+
+### Milestone 18: Project Diagnostics
+
+- Add `whyi doctor` for runtime, package tool, project recognition, and configuration checks.
+- Redact machine-sensitive values while preserving actionable remediation.
+- **Exit criteria:** Diagnostics are read-only and identify a failing prerequisite or unsupported project without making changes.
+
+### Milestone 19: Lifecycle Build and Preview
+
+- Add scoped lifecycle commands for native build and preview operations.
+- Preserve native scripts as the source of truth.
+- **Exit criteria:** Lifecycle commands work for recognized generated projects and refuse unsupported folders.
+
+### Milestone 20: Interactive Launch Options
+
+- Add opt-in prompts only after an explicit launch plan is shown.
+- Support template-specific selection and target confirmation without weakening non-interactive automation.
+- **Exit criteria:** Automation remains deterministic while interactive use improves first-run guidance.
+
+### Milestone 21: Update and Migration Guidance
+
+- Detect recipe and package version drift in generated projects.
+- Provide inspectable migration plans with no implicit edits.
+- **Exit criteria:** Updates require explicit scope and do not overwrite customized native project files.
+
+### Milestone 22: Signed Remote Recipes
+
+- Introduce only opt-in signed or verifiable remote recipe sources.
+- Preserve discovery-time no-code execution and local filesystem safety.
+- **Exit criteria:** Remote recipes prove provenance and compatibility before mutation.
+
+### Milestone 23: Team Configuration
+
+- Add repository-level defaults with explicit precedence over personal defaults.
+- Keep generated projects free of required whyi metadata.
+- **Exit criteria:** Teams can standardize launch defaults while individuals retain explicit overrides.
+
+### Milestone 24: Telemetry-Free Usage Insights
+
+- Provide local-only launch summaries and no-hosted telemetry.
+- Add optional export of anonymized aggregate facts chosen by the user.
+- **Exit criteria:** Product insights never collect credentials or project contents.
+
+### Milestone 25: Stable Extension API
+
+- Define a reviewed recipe API, compatibility policy, and versioned manifest.
+- Separate built-in, local, and future signed remote recipe trust levels.
+- **Exit criteria:** Extensions can be maintained without changing the core launch engine contract.
 
 ### Milestone 15: Public Landing Page
 

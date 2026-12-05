@@ -26,6 +26,9 @@ pages. It follows the same prerequisite, conflict, install, build, and validatio
 `whyi start api <directory>` creates a dependency-free Node.js HTTP API with a health
 endpoint. It installs, builds, and verifies `dist/server.mjs` through the same launch flow.
 
+`whyi start web <directory>` creates a Vite browser application and verifies
+`dist/index.html` after the native production build.
+
 ## Personal configuration
 
 Create a project-local `.whyi.json`:
@@ -86,7 +89,7 @@ whyi status ./my-blog
 whyi dev ./my-blog
 ```
 
-Lifecycle commands recognize blog, static, and API projects from native
+Lifecycle commands recognize blog, static, API, and web projects from native
 `package.json` structure and do not add whyi metadata to the project.
 
 List the built-in project types with:

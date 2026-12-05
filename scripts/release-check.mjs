@@ -21,6 +21,7 @@ const requiredFiles = [
   "dist/templates/blog/README.md",
   "dist/templates/static/README.md",
   "dist/templates/api/README.md",
+  "dist/templates/web/README.md",
   "README.md",
   "LICENSE",
 ];

@@ -268,7 +268,7 @@ h1 span {
 
 .proof-strip {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
@@ -371,7 +371,7 @@ h1 span {
 
 .recipe-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
 }
 
@@ -406,6 +406,10 @@ h1 span {
 
 .recipe-grid article:nth-child(3) .recipe-icon {
   background: var(--peach);
+}
+
+.recipe-grid article:nth-child(4) .recipe-icon {
+  background: #cbd4a4;
 }
 
 .recipe-grid code {

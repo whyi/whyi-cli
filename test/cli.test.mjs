@@ -7,14 +7,14 @@ import test from "node:test";
 
 const cliPath = path.resolve("dist/index.js");
 
-test("template registry exposes built-in blog, static, and API templates", async () => {
+test("template registry exposes built-in blog, static, API, and web templates", async () => {
   const { getTemplate, listTemplates } = await import(
     `../dist/template-registry.js?test=${Date.now()}`
   );
 
   assert.deepEqual(
     listTemplates().map((template) => template.name),
-    ["blog", "static", "api"],
+    ["blog", "static", "api", "web"],
   );
   assert.equal(getTemplate("docs"), undefined);
 
@@ -43,6 +43,10 @@ test("template registry exposes built-in blog, static, and API templates", async
   assert.ok(apiTemplate);
   assert.equal(apiTemplate.name, "api");
   assert.deepEqual(apiTemplate.buildOutputs, ["dist/server.mjs"]);
+  const webTemplate = getTemplate("web");
+  assert.ok(webTemplate);
+  assert.equal(webTemplate.name, "web");
+  assert.deepEqual(webTemplate.buildOutputs, ["dist/index.html"]);
 });
 
 test("package metadata and packed files expose an installable whyi command", async () => {
@@ -73,6 +77,8 @@ test("package metadata and packed files expose an installable whyi command", asy
     assert.ok(packedFiles.has("dist/templates/static/package.json"));
     assert.ok(packedFiles.has("dist/templates/api/README.md"));
     assert.ok(packedFiles.has("dist/templates/api/package.json"));
+    assert.ok(packedFiles.has("dist/templates/web/README.md"));
+    assert.ok(packedFiles.has("dist/templates/web/package.json"));
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
@@ -197,6 +203,34 @@ test("start api creates, installs, builds, and validates a native Node API", asy
     assert.match(
       await readFile(path.join(targetDirectory, "src/server.mjs"), "utf8"),
       /\/health/,
+    );
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("start web creates, installs, builds, and validates a Vite application", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
+  const targetDirectory = path.join(tempDirectory, "nested", "my-web");
+
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const result = runCli(["start", "web", targetDirectory], fakeNpm.env);
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Vite production build/);
+    assert.match(result.stdout, /Verify generated web project/);
+    assert.match(result.stdout, /Created and validated/);
+
+    const packageJson = JSON.parse(
+      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+    );
+    assert.equal(packageJson.name, "my-web");
+    assert.equal(packageJson.scripts.build, "vite build");
+    assert.equal(packageJson.devDependencies.vite, "^7.1.5");
+    assert.match(
+      await readFile(path.join(targetDirectory, "src/main.js"), "utf8"),
+      /addEventListener/,
     );
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
@@ -349,12 +383,14 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.match(startHelp.stdout, /blog\s+Create and validate a static Astro blog/);
   assert.match(startHelp.stdout, /static\s+Create and validate a static Astro site/);
   assert.match(startHelp.stdout, /api\s+Create and validate a native Node\.js API/);
+  assert.match(startHelp.stdout, /web\s+Create and validate a Vite web application/);
 
   const templates = runCli(["templates"]);
   assert.equal(templates.status, 0);
   assert.match(templates.stdout, /^blog\s+Create and validate a static Astro blog/m);
   assert.match(templates.stdout, /^static\s+Create and validate a static Astro site/m);
   assert.match(templates.stdout, /^api\s+Create and validate a native Node\.js API/m);
+  assert.match(templates.stdout, /^web\s+Create and validate a Vite web application/m);
 
   const unknownTemplate = runCli(["start", "unknown", "project"]);
   assert.equal(unknownTemplate.status, 2);

@@ -1,6 +1,7 @@
 import { blogBuildOutputs, createBlogRecipe, type RecipeFile } from "./blog-recipe.js";
 import { createStaticRecipe, staticBuildOutputs } from "./static-recipe.js";
 import { apiBuildOutputs, createApiRecipe } from "./api-recipe.js";
+import { createWebRecipe, webBuildOutputs } from "./web-recipe.js";
 
 export interface TemplateDefinition {
   name: string;
@@ -93,5 +94,21 @@ registerTemplate({
   createFiles: createApiRecipe,
   buildOutputs: apiBuildOutputs,
   buildDescription: "Native Node.js API build",
+  nextSteps: ["npm run dev"],
+});
+
+registerTemplate({
+  name: "web",
+  description: "Create and validate a Vite web application",
+  directory: "templates/web",
+  maintenance: [
+    "Keep Vite scripts, entry page, and build output smoke-tested.",
+    "Remove only after an archived migration and updated discovery tests.",
+  ],
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createWebRecipe,
+  buildOutputs: webBuildOutputs,
+  buildDescription: "Vite production build",
   nextSteps: ["npm run dev"],
 });

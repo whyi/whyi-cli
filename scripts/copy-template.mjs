@@ -25,4 +25,9 @@ await cp(
   path.join(destinationDirectory, "api"),
   { recursive: true },
 );
+await cp(
+  path.join(repositoryDirectory, "templates", "web"),
+  path.join(destinationDirectory, "web"),
+  { recursive: true },
+);
 await chmod(path.join(repositoryDirectory, "dist", "index.js"), 0o755);

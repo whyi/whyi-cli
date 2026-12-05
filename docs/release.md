@@ -7,7 +7,7 @@ Before publishing whyi:
 1. Run `pnpm install --frozen-lockfile`.
 2. Run `pnpm test` on Node.js 22.19 or newer.
 3. Run `pnpm run release-check`.
-4. Confirm the three built-in recipes remain discoverable and launchable.
+4. Confirm the four built-in recipes remain discoverable and launchable.
 5. Confirm the package archive contains the CLI, built-in templates, README, and license.
 
 `pnpm run release-check` verifies package metadata, executable permissions on
