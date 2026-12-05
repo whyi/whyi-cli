@@ -220,6 +220,14 @@ Milestone 54 is complete:
 
 - Save verified source launch plans with overwrite protection.
 
+Milestone 55 is complete:
+
+- Saved source launch plans compare by verified fingerprint.
+
+Milestone 56 is in progress:
+
+- Add launch plan bundle metadata and checksum manifest.
+
 Milestone 51 is complete:
 
 - Source launch plans include a deterministic SHA-256 manifest fingerprint.

@@ -234,6 +234,12 @@ Verify a source launch plan fingerprint:
 whyi source registry verify-fingerprint ./launch-plan.json
 ```
 
+Compare two saved launch plans:
+
+```bash
+whyi source registry compare-plans ./left.json ./right.json
+```
+
 Preview a lock-safe registered source launch:
 
 ```bash

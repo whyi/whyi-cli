@@ -924,6 +924,67 @@ sourceRegistryCommand
   });
 
 sourceRegistryCommand
+  .command("compare-plans")
+  .description("Compare two saved source launch plans")
+  .argument("<left>", "First launch plan JSON")
+  .argument("<right>", "Second launch plan JSON")
+  .action(async (leftFile: string, rightFile: string) => {
+    try {
+      const compare = async (file: string) => {
+        const plan = JSON.parse(
+          await readFile(path.resolve(file), "utf8"),
+        ) as Record<string, unknown>;
+        if (typeof plan.fingerprint !== "string") {
+          throw new SourceRegistryError(
+            "Launch plan does not contain a fingerprint.",
+          );
+        }
+        const payload = JSON.stringify({
+          source: plan.source,
+          recipeName: plan.recipeName ?? null,
+          targetDirectory: plan.targetDirectory ?? null,
+          targetState: plan.targetState ?? null,
+          publisher: plan.publisher,
+          url: plan.url,
+          sha256: plan.sha256,
+          signed: plan.signed,
+        });
+        const fingerprint = createHash("sha256").update(payload).digest("hex");
+        if (plan.fingerprint !== fingerprint) {
+          throw new SourceRegistryError(
+            `Launch plan ${file} fingerprint mismatch.`,
+          );
+        }
+        return plan;
+      };
+      const left = await compare(leftFile);
+      const right = await compare(rightFile);
+      const leftFingerprint = left.fingerprint as string;
+      const rightFingerprint = right.fingerprint as string;
+      if (leftFingerprint !== rightFingerprint) {
+        console.error("Error: Source launch plans differ.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      console.log("Source launch plans match.");
+      console.log(`Fingerprint: ${leftFingerprint}`);
+      console.log(`Target state: ${String(left.targetState ?? "(unknown)")}`);
+    } catch (error) {
+      if (
+        error instanceof SourceRegistryError ||
+        error instanceof SyntaxError
+      ) {
+        console.error(
+          `Error: ${error instanceof SyntaxError ? "Invalid launch plan JSON." : error.message}`,
+        );
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceRegistryCommand
   .command("prune")
   .description("Preview removal of unavailable registered provenance sources")
   .option("--dry-run", "Report candidates only")
