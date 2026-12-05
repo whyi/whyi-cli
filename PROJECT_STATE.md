@@ -65,6 +65,19 @@ Milestone 17 is complete:
 - The gate verifies CLI help/discovery, executable mode, required templates, and npm package contents.
 - The gate passes in the Node.js 22.19 / npm 10.8.2 supported smoke environment.
 
+Milestone 18 is complete:
+
+- `whyi doctor` reports Node.js, npm, template, build, and configuration status.
+
+Milestone 19 is complete:
+
+- `whyi build [directory]` and `whyi preview [directory]` run native project scripts.
+
+Milestone 20 is complete:
+
+- Built-in and local launch recipes support `--dry-run`.
+- Dry runs show the plan and effective source without changing files or running package commands.
+
 ## Completed Milestones
 
 Milestone 1:
@@ -168,6 +181,16 @@ Milestone 18:
 Milestone 19:
 
 - `whyi build` and `whyi preview` run native scripts in recognized projects.
+
+Milestone 20:
+
+- Built-in and local launch recipes support `--dry-run`.
+- Dry runs print the effective configuration and plan without mutation or package commands.
+
+Milestone 20 is complete:
+
+- Every built-in and local `start` recipe supports `--dry-run`.
+- Dry runs print the effective template and target, mutate no files, and run no package commands.
 
 Milestone 19 is complete:
 

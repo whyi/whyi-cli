@@ -241,8 +241,11 @@ startCommand
     "after",
     "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
   )
+  .option("--dry-run", "Show the launch plan without creating files")
   .argument("[directory]", "Directory for the new blog")
-  .action(async (directory?: string) => launchTemplate("blog", directory));
+  .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
+    launchTemplate("blog", directory, undefined, "command", options.dryRun),
+  );
 
 startCommand
   .command("static")
@@ -251,8 +254,11 @@ startCommand
     "after",
     "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
   )
+  .option("--dry-run", "Show the launch plan without creating files")
   .argument("[directory]", "Directory for the new static site")
-  .action(async (directory?: string) => launchTemplate("static", directory));
+  .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
+    launchTemplate("static", directory, undefined, "command", options.dryRun),
+  );
 
 startCommand
   .command("api")
@@ -261,8 +267,11 @@ startCommand
     "after",
     "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
   )
+  .option("--dry-run", "Show the launch plan without creating files")
   .argument("[directory]", "Directory for the new API")
-  .action(async (directory?: string) => launchTemplate("api", directory));
+  .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
+    launchTemplate("api", directory, undefined, "command", options.dryRun),
+  );
 
 startCommand
   .command("web")
@@ -271,8 +280,11 @@ startCommand
     "after",
     "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
   )
+  .option("--dry-run", "Show the launch plan without creating files")
   .argument("[directory]", "Directory for the new web application")
-  .action(async (directory?: string) => launchTemplate("web", directory));
+  .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
+    launchTemplate("web", directory, undefined, "command", options.dryRun),
+  );
 
 for (const recipe of localRecipes) {
   startCommand
@@ -282,8 +294,11 @@ for (const recipe of localRecipes) {
       "after",
       `\nRequirements: Node.js ${recipe.nodeMinimum.replace(/\.0$/, "")}+ and npm ${recipe.npmMinimum}+.\nThe target must be empty or not exist; dependencies are installed and the local build is verified.`,
     )
+    .option("--dry-run", "Show the launch plan without creating files")
     .argument("[directory]", `Directory for the ${recipe.name} project`)
-    .action(async (directory?: string) => launchTemplate(recipe.name, directory));
+    .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
+      launchTemplate(recipe.name, directory, undefined, "command", options.dryRun),
+    );
 }
 
 async function lifecycleDirectory(directory?: string): Promise<string> {
@@ -488,6 +503,7 @@ async function launchTemplate(
   directory?: string,
   providedEffective?: Awaited<ReturnType<typeof loadEffectiveConfig>>,
   templateSource: "command" | "config" = "command",
+  dryRun = false,
 ): Promise<void> {
   const template = getTemplate(templateName);
   if (!template) {
@@ -586,6 +602,10 @@ async function launchTemplate(
       ? `- Verify generated ${templateName} pages`
       : `- Verify generated ${templateName} project`,
   );
+  if (dryRun) {
+    console.log("Dry run: no files or dependencies were changed.");
+    return;
+  }
 
   try {
     await writeRecipeFiles(

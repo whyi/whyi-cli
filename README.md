@@ -11,6 +11,12 @@ An opinionated project launcher that creates native projects with curated defaul
 ## Usage
 
 ```bash
+
+Preview any launch plan without creating files or installing dependencies:
+
+```bash
+whyi start blog ./my-blog --dry-run
+```bash
 npm install --global whyi
 whyi --help
 whyi start blog ./my-blog

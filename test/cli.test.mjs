@@ -209,6 +209,21 @@ test("start api creates, installs, builds, and validates a native Node API", asy
   }
 });
 
+test("start dry-run shows the launch plan without changing the target", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-dry-run-"));
+  const targetDirectory = path.join(tempDirectory, "preview-blog");
+
+  try {
+    const result = runCli(["start", "blog", targetDirectory, "--dry-run"]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Plan: Create and validate an Astro blog/);
+    assert.match(result.stdout, /Dry run: no files or dependencies were changed/);
+    await assert.rejects(readFile(path.join(targetDirectory, "package.json"), "utf8"));
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("start web creates, installs, builds, and validates a Vite application", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
   const targetDirectory = path.join(tempDirectory, "nested", "my-web");
