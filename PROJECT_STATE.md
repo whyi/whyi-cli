@@ -115,6 +115,15 @@ Milestone 28 is complete:
 - Team policy supports approved templates and target-directory roots.
 - Policy violations are rejected before launch mutation.
 
+Milestone 29 is complete:
+
+- `whyi config policy` reports effective policy and violations in text or JSON.
+- `whyi doctor` includes team policy audit status.
+
+Milestone 29 is in progress:
+
+- Add `whyi config policy` for effective policy and violation audits.
+
 ### Milestone 29: Team Policy Audit
 
 - Add `whyi config policy` for effective team policy reporting.

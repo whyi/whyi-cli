@@ -108,8 +108,40 @@ async function diagnoseEnvironment(): Promise<void> {
   }
 
   try {
-    await loadEffectiveConfig();
+    const effective = await loadEffectiveConfig();
     console.log("PASS configuration");
+    if (effective.teamPolicy) {
+      const template = effective.config.defaultTemplate ?? "blog";
+      const targetDirectory = effective.config.targetDirectory;
+      let violated = false;
+      if (
+        effective.teamPolicy.approvedTemplates &&
+        !effective.teamPolicy.approvedTemplates.includes(template)
+      ) {
+        violated = true;
+      }
+      if (effective.teamPolicy.targetDirectoryRoot && targetDirectory) {
+        const relative = path.relative(
+          effective.teamPolicy.targetDirectoryRoot,
+          targetDirectory,
+        );
+        if (
+          relative === ".." ||
+          relative.startsWith(`..${path.sep}`) ||
+          path.isAbsolute(relative)
+        ) {
+          violated = true;
+        }
+      }
+      if (violated) {
+        console.log("FAIL team policy effective configuration violates team policy");
+        failed = true;
+      } else {
+        console.log("PASS team policy");
+      }
+    } else {
+      console.log("PASS team policy none");
+    }
   } catch (error) {
     if (error instanceof ConfigError) {
       console.log(`FAIL configuration ${error.message}`);
@@ -455,6 +487,79 @@ configCommand
         ? "Migration preview: no configuration migration needed."
         : "Migration preview: no files changed; apply changes explicitly in a future migration.",
     );
+  });
+
+configCommand
+  .command("policy")
+  .description("Audit effective team policy")
+  .option("--json", "Output policy audit as JSON")
+  .action(async (options: { json?: boolean }) => {
+    try {
+      const jsonOutput = options.json || process.argv.includes("--json");
+      const effective = await loadEffectiveConfig();
+      const policy = effective.teamPolicy;
+      const violations: string[] = [];
+      const template = effective.config.defaultTemplate ?? "blog";
+      const targetDirectory = effective.config.targetDirectory;
+
+      if (
+        policy?.approvedTemplates &&
+        !policy.approvedTemplates.includes(template)
+      ) {
+        violations.push(`template:${template}`);
+      }
+      if (policy?.targetDirectoryRoot && targetDirectory) {
+        const relative = path.relative(
+          policy.targetDirectoryRoot,
+          targetDirectory,
+        );
+        if (
+          relative === ".." ||
+          relative.startsWith(`..${path.sep}`) ||
+          path.isAbsolute(relative)
+        ) {
+          violations.push(`target:${targetDirectory}`);
+        }
+      }
+
+      const audit = {
+        source: policy
+          ? path.join(process.cwd(), ".whyi", "team.json")
+          : null,
+        policy,
+        effectiveTemplate: template,
+        effectiveTargetDirectory: targetDirectory ?? null,
+        violations,
+      };
+
+      if (jsonOutput) {
+        console.log(JSON.stringify(audit, null, 2));
+      } else if (!policy) {
+        console.log("Policy: none");
+      } else {
+        console.log(
+          `Approved templates: ${policy.approvedTemplates?.join(", ") ?? "(all)"}`,
+        );
+        console.log(
+          `Target directory root: ${policy.targetDirectoryRoot ?? "(none)"}`,
+        );
+        console.log(
+          violations.length === 0
+            ? "Policy violations: none"
+            : `Policy violations: ${violations.join(", ")}`,
+        );
+      }
+
+      process.exitCode =
+        violations.length === 0 ? EXIT_CODES.success : EXIT_CODES.usage;
+    } catch (error) {
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.usage;
+        return;
+      }
+      throw error;
+    }
   });
 
 startCommand

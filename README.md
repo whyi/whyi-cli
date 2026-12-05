@@ -103,6 +103,13 @@ whyi config validate
 whyi config init --team
 ```
 
+Audit effective team policy:
+
+```bash
+whyi config policy
+whyi config policy --json
+```
+
 Preview legacy configuration migration without editing files:
 
 ```bash

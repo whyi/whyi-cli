@@ -505,6 +505,37 @@ test("local configuration supplies defaults and effective configuration is repor
   }
 });
 
+test("team policy audit reports effective policy and violations", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-policy-audit-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "team.json"),
+      JSON.stringify({
+        version: 1,
+        defaultTemplate: "web",
+        policy: {
+          approvedTemplates: ["blog"],
+          targetDirectoryRoot: "projects",
+        },
+      }),
+    );
+
+    const text = runCli(["config", "policy"], process.env, tempDirectory);
+    assert.equal(text.status, 2);
+    assert.match(text.stdout, /Approved templates: blog/);
+    assert.match(text.stdout, /Policy violations: template:web/);
+
+    const json = runCli(["config", "policy", "--json"], process.env, tempDirectory);
+    assert.equal(json.status, 2);
+    const audit = JSON.parse(json.stdout);
+    assert.equal(audit.effectiveTemplate, "web");
+    assert.deepEqual(audit.violations, ["template:web"]);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("team policy rejects unapproved templates and targets outside the policy root", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-policy-"));
   try {
