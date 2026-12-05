@@ -346,6 +346,13 @@ List the built-in project types with:
 whyi templates
 ```
 
+Create a project directly with the template alias:
+
+```bash
+whyi init docs ./my-docs
+whyi init static ./my-site --dry-run
+```
+
 For development from a repository checkout:
 
 ```bash

@@ -239,6 +239,39 @@ program
     }
   });
 
+program
+  .command("init")
+  .description("Create a project from a built-in template")
+  .argument("<template>", "Built-in template name")
+  .argument("[directory]", "Directory for the new project")
+  .option("--dry-run", "Show the launch plan without creating files")
+  .action(async (
+    templateName: string,
+    directory: string | undefined,
+    options: { dryRun?: boolean },
+  ) => {
+    const template = getTemplate(templateName);
+    if (!template) {
+      console.error(
+        `Error: Unknown template "${templateName}". Run "whyi templates" to list built-in templates.`,
+      );
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
+    if (!directory) {
+      const effective = await loadEffectiveConfig();
+      directory = effective.config.targetDirectory;
+    }
+    if (!directory) {
+      console.error(
+        "Error: A target directory is required. Pass <directory> or set targetDirectory in configuration.",
+      );
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
+    await launchTemplate(templateName, directory, undefined, "command", options.dryRun);
+  });
+
 const sourceCommand = program
   .command("source")
   .description("Verify and inspect remote recipe sources");

@@ -228,6 +228,40 @@ test("start api creates, installs, builds, and validates a native Node API", asy
   }
 });
 
+test("init creates a template project through the same launch engine", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-init-"));
+  const targetDirectory = path.join(tempDirectory, "my-docs");
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const result = runCli(["init", "docs", targetDirectory], fakeNpm.env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Astro documentation build/);
+    assert.match(result.stdout, /Created and validated/);
+    assert.equal(
+      JSON.parse(await readFile(path.join(targetDirectory, "package.json"), "utf8")).name,
+      "my-docs",
+    );
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("init rejects unknown templates and supports dry-run", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-init-dry-"));
+  const targetDirectory = path.join(tempDirectory, "preview");
+  try {
+    const unknown = runCli(["init", "unknown", targetDirectory]);
+    assert.equal(unknown.status, 2, unknown.stderr);
+    assert.match(unknown.stderr, /Unknown template/);
+    const dryRun = runCli(["init", "static", targetDirectory, "--dry-run"]);
+    assert.equal(dryRun.status, 0, dryRun.stderr);
+    assert.match(dryRun.stdout, /Dry run: no files or dependencies were changed/);
+    await assert.rejects(readFile(path.join(targetDirectory, "package.json"), "utf8"));
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("start dry-run shows the launch plan without changing the target", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-dry-run-"));
   const targetDirectory = path.join(tempDirectory, "preview-blog");

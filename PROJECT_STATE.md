@@ -307,6 +307,12 @@ Milestone 74 is complete:
 - Template discovery and the launch command expose `whyi start docs <directory>`.
 - README and package metadata use project-name and package-name substitution.
 
+Milestone 75 is complete:
+
+- `whyi init <template> [directory]` creates projects through the existing launch engine.
+- Unknown template names fail with template discovery guidance.
+- Init supports the same `--dry-run` behavior and documentation.
+
 Milestone 69 is complete:
 
 - `whyi config verify-audit <file>` verifies saved audit fingerprints and rejects tampering.
