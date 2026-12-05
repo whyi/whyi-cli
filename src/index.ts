@@ -145,6 +145,10 @@ async function diagnoseEnvironment(): Promise<void> {
           violated = true;
         }
       }
+      if (!(await validateSourceRegistryLock(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
       if (violated) {
         console.log("FAIL team policy effective configuration violates team policy");
         failed = true;
@@ -892,6 +896,15 @@ configCommand
         console.log(
           `teamPolicy.targetDirectoryRoot: ${effective.teamPolicy.targetDirectoryRoot ?? "(none)"}`,
         );
+        if (effective.teamPolicy.sourceLockFile) {
+          console.log(
+            `teamPolicy.sourceLockFile: ${effective.teamPolicy.sourceLockFile}`,
+          );
+        }
+      }
+      if (!(await validateSourceRegistryLock(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
       }
     } catch (error) {
       if (error instanceof ConfigError) {
@@ -1479,6 +1492,10 @@ async function launchTemplate(
   const targetDirectory = directory
     ? path.resolve(directory)
     : effective.config.targetDirectory as string;
+  if (!(await validateSourceRegistryLock(effective.teamPolicy))) {
+    process.exitCode = EXIT_CODES.conflict;
+    return;
+  }
   if (!validateTeamPolicy(effective.teamPolicy, templateName, targetDirectory)) {
     process.exitCode = EXIT_CODES.usage;
     return;
@@ -1866,6 +1883,55 @@ function validateTeamPolicy(
     }
   }
 
+  return true;
+}
+
+async function validateSourceRegistryLock(
+  policy: TeamPolicy | null,
+): Promise<boolean> {
+  if (!policy?.sourceLockFile) {
+    return true;
+  }
+  let lock: Record<string, unknown>;
+  try {
+    lock = JSON.parse(
+      await readFile(policy.sourceLockFile, "utf8"),
+    ) as Record<string, unknown>;
+  } catch (error) {
+    console.error(
+      `Error: Could not read required source lock ${policy.sourceLockFile}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return false;
+  }
+  if (
+    lock.version !== 1 ||
+    typeof lock.sha256 !== "string" ||
+    !lock.snapshot ||
+    typeof lock.snapshot !== "object"
+  ) {
+    console.error(
+      `Error: Source lock ${policy.sourceLockFile} is invalid.`,
+    );
+    return false;
+  }
+  const registry = await readSourceRegistry();
+  const snapshot = JSON.stringify({
+    version: registry.version,
+    sources: registry.sources.map((source) => ({
+      name: source.name,
+      publisher: source.publisher,
+      sourceUrl: source.sourceUrl,
+      sha256: source.sha256,
+      signed: source.signed,
+    })),
+  });
+  const sha256 = createHash("sha256").update(snapshot).digest("hex");
+  if (lock.sha256 !== sha256) {
+    console.error(
+      `Error: Source registry differs from required lock ${policy.sourceLockFile}.`,
+    );
+    return false;
+  }
   return true;
 }
 

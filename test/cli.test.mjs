@@ -939,6 +939,52 @@ test("team policy validates signed remote source requirement", async () => {
   }
 });
 
+test("team policy source lock is validated before launch", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-lock-policy-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "team.json"),
+      JSON.stringify({
+        version: 1,
+        policy: {
+          approvedTemplates: ["blog"],
+          sourceLockFile: "sources.lock.json",
+        },
+      }),
+    );
+    await writeFile(
+      path.join(tempDirectory, "sources.lock.json"),
+      JSON.stringify({
+        version: 1,
+        sha256: "0".repeat(64),
+        snapshot: { version: 1, sources: [] },
+      }),
+    );
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "sources.json"),
+      JSON.stringify({
+        version: 1,
+        sources: [{
+          name: "trusted",
+          sourceUrl: "https://example.com/recipe.json",
+          sha256: "a".repeat(64),
+          publisher: "Example",
+          signed: true,
+        }],
+      }),
+    );
+    const validated = runCli(
+      ["config", "validate"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(validated.status, 4);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("team policy rejects unapproved templates and targets outside the policy root", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-policy-"));
   try {

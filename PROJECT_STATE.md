@@ -164,6 +164,18 @@ Milestone 40 is complete:
 
 - `source registry lock` creates and verifies SHA-256-locked source registry snapshots.
 
+Milestone 41 is complete:
+
+- Team policy can require `sourceLockFile` validation before launch and config validation.
+
+Milestone 42 is in progress:
+
+- Add lock-aware team bootstrap and source lock policy output.
+
+Milestone 41 is in progress:
+
+- Team policy can require a source lock file before launch or configuration validation.
+
 Milestone 38 is complete:
 
 - Imported source registries can require signed entries through CLI or team policy.

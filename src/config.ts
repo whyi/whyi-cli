@@ -22,6 +22,7 @@ export interface TeamPolicy {
   approvedTemplates?: string[];
   targetDirectoryRoot?: string;
   requireSignedRemoteSources?: boolean;
+  sourceLockFile?: string;
 }
 
 export async function loadEffectiveConfig(
@@ -180,6 +181,7 @@ async function mergeConfigFile(
       "approvedTemplates",
       "targetDirectoryRoot",
       "requireSignedRemoteSources",
+      "sourceLockFile",
     ]);
     const unknownPolicyKey = Object.keys(policyObject).find(
       (key) => !allowedPolicyKeys.has(key),
@@ -228,6 +230,18 @@ async function mergeConfigFile(
         filePath,
       );
     }
+    if (
+      policyObject.sourceLockFile !== undefined &&
+      (
+        typeof policyObject.sourceLockFile !== "string" ||
+        policyObject.sourceLockFile.trim() === ""
+      )
+    ) {
+      throw new ConfigError(
+        `Configuration field "policy.sourceLockFile" at ${filePath} must be a non-empty string.`,
+        filePath,
+      );
+    }
 
     policy = {
       approvedTemplates:
@@ -241,6 +255,10 @@ async function mergeConfigFile(
           : undefined,
       requireSignedRemoteSources:
         policyObject.requireSignedRemoteSources as boolean | undefined,
+      sourceLockFile:
+        policyObject.sourceLockFile !== undefined
+          ? path.resolve(baseDirectory, policyObject.sourceLockFile as string)
+          : undefined,
     };
   }
 
