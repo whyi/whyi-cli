@@ -1920,6 +1920,50 @@ test("team policy validates required config audit bundles", async () => {
   }
 });
 
+test("config audit key rings verify checksums and compare deterministically", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-keyring-verify-"));
+  try {
+    const { generateKeyPairSync, createHash } = await import("node:crypto");
+    const { publicKey } = generateKeyPairSync("ed25519");
+    const publicPem = publicKey.export({ type: "spki", format: "pem" }).toString();
+    const keys = [{
+      keyId: "release-2026",
+      active: true,
+      publicKeyPem: publicPem,
+    }];
+    const sha256 = createHash("sha256")
+      .update(JSON.stringify({ version: 1, keys }))
+      .digest("hex");
+    await writeFile(
+      path.join(tempDirectory, "left-keyring.json"),
+      JSON.stringify({ version: 1, sha256, keys }),
+    );
+    await writeFile(
+      path.join(tempDirectory, "right-keyring.json"),
+      JSON.stringify({ version: 1, sha256, keys }),
+    );
+    const verified = runCli(
+      ["config", "verify-audit-keyring", "left-keyring.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.match(verified.stdout, /key ring verified/i);
+    const compared = runCli(
+      [
+        "config", "compare-audit-keyrings",
+        "left-keyring.json", "right-keyring.json",
+      ],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(compared.status, 0, compared.stderr);
+    assert.match(compared.stdout, /key rings match/i);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("config audit key rings can rotate active keys without losing history", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-keyring-rotate-"));
   try {

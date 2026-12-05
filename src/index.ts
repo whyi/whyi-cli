@@ -1685,13 +1685,16 @@ configCommand
         );
       }
       const normalizedPem = publicKey.export({ type: "spki", format: "pem" }).toString();
-      const keyring = {
-        version: 1,
-        keys: [{
+      const keys = [{
           keyId: options.keyId,
           active: true,
           publicKeyPem: normalizedPem,
-        }],
+      }];
+      const payload = JSON.stringify({ version: 1, keys });
+      const keyring = {
+        version: 1,
+        sha256: createHash("sha256").update(payload).digest("hex"),
+        keys,
       };
       await writeFile(
         path.resolve(options.output),
@@ -1777,16 +1780,19 @@ configCommand
         );
       }
       const normalizedPem = publicKey.export({ type: "spki", format: "pem" }).toString();
-      const rotated = {
-        version: 1,
-        keys: [
+      const keys = [
           ...normalizedEntries.map((entry) => ({ ...entry, active: false })),
           {
             keyId: options.keyId,
             active: true,
             publicKeyPem: normalizedPem,
           },
-        ],
+      ];
+      const payload = JSON.stringify({ version: 1, keys });
+      const rotated = {
+        version: 1,
+        sha256: createHash("sha256").update(payload).digest("hex"),
+        keys,
       };
       await writeFile(
         path.resolve(options.output),
@@ -1803,6 +1809,152 @@ configCommand
       if (isFileSystemError(error) && error.code === "EEXIST") {
         console.error("Error: Rotated configuration audit key ring output already exists.");
         process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
+  .command("verify-audit-keyring")
+  .description("Verify an Ed25519 configuration audit key ring")
+  .argument("<file>", "Audit key ring JSON")
+  .action(async (file: string) => {
+    try {
+      const keyringPath = path.resolve(file);
+      const keyring = JSON.parse(
+        await readFile(keyringPath, "utf8"),
+      ) as Record<string, unknown>;
+      if (
+        keyring.version !== 1 ||
+        !Array.isArray(keyring.keys) ||
+        (keyring.sha256 !== undefined && typeof keyring.sha256 !== "string")
+      ) {
+        throw new ConfigError(
+          "Audit key ring must contain version 1 and a keys array.",
+          keyringPath,
+        );
+      }
+      const seen = new Set<string>();
+      let activeCount = 0;
+      for (const entry of keyring.keys as unknown[]) {
+        if (
+          !entry ||
+          typeof entry !== "object" ||
+          Array.isArray(entry)
+        ) {
+          throw new ConfigError(
+            "Audit key ring contains an invalid key entry.",
+            keyringPath,
+          );
+        }
+        const value = entry as Record<string, unknown>;
+        if (
+          typeof value.keyId !== "string" ||
+          typeof value.active !== "boolean" ||
+          typeof value.publicKeyPem !== "string"
+        ) {
+          throw new ConfigError(
+            "Audit key ring contains an invalid key entry.",
+            keyringPath,
+          );
+        }
+        if (seen.has(value.keyId)) {
+          throw new ConfigError(
+            `Audit key ring contains duplicate keyId "${value.keyId}".`,
+            keyringPath,
+          );
+        }
+        seen.add(value.keyId);
+        if (value.active) {
+          activeCount += 1;
+        }
+        const publicKey = createPublicKey(value.publicKeyPem);
+        if (publicKey.asymmetricKeyType !== "ed25519") {
+          throw new ConfigError(
+            `Audit key ring key "${value.keyId}" is not Ed25519.`,
+            keyringPath,
+          );
+        }
+      }
+      if (activeCount !== 1) {
+        throw new ConfigError(
+          "Audit key ring must contain exactly one active key.",
+          keyringPath,
+        );
+      }
+      if (typeof keyring.sha256 === "string") {
+        const payload = JSON.stringify({
+          version: 1,
+          keys: keyring.keys,
+        });
+        const sha256 = createHash("sha256").update(payload).digest("hex");
+        if (keyring.sha256 !== sha256) {
+          throw new ConfigError(
+            "Audit key ring checksum mismatch.",
+            keyringPath,
+          );
+        }
+      }
+      console.log("Configuration audit key ring verified.");
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        console.error("Error: Invalid audit key ring JSON.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
+  .command("compare-audit-keyrings")
+  .description("Compare two Ed25519 configuration audit key rings")
+  .argument("<left>", "First audit key ring")
+  .argument("<right>", "Second audit key ring")
+  .action(async (leftFile: string, rightFile: string) => {
+    try {
+      const read = async (file: string) => {
+        const keyring = JSON.parse(await readFile(path.resolve(file), "utf8")) as Record<string, unknown>;
+        if (keyring.version !== 1 || !Array.isArray(keyring.keys)) {
+          throw new ConfigError(
+            "Audit key ring must contain version 1 and a keys array.",
+            path.resolve(file),
+          );
+        }
+        const payload = JSON.stringify({ version: 1, keys: keyring.keys });
+        const sha256 = createHash("sha256").update(payload).digest("hex");
+        if (typeof keyring.sha256 === "string" && keyring.sha256 !== sha256) {
+          throw new ConfigError(
+            "Audit key ring checksum mismatch.",
+            path.resolve(file),
+          );
+        }
+        return sha256;
+      };
+      const left = await read(leftFile);
+      const right = await read(rightFile);
+      if (left !== right) {
+        console.error("Error: Configuration audit key rings differ.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      console.log("Configuration audit key rings match.");
+      console.log(`SHA-256: ${left}`);
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        console.error("Error: Invalid audit key ring JSON.");
+        process.exitCode = EXIT_CODES.validation;
         return;
       }
       if (error instanceof ConfigError) {
@@ -3284,6 +3436,47 @@ async function validateConfigAuditBundle(
         ) as Record<string, unknown>;
         if (keyring.version !== 1 || !Array.isArray(keyring.keys)) {
           return false;
+        }
+        const keyIds = new Set<string>();
+        let activeCount = 0;
+        for (const entry of keyring.keys as unknown[]) {
+          if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+            return false;
+          }
+          const value = entry as Record<string, unknown>;
+          if (
+            typeof value.keyId !== "string" ||
+            typeof value.active !== "boolean" ||
+            typeof value.publicKeyPem !== "string"
+          ) {
+            return false;
+          }
+          if (keyIds.has(value.keyId)) {
+            return false;
+          }
+          keyIds.add(value.keyId);
+          if (value.active) {
+            activeCount += 1;
+          }
+          if (createPublicKey(value.publicKeyPem).asymmetricKeyType !== "ed25519") {
+            return false;
+          }
+        }
+        if (activeCount !== 1) {
+          return false;
+        }
+        if (typeof keyring.sha256 === "string") {
+          const keyringPayload = JSON.stringify({
+            version: 1,
+            keys: keyring.keys,
+          });
+          if (
+            keyring.sha256 !== createHash("sha256")
+              .update(keyringPayload)
+              .digest("hex")
+          ) {
+            return false;
+          }
         }
         const key = (keyring.keys as unknown[]).find((entry) => {
           if (!entry || typeof entry !== "object" || Array.isArray(entry)) {

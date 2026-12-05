@@ -184,6 +184,13 @@ whyi config verify-audit-bundle ./audits.signed.bundle.json --keyring ./audit-ke
 whyi config rotate-audit-keyring ./audit-keyring.json --public-key ./audit-public-key-next.pem --key-id release-2027 --output ./audit-keyring.rotated.json
 ```
 
+Verify or compare audit key rings:
+
+```bash
+whyi config verify-audit-keyring ./audit-keyring.json
+whyi config compare-audit-keyrings ./audit-keyring.json ./audit-keyring.rotated.json
+```
+
 Verify a saved configuration audit fingerprint:
 
 ```bash

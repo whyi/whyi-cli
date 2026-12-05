@@ -326,6 +326,12 @@ Milestone 77 is complete:
 - Previous active keys are preserved with `active: false`.
 - Duplicate key IDs, invalid key-ring entries, and non-Ed25519 keys are rejected.
 
+Milestone 78 is complete:
+
+- Created and rotated audit key rings include deterministic SHA-256 checksums.
+- `whyi config verify-audit-keyring` validates structure and exactly one active Ed25519 key.
+- `whyi config compare-audit-keyrings` compares key-ring history deterministically.
+
 Milestone 69 is complete:
 
 - `whyi config verify-audit <file>` verifies saved audit fingerprints and rejects tampering.
