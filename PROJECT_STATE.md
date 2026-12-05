@@ -213,7 +213,15 @@ Milestone 22 is complete:
 Milestone 23 is complete:
 
 - Repository `.whyi/team.json` supplies team defaults.
+
+Milestone 24 is complete:
+
+- `whyi usage` exposes only local, telemetry-free product facts.
 - Personal `.whyi.json` overrides team values, and generated projects remain metadata-free.
+
+Milestone 24 is complete:
+
+- `whyi usage` reports a local-only summary with telemetry disabled.
 
 Milestone 19 is complete:
 

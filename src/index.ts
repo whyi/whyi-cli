@@ -189,6 +189,31 @@ program
   .action(async () => diagnoseEnvironment());
 
 program
+  .command("usage")
+  .description("Show local-only usage and privacy summary")
+  .option("--json", "Output usage summary as JSON")
+  .action(async (options: { json?: boolean }) => {
+    const effective = await loadEffectiveConfig();
+    const summary = {
+      telemetry: false,
+      templateCount: listTemplates().length,
+      templates: listTemplates().map((template) => template.name),
+      configSources: {
+        defaultTemplate: effective.sources.defaultTemplate.kind,
+        targetDirectory: effective.sources.targetDirectory.kind,
+      },
+    };
+    if (options.json) {
+      console.log(JSON.stringify(summary, null, 2));
+    } else {
+      console.log("Telemetry: disabled");
+      console.log(`Templates: ${summary.templates.join(", ")}`);
+      console.log(`Template source: ${summary.configSources.defaultTemplate}`);
+      console.log(`Target source: ${summary.configSources.targetDirectory}`);
+    }
+  });
+
+program
   .command("status")
   .description("Inspect an existing native project")
   .argument("[directory]", "Project directory")

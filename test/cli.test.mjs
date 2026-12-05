@@ -446,6 +446,19 @@ test("doctor reports environment, templates, build, and configuration", async ()
   }
 });
 
+test("usage reports a telemetry-free local summary", () => {
+  const usage = runCli(["usage"]);
+  assert.equal(usage.status, 0, usage.stderr);
+  assert.match(usage.stdout, /Telemetry: disabled/);
+  assert.match(usage.stdout, /Templates: blog, static, api, web/);
+
+  const json = runCli(["usage", "--json"]);
+  assert.equal(json.status, 0, json.stderr);
+  const summary = JSON.parse(json.stdout);
+  assert.equal(summary.telemetry, false);
+  assert.deepEqual(summary.templates, ["blog", "static", "api", "web"]);
+});
+
 test("local configuration supplies defaults and effective configuration is reported", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-config-"));
   const targetDirectory = path.join(tempDirectory, "configured-api");

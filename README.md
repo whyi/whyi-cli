@@ -67,6 +67,13 @@ Diagnose the local environment and configuration without changing project files:
 whyi doctor
 ```
 
+View the local-only usage and privacy summary:
+
+```bash
+whyi usage
+whyi usage --json
+```
+
 The supported configuration format is JSON version `1`. Unknown keys, unknown
 launch keys, unsupported values, and unknown template defaults fail before launch.
 Reset only project-local configuration explicitly:
