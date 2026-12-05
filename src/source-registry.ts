@@ -1,5 +1,6 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { verifyRemoteProvenance } from "./remote-source.js";
 
 export interface RemoteSourceRegistryEntry {
   name: string;
@@ -7,6 +8,7 @@ export interface RemoteSourceRegistryEntry {
   sha256: string;
   publisher: string;
   signed: boolean;
+  manifestPath?: string;
 }
 
 export interface RemoteSourceRegistry {
@@ -83,6 +85,10 @@ export async function readSourceRegistry(
         sha256: value.sha256,
         publisher: value.publisher,
         signed: value.signed,
+        manifestPath:
+          typeof value.manifestPath === "string"
+            ? value.manifestPath
+            : undefined,
       });
     }
     return { version: 1, sources };
@@ -143,6 +149,53 @@ export async function addSourceRegistryEntry(
     `${JSON.stringify(registry, null, 2)}\n`,
     { encoding: "utf8", flag: "w" },
   );
+}
+
+export interface SourceRefreshResult {
+  name: string;
+  status: "unchanged" | "changed" | "missing-manifest";
+  previousSha256: string;
+  currentSha256?: string;
+}
+
+export async function refreshSourceRegistry(
+  cwd = process.cwd(),
+): Promise<SourceRefreshResult[]> {
+  const registry = await readSourceRegistry(cwd);
+  const results: SourceRefreshResult[] = [];
+  for (const source of registry.sources) {
+    if (!source.manifestPath) {
+      results.push({
+        name: source.name,
+        status: "missing-manifest",
+        previousSha256: source.sha256,
+      });
+      continue;
+    }
+    let manifestPath = source.manifestPath;
+    if (!path.isAbsolute(manifestPath)) {
+      manifestPath = path.resolve(cwd, manifestPath);
+    }
+    try {
+      const result = await verifyRemoteProvenance(manifestPath);
+      results.push({
+        name: source.name,
+        status:
+          result.sha256.toLowerCase() === source.sha256.toLowerCase()
+            ? "unchanged"
+            : "changed",
+        previousSha256: source.sha256,
+        currentSha256: result.sha256,
+      });
+    } catch {
+      results.push({
+        name: source.name,
+        status: "missing-manifest",
+        previousSha256: source.sha256,
+      });
+    }
+  }
+  return results;
 }
 
 export async function removeSourceRegistryEntry(

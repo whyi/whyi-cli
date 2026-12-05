@@ -132,7 +132,12 @@ Milestone 32 is complete:
 
 Milestone 33 is in progress:
 
-- Add source registry refresh and provenance drift detection.
+- Preview provenance drift for registered sources with `source registry refresh --dry-run`.
+
+Milestone 33 is complete:
+
+- `whyi source registry refresh --dry-run` reports unchanged, changed, or unavailable provenance.
+- Registry refresh performs no writes.
 
 Milestone 32 is in progress:
 

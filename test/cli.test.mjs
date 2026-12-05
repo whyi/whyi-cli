@@ -422,6 +422,40 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.equal(unknownTemplate.status, 2);
 });
 
+test("source registry refresh preview reports missing manifests without updating", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-refresh-"));
+  try {
+    const {
+      addSourceRegistryEntry,
+      refreshSourceRegistry,
+    } = await import(
+      `../dist/source-registry.js?test=${Date.now()}`
+    );
+    await addSourceRegistryEntry(
+      {
+        name: "trusted",
+        sourceUrl: "https://example.com/recipe.json",
+        sha256: "a".repeat(64),
+        publisher: "Example",
+        signed: false,
+        manifestPath: "missing-provenance.json",
+      },
+      tempDirectory,
+    );
+    const results = await refreshSourceRegistry(tempDirectory);
+    assert.equal(results[0].status, "missing-manifest");
+
+    const refused = runCli(
+      ["source", "registry", "refresh"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(refused.status, 2);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("source registry validates entries and removes registered names", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-registry-"));
   try {

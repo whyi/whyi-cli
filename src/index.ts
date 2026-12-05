@@ -15,6 +15,7 @@ import {
 import {
   addSourceRegistryEntry,
   readSourceRegistry,
+  refreshSourceRegistry,
   removeSourceRegistryEntry,
   SourceRegistryError,
 } from "./source-registry.js";
@@ -357,6 +358,7 @@ sourceRegistryCommand
         sha256: result.sha256,
         publisher: result.publisher,
         signed: result.signed,
+        manifestPath: path.relative(process.cwd(), path.resolve(manifestPath)),
       });
       console.log(`Registered remote source: ${name}`);
     } catch (error) {
@@ -369,6 +371,46 @@ sourceRegistryCommand
           error instanceof SourceRegistryError
             ? EXIT_CODES.conflict
             : EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceRegistryCommand
+  .command("refresh")
+  .description("Preview provenance drift for registered remote sources")
+  .option("--dry-run", "Report drift without updating registry")
+  .action(async (options: { dryRun?: boolean }) => {
+    if (!options.dryRun) {
+      console.error(
+        "Error: Source refresh is read-only. Re-run with --dry-run.",
+      );
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
+    try {
+      const results = await refreshSourceRegistry();
+      if (results.length === 0) {
+        console.log("No verified remote sources registered.");
+        return;
+      }
+      for (const result of results) {
+        if (result.status === "missing-manifest") {
+          console.log(`- ${result.name}: manifest unavailable`);
+        } else if (result.status === "changed") {
+          console.log(
+            `- ${result.name}: changed ${result.previousSha256} -> ${result.currentSha256}`,
+          );
+        } else {
+          console.log(`- ${result.name}: unchanged`);
+        }
+      }
+      console.log("Refresh preview: no registry files changed.");
+    } catch (error) {
+      if (error instanceof SourceRegistryError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
         return;
       }
       throw error;
