@@ -789,10 +789,24 @@ sourceRegistryCommand
       const targetDirectory = directory
         ? path.resolve(directory)
         : effective.config.targetDirectory ?? null;
+      let targetState: "missing" | "empty" | "conflict" | "partial" = "missing";
+      if (targetDirectory) {
+        try {
+          const state = await inspectLaunchTarget(targetDirectory);
+          targetState = state.partial ? "partial" : "empty";
+        } catch (error) {
+          if (isFileSystemError(error) && error.code === "ENOENT") {
+            targetState = "missing";
+          } else {
+            targetState = "conflict";
+          }
+        }
+      }
       if (planJson) {
         console.log(JSON.stringify({
           source: source.name,
           targetDirectory,
+          targetState,
           publisher: source.publisher,
           url: source.sourceUrl,
           sha256: source.sha256,
@@ -803,6 +817,7 @@ sourceRegistryCommand
         return;
       }
       console.log(`Remote launch plan: ${source.name}`);
+      console.log(`Target state: ${targetState}`);
       console.log(`Target directory: ${targetDirectory ?? "(not configured)"}`);
       console.log(`Publisher: ${source.publisher}`);
       console.log(`URL: ${source.sourceUrl}`);

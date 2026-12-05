@@ -194,6 +194,18 @@ Milestone 47 is complete:
 
 Milestone 48 is complete:
 
+- Source launch plans include explicit or effective target directories.
+
+Milestone 49 is complete:
+
+- Source launch plans report target state: missing, empty, conflict, or partial.
+
+Milestone 49 is in progress:
+
+- Include target state in source launch plans.
+
+Milestone 48 is complete:
+
 - Source launch plans include an explicit or effective target directory.
 
 Milestone 48 is in progress:

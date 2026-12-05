@@ -697,6 +697,7 @@ test("source registry launch produces a lock-safe dry-run plan", async () => {
     const plan = JSON.parse(jsonPlan.stdout);
     assert.equal(plan.source, "trusted");
     assert.equal(plan.targetDirectory, path.join(tempDirectory, "project-output"));
+    assert.equal(plan.targetState, "missing");
     assert.equal(plan.dryRun, true);
     assert.equal(plan.mutation, false);
   } finally {
