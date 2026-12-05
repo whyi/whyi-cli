@@ -411,6 +411,21 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.equal(unknownTemplate.status, 2);
 });
 
+test("remote source verification rejects insecure URLs and invalid digests", async () => {
+  const { verifyRemoteSource } = await import(
+    `../dist/remote-source.js?test=${Date.now()}`
+  );
+
+  await assert.rejects(
+    verifyRemoteSource("http://example.com/recipe.json", "a".repeat(64)),
+    /must use HTTPS/,
+  );
+  await assert.rejects(
+    verifyRemoteSource("https://example.com/recipe.json", "short"),
+    /64 hexadecimal/,
+  );
+});
+
 test("doctor reports environment, templates, build, and configuration", async () => {
   const doctor = runCli(["doctor"]);
   assert.equal(doctor.status, 0, doctor.stderr);

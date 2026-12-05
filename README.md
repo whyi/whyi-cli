@@ -109,6 +109,12 @@ Inspect potential recipe drift without editing files:
 whyi update ./my-blog --dry-run
 ```
 
+Verify a remote source without executing or installing it:
+
+```bash
+whyi source verify https://example.com/recipe.json --sha256 <64-character-sha256>
+```
+
 Lifecycle commands recognize blog, static, API, and web projects from native
 `package.json` structure and do not add whyi metadata to the project.
 

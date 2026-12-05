@@ -83,6 +83,11 @@ Milestone 21 is complete:
 - `whyi update --dry-run [directory]` reports package script and build-output drift.
 - Update planning never edits project files.
 
+Milestone 22 is complete:
+
+- HTTPS remote sources can be verified by exact SHA-256 digest.
+- Remote verification does not execute or install fetched content.
+
 ## Completed Milestones
 
 Milestone 1:
@@ -200,6 +205,10 @@ Milestone 20 is complete:
 Milestone 21 is complete:
 
 - Read-only update planning detects native package script and build-output drift.
+
+Milestone 22 is complete:
+
+- HTTPS remote source verification requires an exact SHA-256 digest and performs no execution.
 
 Milestone 19 is complete:
 

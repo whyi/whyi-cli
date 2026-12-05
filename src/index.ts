@@ -7,6 +7,7 @@ import { Command, CommanderError } from "commander";
 import { getTemplate, listTemplates, registerTemplate } from "./template-registry.js";
 import { ConfigError, loadEffectiveConfig } from "./config.js";
 import { loadLocalRecipes, LocalRecipeError } from "./local-recipe.js";
+import { RemoteSourceError, verifyRemoteSource } from "./remote-source.js";
 import {
   PARTIAL_STATE_FILE,
   inspectLaunchTarget,
@@ -157,6 +158,28 @@ program
   .action(() => {
     for (const template of listTemplates()) {
       console.log(`${template.name}  ${template.description}`);
+    }
+  });
+
+program
+  .command("source")
+  .command("verify")
+  .description("Verify an HTTPS remote source by SHA-256 without executing it")
+  .argument("<url>", "HTTPS URL for the remote source")
+  .requiredOption("--sha256 <digest>", "Expected 64-character SHA-256 digest")
+  .action(async (sourceUrl: string, options: { sha256: string }) => {
+    try {
+      const result = await verifyRemoteSource(sourceUrl, options.sha256);
+      console.log(`Verified remote source: ${result.url}`);
+      console.log(`SHA-256: ${result.sha256}`);
+      console.log(`Bytes: ${result.bytes}`);
+    } catch (error) {
+      if (error instanceof RemoteSourceError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
     }
   });
 
