@@ -228,6 +228,8 @@ Resolve a registered remote source:
 whyi source registry resolve trusted
 ```
 
+Source resolution is blocked when a team source lock differs from the current registry.
+
 Resolve a registered source:
 
 ```bash

@@ -180,6 +180,14 @@ Milestone 44 is complete:
 
 - `whyi source registry resolve <name>` reports registered publisher, URL, digest, and signed status.
 
+Milestone 45 is complete:
+
+- Source resolution enforces a required team source lock before reporting provenance.
+
+Milestone 46 is in progress:
+
+- Add source lock-aware launch resolution for explicitly selected remote sources.
+
 Milestone 44 is in progress:
 
 - Resolve registered source names to publisher, URL, digest, and signature status.

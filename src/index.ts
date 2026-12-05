@@ -724,6 +724,10 @@ sourceRegistryCommand
         process.exitCode = EXIT_CODES.usage;
         return;
       }
+      if (!(await validateSourceRegistryLock(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
       console.log(`Resolved source: ${source.name}`);
       console.log(`Publisher: ${source.publisher}`);
       console.log(`URL: ${source.sourceUrl}`);
