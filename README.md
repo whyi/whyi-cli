@@ -147,6 +147,12 @@ Compare two saved audit snapshots:
 whyi config compare-audits ./left.json ./right.json
 ```
 
+Verify a bundle of saved configuration audits:
+
+```bash
+whyi config verify-audit-bundle ./audits.bundle.json
+```
+
 Verify a saved configuration audit fingerprint:
 
 ```bash

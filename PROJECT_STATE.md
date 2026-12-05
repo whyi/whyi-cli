@@ -290,7 +290,15 @@ Milestone 71 is complete:
 
 Milestone 72 is in progress:
 
+- Verify config audit bundles, referenced audit fingerprints, and bundle checksums.
+
+Milestone 72 is complete:
+
 - Verify bundled config audit files and reject missing or tampered entries.
+
+Milestone 73 is in progress:
+
+- Compare config audit bundles and reject fingerprint mismatch.
 
 Milestone 69 is complete:
 

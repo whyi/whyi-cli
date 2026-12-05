@@ -1543,6 +1543,100 @@ configCommand
   });
 
 configCommand
+  .command("verify-audit-bundle")
+  .description("Verify a bundle of saved configuration audits")
+  .argument("<file>", "Configuration audit bundle JSON")
+  .action(async (file: string) => {
+    try {
+      const bundlePath = path.resolve(file);
+      const bundle = JSON.parse(
+        await readFile(bundlePath, "utf8"),
+      ) as Record<string, unknown>;
+      if (
+        bundle.version !== 1 ||
+        typeof bundle.sha256 !== "string" ||
+        !Array.isArray(bundle.audits)
+      ) {
+        throw new ConfigError(
+          "Configuration audit bundle must contain version 1, sha256, and audits.",
+          bundlePath,
+        );
+      }
+      for (const entry of bundle.audits as unknown[]) {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+          throw new ConfigError(
+            "Configuration audit bundle contains an invalid entry.",
+            bundlePath,
+          );
+        }
+        const value = entry as Record<string, unknown>;
+        if (
+          typeof value.file !== "string" ||
+          typeof value.fingerprint !== "string" ||
+          !/^[a-f0-9]{64}$/i.test(value.fingerprint)
+        ) {
+          throw new ConfigError(
+            "Configuration audit bundle entries require file and 64-character fingerprint fields.",
+            bundlePath,
+          );
+        }
+        const auditPath = path.resolve(path.dirname(bundlePath), value.file);
+        let audit: Record<string, unknown>;
+        try {
+          audit = JSON.parse(await readFile(auditPath, "utf8")) as Record<string, unknown>;
+        } catch {
+          throw new ConfigError(
+            `Configuration audit bundle file is missing or invalid: ${value.file}`,
+            bundlePath,
+          );
+        }
+        if (typeof audit.fingerprint !== "string") {
+          throw new ConfigError(
+            `Configuration audit file lacks a fingerprint: ${value.file}`,
+            bundlePath,
+          );
+        }
+        const { fingerprint, ...payload } = audit;
+        const expected = createHash("sha256")
+          .update(JSON.stringify(payload))
+          .digest("hex");
+        if (fingerprint !== expected || fingerprint !== value.fingerprint) {
+          throw new ConfigError(
+            `Configuration audit bundle fingerprint mismatch: ${value.file}`,
+            bundlePath,
+          );
+        }
+      }
+      const payload = JSON.stringify({
+        version: 1,
+        audits: bundle.audits,
+      });
+      const expectedBundleSha = createHash("sha256")
+        .update(payload)
+        .digest("hex");
+      if (bundle.sha256 !== expectedBundleSha) {
+        throw new ConfigError(
+          "Configuration audit bundle checksum mismatch.",
+          bundlePath,
+        );
+      }
+      console.log("Configuration audit bundle verified.");
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        console.error("Error: Invalid configuration audit bundle JSON.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
   .command("verify-audit")
   .description("Verify a saved effective configuration audit fingerprint")
   .argument("<file>", "Saved configuration audit JSON")

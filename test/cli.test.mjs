@@ -1822,6 +1822,44 @@ test("config bundle-audits creates a checksum bundle", async () => {
   }
 });
 
+test("config verify-audit-bundle validates referenced audits", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-bundle-verify-"));
+  try {
+    const leftPayload = { defaultTemplate: "blog" };
+    const rightPayload = { defaultTemplate: "static" };
+    const { createHash } = await import("node:crypto");
+    const leftFingerprint = createHash("sha256").update(JSON.stringify(leftPayload)).digest("hex");
+    const rightFingerprint = createHash("sha256").update(JSON.stringify(rightPayload)).digest("hex");
+    await writeFile(
+      path.join(tempDirectory, "left.json"),
+      JSON.stringify({ ...leftPayload, fingerprint: leftFingerprint }),
+    );
+    await writeFile(
+      path.join(tempDirectory, "right.json"),
+      JSON.stringify({ ...rightPayload, fingerprint: rightFingerprint }),
+    );
+    const audits = [
+      { file: "left.json", fingerprint: leftFingerprint },
+      { file: "right.json", fingerprint: rightFingerprint },
+    ];
+    const payload = JSON.stringify({ version: 1, audits });
+    const sha256 = createHash("sha256").update(payload).digest("hex");
+    await writeFile(
+      path.join(tempDirectory, "audits.bundle.json"),
+      JSON.stringify({ version: 1, sha256, audits }),
+    );
+    const verified = runCli(
+      ["config", "verify-audit-bundle", "audits.bundle.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.match(verified.stdout, /audit bundle verified/i);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("config verify-audit validates saved audit fingerprints", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-verify-"));
   try {
