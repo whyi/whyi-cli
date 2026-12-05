@@ -176,7 +176,13 @@ Milestone 43 is complete:
 
 - `whyi config audit` combines effective template, target, policy, and source-lock status.
 
-Milestone 43 is in progress:
+Milestone 44 is complete:
+
+- `whyi source registry resolve <name>` reports registered publisher, URL, digest, and signed status.
+
+Milestone 44 is in progress:
+
+- Resolve registered source names to publisher, URL, digest, and signature status.
 
 - Add combined effective configuration and source-lock audit.
 

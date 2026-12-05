@@ -222,6 +222,18 @@ Preview unavailable source entries without removing them:
 whyi source registry prune --dry-run
 ```
 
+Resolve a registered remote source:
+
+```bash
+whyi source registry resolve trusted
+```
+
+Resolve a registered source:
+
+```bash
+whyi source registry resolve trusted
+```
+
 Import a snapshot into an empty registry or merge it explicitly:
 
 ```bash

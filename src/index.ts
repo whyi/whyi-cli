@@ -701,6 +701,45 @@ sourceRegistryCommand
   });
 
 sourceRegistryCommand
+  .command("resolve")
+  .description("Resolve a registered remote source to its verified provenance")
+  .argument("<name>", "Registered source name")
+  .action(async (name: string) => {
+    try {
+      const registry = await readSourceRegistry();
+      const source = registry.sources.find((entry) => entry.name === name);
+      if (!source) {
+        console.error(`Error: Remote source "${name}" is not registered.`);
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      const effective = await loadEffectiveConfig();
+      if (
+        effective.teamPolicy?.requireSignedRemoteSources &&
+        !source.signed
+      ) {
+        console.error(
+          "Error: Team policy requires signed remote source provenance.",
+        );
+        process.exitCode = EXIT_CODES.usage;
+        return;
+      }
+      console.log(`Resolved source: ${source.name}`);
+      console.log(`Publisher: ${source.publisher}`);
+      console.log(`URL: ${source.sourceUrl}`);
+      console.log(`SHA-256: ${source.sha256}`);
+      console.log(`Signed: ${source.signed ? "yes" : "no"}`);
+    } catch (error) {
+      if (error instanceof SourceRegistryError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceRegistryCommand
   .command("prune")
   .description("Preview removal of unavailable registered provenance sources")
   .option("--dry-run", "Report candidates only")

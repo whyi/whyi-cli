@@ -611,6 +611,43 @@ test("source registry audit reports trust and policy violations", async () => {
   }
 });
 
+test("source registry resolve reports registered provenance", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-resolve-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "sources.json"),
+      JSON.stringify({
+        version: 1,
+        sources: [{
+          name: "trusted",
+          sourceUrl: "https://example.com/recipe.json",
+          sha256: "a".repeat(64),
+          publisher: "Example",
+          signed: true,
+        }],
+      }),
+    );
+    const resolved = runCli(
+      ["source", "registry", "resolve", "trusted"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(resolved.status, 0, resolved.stderr);
+    assert.match(resolved.stdout, /Resolved source: trusted/);
+    assert.match(resolved.stdout, /Signed: yes/);
+
+    const missing = runCli(
+      ["source", "registry", "resolve", "unknown"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(missing.status, 4);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("source registry prune preview identifies unavailable sources read-only", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-prune-"));
   try {
