@@ -228,6 +228,12 @@ Resolve a registered remote source:
 whyi source registry resolve trusted
 ```
 
+Verify a source launch plan fingerprint:
+
+```bash
+whyi source registry verify-fingerprint ./launch-plan.json
+```
+
 Preview a lock-safe registered source launch:
 
 ```bash

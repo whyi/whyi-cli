@@ -859,6 +859,56 @@ sourceRegistryCommand
   });
 
 sourceRegistryCommand
+  .command("verify-fingerprint")
+  .description("Verify a source launch plan fingerprint")
+  .argument("<file>", "JSON source launch plan")
+  .action(async (file: string) => {
+    try {
+      const planPath = path.resolve(file);
+      const plan = JSON.parse(
+        await readFile(planPath, "utf8"),
+      ) as Record<string, unknown>;
+      const fingerprint = plan.fingerprint;
+      if (typeof fingerprint !== "string") {
+        throw new SourceRegistryError(
+          "Launch plan does not contain a fingerprint.",
+        );
+      }
+      const payload = JSON.stringify({
+        source: plan.source,
+        recipeName: plan.recipeName ?? null,
+        targetDirectory: plan.targetDirectory ?? null,
+        targetState: plan.targetState ?? null,
+        publisher: plan.publisher,
+        url: plan.url,
+        sha256: plan.sha256,
+        signed: plan.signed,
+      });
+      const expected = createHash("sha256").update(payload).digest("hex");
+      if (fingerprint !== expected) {
+        console.error(
+          "Error: Source launch fingerprint mismatch; the plan may have been changed.",
+        );
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      console.log(`Source launch fingerprint verified: ${fingerprint}`);
+    } catch (error) {
+      if (
+        error instanceof SourceRegistryError ||
+        error instanceof SyntaxError
+      ) {
+        console.error(
+          `Error: ${error instanceof SyntaxError ? "Invalid launch plan JSON." : error.message}`,
+        );
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceRegistryCommand
   .command("prune")
   .description("Preview removal of unavailable registered provenance sources")
   .option("--dry-run", "Report candidates only")

@@ -712,6 +712,45 @@ test("source registry launch produces a lock-safe dry-run plan", async () => {
   }
 });
 
+test("source launch fingerprint verifies plan JSON", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-fingerprint-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "sources.json"),
+      JSON.stringify({
+        version: 1,
+        sources: [{
+          name: "trusted",
+          sourceUrl: "https://example.com/recipe.json",
+          sha256: "a".repeat(64),
+          publisher: "Example",
+          signed: true,
+          recipeName: "web",
+        }],
+      }),
+    );
+    const planned = runCli(
+      ["source", "registry", "launch", "trusted", "project-output", "--plan-json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(planned.status, 0, planned.stderr);
+    const planPath = path.join(tempDirectory, "launch-plan.json");
+    await writeFile(planPath, planned.stdout);
+
+    const verified = runCli(
+      ["source", "registry", "verify-fingerprint", planPath],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.match(verified.stdout, /fingerprint verified/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("source registry resolve reports registered provenance", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-resolve-"));
   try {

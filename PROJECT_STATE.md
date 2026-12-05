@@ -208,6 +208,14 @@ Milestone 51 is complete:
 
 - Source launch plans include deterministic SHA-256 manifest fingerprints.
 
+Milestone 52 is complete:
+
+- `source registry verify-fingerprint` validates serialized launch plan JSON fingerprints.
+
+Milestone 52 is in progress:
+
+- Verify source launch plan JSON fingerprints after serialization.
+
 Milestone 51 is complete:
 
 - Source launch plans include a deterministic SHA-256 manifest fingerprint.
