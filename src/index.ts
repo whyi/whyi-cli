@@ -982,6 +982,50 @@ sourceRegistryCommand
   });
 
 sourceRegistryCommand
+  .command("verify-bundle")
+  .description("Verify a launch plan bundle checksum")
+  .argument("<file>", "Launch plan bundle JSON")
+  .action(async (file: string) => {
+    try {
+      const bundle = JSON.parse(
+        await readFile(path.resolve(file), "utf8"),
+      ) as Record<string, unknown>;
+      if (
+        bundle.version !== 1 ||
+        typeof bundle.sha256 !== "string" ||
+        !Array.isArray(bundle.plans)
+      ) {
+        throw new SourceRegistryError(
+          "Launch plan bundle must contain version 1, sha256, and plans.",
+        );
+      }
+      const payload = JSON.stringify({
+        version: 1,
+        plans: bundle.plans,
+      });
+      const expected = createHash("sha256").update(payload).digest("hex");
+      if (bundle.sha256 !== expected) {
+        console.error("Error: Launch plan bundle checksum mismatch.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      console.log(`Launch plan bundle verified: ${expected}`);
+    } catch (error) {
+      if (
+        error instanceof SourceRegistryError ||
+        error instanceof SyntaxError
+      ) {
+        console.error(
+          `Error: ${error instanceof SyntaxError ? "Invalid bundle JSON." : error.message}`,
+        );
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceRegistryCommand
   .command("compare-plans")
   .description("Compare two saved source launch plans")
   .argument("<left>", "First launch plan JSON")

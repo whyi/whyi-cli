@@ -228,9 +228,13 @@ Milestone 56 is complete:
 
 - Launch plan bundles include versioned metadata and bundle SHA-256 checksums.
 
-Milestone 56 is complete:
+Milestone 57 is complete:
 
-- Launch plan bundles include versioned metadata and a bundle SHA-256 checksum.
+- Launch plan bundle checksums are verified and tampered bundles are rejected.
+
+Milestone 58 is in progress:
+
+- Validate every bundle plan entry fingerprint before bundle verification succeeds.
 
 Milestone 51 is complete:
 

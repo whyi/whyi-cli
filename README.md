@@ -246,6 +246,12 @@ Create a launch plan bundle checksum manifest:
 whyi source registry bundle-plans ./left.json ./right.json --output ./plans.bundle.json
 ```
 
+Verify a launch plan bundle checksum:
+
+```bash
+whyi source registry verify-bundle ./plans.bundle.json
+```
+
 Preview a lock-safe registered source launch:
 
 ```bash
