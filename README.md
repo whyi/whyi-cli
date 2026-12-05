@@ -2,7 +2,7 @@
 
 An opinionated project launcher that creates native projects with curated defaults.
 
-[View the landing page](https://whyi.github.io/whyi-cli/)
+[View the landing page](https://www.whyi.net/cli)
 
 <p align="center">
   <img src="./docs/assets/whyi-mvp-demo.gif" alt="whyi MVP demo" width="960">

@@ -50,7 +50,7 @@ Milestone 15 is complete:
 - A static public landing page is available in `docs/index.html`.
 - The page includes the MVP demo GIF, feature overview, recipe commands, GitHub repository link, and v0.1.0 release link.
 - GitHub Pages is enabled from the `docs/` folder on `main`.
-- The public landing page is available at `https://whyi.github.io/whyi-cli/`.
+- The public landing page is published at `https://www.whyi.net/cli`.
 
 Milestone 16 is complete:
 
@@ -443,4 +443,4 @@ The MVP is complete. The following milestones extend whyi only after each previo
 - Keep the page limited to concise product value, demo, repository, release, and install information.
 - Verify the published page loads its GIF and stylesheet correctly.
 - **Depends on:** Milestone 14.
-- **Exit criteria:** `https://whyi.github.io/whyi-cli/` is publicly reachable and links to the source and release.
+- **Exit criteria:** `https://www.whyi.net/cli` is publicly reachable and links to the source and release.
