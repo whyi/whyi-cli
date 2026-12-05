@@ -240,6 +240,12 @@ For automation, output the lock-safe launch plan as JSON:
 whyi source registry launch trusted --plan-json
 ```
 
+Add an explicit target directory to the source launch plan:
+
+```bash
+whyi source registry launch trusted ./my-project --plan-json
+```
+
 Source resolution is blocked when a team source lock differs from the current registry.
 
 Resolve a registered source:

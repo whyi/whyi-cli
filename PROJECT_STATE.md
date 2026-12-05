@@ -192,6 +192,14 @@ Milestone 47 is complete:
 
 - Registered source launch plans can be emitted as structured JSON for automation.
 
+Milestone 48 is complete:
+
+- Source launch plans include an explicit or effective target directory.
+
+Milestone 48 is in progress:
+
+- Include an explicit or effective target directory in registered source launch plans.
+
 Milestone 47 is in progress:
 
 - Emit lock-safe source launch plans as JSON for automation.

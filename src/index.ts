@@ -747,9 +747,14 @@ sourceRegistryCommand
   .command("launch")
   .description("Plan a registered remote source launch without creating files")
   .argument("<name>", "Registered source name")
+  .argument("[directory]", "Target directory")
   .option("--dry-run", "Print the resolved launch plan only")
   .option("--plan-json", "Print the resolved launch plan as JSON")
-  .action(async (name: string, options: { dryRun?: boolean; planJson?: boolean }) => {
+  .action(async (
+    name: string,
+    directory: string | undefined,
+    options: { dryRun?: boolean; planJson?: boolean },
+  ) => {
     const planJson = options.planJson || process.argv.includes("--plan-json");
     if (!options.dryRun && !planJson) {
       console.error(
@@ -781,9 +786,13 @@ sourceRegistryCommand
         process.exitCode = EXIT_CODES.conflict;
         return;
       }
+      const targetDirectory = directory
+        ? path.resolve(directory)
+        : effective.config.targetDirectory ?? null;
       if (planJson) {
         console.log(JSON.stringify({
           source: source.name,
+          targetDirectory,
           publisher: source.publisher,
           url: source.sourceUrl,
           sha256: source.sha256,
@@ -794,6 +803,7 @@ sourceRegistryCommand
         return;
       }
       console.log(`Remote launch plan: ${source.name}`);
+      console.log(`Target directory: ${targetDirectory ?? "(not configured)"}`);
       console.log(`Publisher: ${source.publisher}`);
       console.log(`URL: ${source.sourceUrl}`);
       console.log(`SHA-256: ${source.sha256}`);
