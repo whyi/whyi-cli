@@ -422,6 +422,35 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.equal(unknownTemplate.status, 2);
 });
 
+test("source registry import rejects unsigned entries when required", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-import-policy-"));
+  try {
+    const snapshotPath = path.join(tempDirectory, "sources.snapshot.json");
+    await writeFile(
+      snapshotPath,
+      JSON.stringify({
+        version: 1,
+        sources: [{
+          name: "unsigned",
+          sourceUrl: "https://example.com/recipe.json",
+          sha256: "a".repeat(64),
+          publisher: "Example",
+          signed: false,
+        }],
+      }),
+    );
+    const imported = runCli(
+      ["source", "registry", "import", snapshotPath, "--require-signed"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(imported.status, 6);
+    assert.match(imported.stderr, /not signed/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("source registry import validates snapshots and refuses overwrite", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-import-"));
   try {

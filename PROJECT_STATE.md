@@ -152,6 +152,14 @@ Milestone 37 is complete:
 
 - `source registry import` validates snapshots and refuses overwrite unless `--merge` is explicit.
 
+Milestone 38 is complete:
+
+- Source registry imports can require signed entries through CLI or team policy.
+
+Milestone 38 is in progress:
+
+- Imported source registries can require signed entries through CLI or team policy.
+
 Milestone 37 is in progress:
 
 - Import remote source snapshots with strict JSON validation and overwrite protection.

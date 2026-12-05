@@ -509,7 +509,8 @@ sourceRegistryCommand
   .description("Import a source registry snapshot")
   .argument("<file>", "JSON registry snapshot")
   .option("--merge", "Merge entries into the existing registry")
-  .action(async (file: string, options: { merge?: boolean }) => {
+  .option("--require-signed", "Reject unsigned source entries")
+  .action(async (file: string, options: { merge?: boolean; requireSigned?: boolean }) => {
     try {
       const snapshotPath = path.resolve(file);
       const snapshot = JSON.parse(await readFile(snapshotPath, "utf8")) as unknown;
@@ -532,6 +533,10 @@ sourceRegistryCommand
           "Registry snapshot cannot contain more than 100 sources.",
         );
       }
+      const effective = await loadEffectiveConfig();
+      const requireSigned =
+        options.requireSigned ||
+        effective.teamPolicy?.requireSignedRemoteSources === true;
       const existing = await readSourceRegistry();
       if (!options.merge && existing.sources.length > 0) {
         throw new SourceRegistryError(
@@ -552,6 +557,11 @@ sourceRegistryCommand
         ) {
           throw new SourceRegistryError(
             "Registry snapshot contains incomplete source metadata.",
+          );
+        }
+        if (requireSigned && value.signed !== true) {
+          throw new SourceRegistryError(
+            `Registry snapshot source "${String(value.name)}" is not signed.`,
           );
         }
         await addSourceRegistryEntry({
