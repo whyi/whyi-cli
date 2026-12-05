@@ -135,6 +135,12 @@ Verify the saved audit fingerprint:
 whyi config verify-audit ./config.audit.json
 ```
 
+Compare two saved audit snapshots:
+
+```bash
+whyi config compare-audits ./left.json ./right.json
+```
+
 Verify a saved configuration audit fingerprint:
 
 ```bash

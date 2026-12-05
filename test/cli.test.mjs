@@ -1765,6 +1765,31 @@ test("config validate rejects an unknown effective template", async () => {
   }
 });
 
+test("config compare-audits matches identical verified snapshots", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-compare-"));
+  try {
+    const saved = runCli(
+      ["config", "audit", "--save", "audit.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(saved.status, 0, saved.stderr);
+    await writeFile(
+      path.join(tempDirectory, "audit-copy.json"),
+      await readFile(path.join(tempDirectory, "audit.json"), "utf8"),
+    );
+    const compared = runCli(
+      ["config", "compare-audits", "audit.json", "audit-copy.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(compared.status, 0, compared.stderr);
+    assert.match(compared.stdout, /Configuration audits match/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("config verify-audit validates saved audit fingerprints", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-verify-"));
   try {

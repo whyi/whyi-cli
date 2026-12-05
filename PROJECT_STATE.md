@@ -280,9 +280,17 @@ Milestone 69 is complete:
 
 - `whyi config verify-audit <file>` verifies saved audit fingerprints and rejects tampering.
 
-Milestone 69 is in progress:
+Milestone 70 is complete:
 
-- Add `whyi config verify-audit <file>` for fingerprint tamper detection.
+- `whyi config compare-audits` compares verified saved audit snapshots by fingerprint.
+
+Milestone 70 is in progress:
+
+- Compare saved effective audit snapshots by verified fingerprint.
+
+Milestone 69 is complete:
+
+- `whyi config verify-audit <file>` verifies saved audit fingerprints and rejects tampering.
 
 Milestone 65 is complete:
 

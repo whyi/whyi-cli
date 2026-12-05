@@ -1434,6 +1434,59 @@ configCommand
   });
 
 configCommand
+  .command("compare-audits")
+  .description("Compare two saved effective config audits")
+  .argument("<left>", "First config audit JSON")
+  .argument("<right>", "Second config audit JSON")
+  .action(async (leftFile: string, rightFile: string) => {
+    try {
+      const compare = async (file: string) => {
+        const audit = JSON.parse(
+          await readFile(path.resolve(file), "utf8"),
+        ) as Record<string, unknown>;
+        if (typeof audit.fingerprint !== "string") {
+          throw new ConfigError(
+            "Configuration audit does not contain a fingerprint.",
+            path.resolve(file),
+          );
+        }
+        const { fingerprint, ...payload } = audit;
+        const expected = createHash("sha256")
+          .update(JSON.stringify(payload))
+          .digest("hex");
+        if (fingerprint !== expected) {
+          throw new ConfigError(
+            "Configuration audit fingerprint mismatch.",
+            path.resolve(file),
+          );
+        }
+        return audit;
+      };
+      const left = await compare(leftFile);
+      const right = await compare(rightFile);
+      if (left.fingerprint !== right.fingerprint) {
+        console.error("Error: Configuration audits differ.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      console.log("Configuration audits match.");
+      console.log(`Fingerprint: ${String(left.fingerprint)}`);
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        console.error("Error: Invalid configuration audit JSON.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
   .command("verify-audit")
   .description("Verify a saved effective configuration audit fingerprint")
   .argument("<file>", "Saved configuration audit JSON")
