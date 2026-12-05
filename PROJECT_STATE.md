@@ -156,9 +156,13 @@ Milestone 38 is complete:
 
 - Source registry imports can require signed entries through CLI or team policy.
 
-Milestone 39 is in progress:
+Milestone 39 is complete:
 
-- Add `source registry prune --dry-run` for unavailable provenance entries.
+- `source registry prune --dry-run` identifies unavailable provenance entries without mutation.
+
+Milestone 40 is complete:
+
+- `source registry lock` creates and verifies SHA-256-locked source registry snapshots.
 
 Milestone 38 is complete:
 
@@ -167,6 +171,10 @@ Milestone 38 is complete:
 Milestone 39 is complete:
 
 - `source registry prune --dry-run` identifies unavailable provenance entries without mutation.
+
+Milestone 40 is in progress:
+
+- Add `source registry lock` to create and verify reproducible source registry snapshots.
 
 Milestone 40 is in progress:
 

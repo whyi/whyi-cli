@@ -488,6 +488,59 @@ test("source registry import validates snapshots and refuses overwrite", async (
   }
 });
 
+test("source registry lock writes and verifies reproducible snapshots", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-lock-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "sources.json"),
+      JSON.stringify({
+        version: 1,
+        sources: [{
+          name: "trusted",
+          sourceUrl: "https://example.com/recipe.json",
+          sha256: "a".repeat(64),
+          publisher: "Example",
+          signed: true,
+        }],
+      }),
+    );
+
+    const written = runCli(
+      ["source", "registry", "lock", "--write"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(written.status, 0, written.stderr);
+    assert.match(written.stdout, /Wrote source registry lock/);
+
+    const verified = runCli(
+      ["source", "registry", "lock", "sources.lock.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.match(verified.stdout, /lock verified/);
+
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "sources.json"),
+      JSON.stringify({
+        version: 1,
+        sources: [],
+      }),
+    );
+    const changed = runCli(
+      ["source", "registry", "lock", "sources.lock.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(changed.status, 4);
+    assert.match(changed.stderr, /differs from the lock/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("source registry export produces a shareable JSON snapshot", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-export-"));
   try {

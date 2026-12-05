@@ -199,6 +199,13 @@ Export a shareable JSON registry snapshot:
 whyi source registry export
 ```
 
+Create or verify a reproducible source registry lock:
+
+```bash
+whyi source registry lock --write
+whyi source registry lock ./sources.lock.json
+```
+
 Preview unavailable source entries without removing them:
 
 ```bash

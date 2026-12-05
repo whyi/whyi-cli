@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { lstat, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Command, CommanderError } from "commander";
@@ -611,6 +612,83 @@ sourceRegistryCommand
     } catch (error) {
       if (error instanceof SourceRegistryError) {
         console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceRegistryCommand
+  .command("lock")
+  .description("Create or verify a reproducible source registry lock")
+  .argument("[file]", "Lock file to verify")
+  .option("--write", "Write sources.lock.json")
+  .action(async (file: string | undefined, options: { write?: boolean }) => {
+    try {
+      const registry = await readSourceRegistry();
+      const snapshot = JSON.stringify({
+        version: registry.version,
+        sources: registry.sources.map((source) => ({
+          name: source.name,
+          publisher: source.publisher,
+          sourceUrl: source.sourceUrl,
+          sha256: source.sha256,
+          signed: source.signed,
+        })),
+      });
+      const sha256 = createHash("sha256").update(snapshot).digest("hex");
+
+      if (options.write) {
+        const lockPath = path.join(process.cwd(), "sources.lock.json");
+        await writeFile(
+          lockPath,
+          `${JSON.stringify({ version: 1, sha256, snapshot: JSON.parse(snapshot) }, null, 2)}\n`,
+          { encoding: "utf8", flag: "wx" },
+        );
+        console.log(`Wrote source registry lock: ${lockPath}`);
+        console.log(`SHA-256: ${sha256}`);
+        return;
+      }
+
+      if (!file) {
+        console.log(`Current source registry SHA-256: ${sha256}`);
+        return;
+      }
+
+      const lockPath = path.resolve(file);
+      const lock = JSON.parse(await readFile(lockPath, "utf8")) as Record<string, unknown>;
+      if (
+        lock.version !== 1 ||
+        typeof lock.sha256 !== "string" ||
+        !lock.snapshot ||
+        typeof lock.snapshot !== "object"
+      ) {
+        throw new SourceRegistryError(
+          "Lock file must contain version 1, sha256, and snapshot.",
+        );
+      }
+      const lockedSnapshot = JSON.stringify(lock.snapshot);
+      const actualSha256 = createHash("sha256").update(lockedSnapshot).digest("hex");
+      if (lock.sha256 !== actualSha256) {
+        console.error("Error: Source registry lock checksum is invalid.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (lock.sha256 !== sha256) {
+        console.error("Error: Source registry differs from the lock snapshot.");
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      console.log(`Source registry lock verified: ${lockPath}`);
+    } catch (error) {
+      if (
+        error instanceof SourceRegistryError ||
+        error instanceof SyntaxError
+      ) {
+        console.error(
+          `Error: ${error instanceof SyntaxError ? "Invalid lock JSON." : error.message}`,
+        );
         process.exitCode = EXIT_CODES.validation;
         return;
       }
