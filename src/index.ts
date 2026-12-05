@@ -162,6 +162,27 @@ async function diagnoseEnvironment(): Promise<void> {
     failed = true;
   }
 
+  try {
+    const effective = await loadEffectiveConfig();
+    const registry = await readSourceRegistry();
+    if (
+      effective.teamPolicy?.requireSignedRemoteSources &&
+      registry.sources.some((source) => !source.signed)
+    ) {
+      console.log("FAIL remote sources unsigned entries violate team policy");
+      failed = true;
+    } else {
+      console.log(
+        `PASS remote source registry ${registry.sources.length} entries`,
+      );
+    }
+  } catch (error) {
+    console.log(
+      `FAIL remote source registry ${error instanceof Error ? error.message : String(error)}`,
+    );
+    failed = true;
+  }
+
   process.exitCode = failed ? EXIT_CODES.prerequisite : EXIT_CODES.success;
 }
 
@@ -416,6 +437,63 @@ sourceRegistryCommand
         }
       }
       console.log("Refresh preview: no registry files changed.");
+    } catch (error) {
+      if (error instanceof SourceRegistryError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceRegistryCommand
+  .command("audit")
+  .description("Audit registered remote source trust and provenance state")
+  .option("--json", "Output audit as JSON")
+  .action(async (options: { json?: boolean }) => {
+    try {
+      const jsonOutput = options.json || process.argv.includes("--json");
+      const registry = await readSourceRegistry();
+      const effective = await loadEffectiveConfig();
+      const refresh = await refreshSourceRegistry();
+      const refreshByName = new Map(
+        refresh.map((result) => [result.name, result]),
+      );
+      const audit = registry.sources.map((source) => ({
+        name: source.name,
+        publisher: source.publisher,
+        signed: source.signed,
+        drift: refreshByName.get(source.name)?.status ?? "missing-manifest",
+        sourceUrl: source.sourceUrl,
+      }));
+      const violations: string[] = [];
+      if (effective.teamPolicy?.requireSignedRemoteSources) {
+        for (const source of audit) {
+          if (!source.signed) {
+            violations.push(`unsigned:${source.name}`);
+          }
+        }
+      }
+
+      if (jsonOutput) {
+        console.log(JSON.stringify({
+          requireSignedRemoteSources:
+            effective.teamPolicy?.requireSignedRemoteSources ?? false,
+          sources: audit,
+          violations,
+        }, null, 2));
+      } else if (audit.length === 0) {
+        console.log("Remote sources: none");
+      } else {
+        for (const source of audit) {
+          console.log(
+            `${source.name}  signed=${source.signed ? "yes" : "no"}  drift=${source.drift}`,
+          );
+        }
+      }
+      process.exitCode =
+        violations.length === 0 ? EXIT_CODES.success : EXIT_CODES.usage;
     } catch (error) {
       if (error instanceof SourceRegistryError) {
         console.error(`Error: ${error.message}`);

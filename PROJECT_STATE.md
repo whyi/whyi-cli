@@ -139,6 +139,11 @@ Milestone 34 is complete:
 - Team policy can require signed remote source registration.
 - Policy audit exposes signed-source requirements.
 
+Milestone 35 is complete:
+
+- `source registry audit` reports signed trust, provenance drift, and policy violations.
+- `doctor` includes remote source trust status.
+
 Milestone 34 is in progress:
 
 - Require signed remote source registration through team policy.

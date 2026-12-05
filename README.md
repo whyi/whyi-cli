@@ -186,6 +186,13 @@ Preview source provenance drift without updating the registry:
 whyi source registry refresh --dry-run
 ```
 
+Audit source trust and policy:
+
+```bash
+whyi source registry audit
+whyi source registry audit --json
+```
+
 Lifecycle commands recognize blog, static, API, and web projects from native
 `package.json` structure and do not add whyi metadata to the project.
 

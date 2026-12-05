@@ -422,6 +422,44 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.equal(unknownTemplate.status, 2);
 });
 
+test("source registry audit reports trust and policy violations", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-audit-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "team.json"),
+      JSON.stringify({
+        version: 1,
+        policy: { requireSignedRemoteSources: true },
+      }),
+    );
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "sources.json"),
+      JSON.stringify({
+        version: 1,
+        sources: [{
+          name: "unsigned",
+          sourceUrl: "https://example.com/recipe.json",
+          sha256: "a".repeat(64),
+          publisher: "Example",
+          signed: false,
+        }],
+      }),
+    );
+    const audit = runCli(
+      ["source", "registry", "audit", "--json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(audit.status, 2);
+    const parsed = JSON.parse(audit.stdout);
+    assert.equal(parsed.requireSignedRemoteSources, true);
+    assert.deepEqual(parsed.violations, ["unsigned:unsigned"]);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("source registry refresh preview reports missing manifests without updating", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-refresh-"));
   try {
