@@ -104,7 +104,7 @@ async function diagnoseEnvironment(): Promise<void> {
   }
 
   const templates = listTemplates();
-  if (templates.length >= 4) {
+  if (templates.length >= 5) {
     console.log(`PASS templates ${templates.map((template) => template.name).join(", ")}`);
   } else {
     console.log("FAIL built-in template registry");
@@ -2051,6 +2051,19 @@ startCommand
   .argument("[directory]", "Directory for the new web application")
   .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
     launchTemplate("web", directory, undefined, "command", options.dryRun),
+  );
+
+startCommand
+  .command("docs")
+  .description("Create and validate a static documentation site")
+  .addHelpText(
+    "after",
+    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
+  )
+  .option("--dry-run", "Show the launch plan without creating files")
+  .argument("[directory]", "Directory for the new documentation site")
+  .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
+    launchTemplate("docs", directory, undefined, "command", options.dryRun),
   );
 
 for (const recipe of localRecipes) {

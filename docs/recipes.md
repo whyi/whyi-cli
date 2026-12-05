@@ -44,6 +44,16 @@ Use `whyi templates` to list built-in recipes or `whyi start --help` to view pro
 - **Maintenance:** Keep the Vite scripts, entry page, and build output smoke-tested.
 - **Removal:** Archive the recipe migration, remove its template and registry entry, and update discovery and packed-package tests.
 
+## Docs
+
+- **Command:** `whyi start docs <directory>`
+- **Stack:** Astro static documentation site
+- **Purpose:** A small documentation site with a home page and getting-started guide.
+- **Requirements:** Node.js 22.19 or newer and npm 9.6.5 or newer.
+- **Validation:** Builds the generated project and verifies `dist/index.html` and `dist/guides/getting-started/index.html`.
+- **Maintenance:** Keep the Astro scripts and generated guide output paths smoke-tested.
+- **Removal:** Archive the recipe migration, remove its template and registry entry, and update discovery and packed-package tests.
+
 Both recipes generate native projects with no whyi runtime dependency. Existing files and partial launch state are protected by the shared launch engine.
 
 ## Local Recipe Governance

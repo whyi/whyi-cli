@@ -337,7 +337,7 @@ Require signed entries during import:
 whyi source registry import ./sources.snapshot.json --require-signed
 ```
 
-Lifecycle commands recognize blog, static, API, and web projects from native
+Lifecycle commands recognize blog, static, API, web, and docs projects from native
 `package.json` structure and do not add whyi metadata to the project.
 
 List the built-in project types with:

@@ -7,16 +7,15 @@ import test from "node:test";
 
 const cliPath = path.resolve("dist/index.js");
 
-test("template registry exposes built-in blog, static, API, and web templates", async () => {
+test("template registry exposes built-in blog, static, API, web, and docs templates", async () => {
   const { getTemplate, listTemplates } = await import(
     `../dist/template-registry.js?test=${Date.now()}`
   );
 
   assert.deepEqual(
     listTemplates().map((template) => template.name),
-    ["blog", "static", "api", "web"],
+    ["blog", "static", "api", "web", "docs"],
   );
-  assert.equal(getTemplate("docs"), undefined);
 
   const blog = getTemplate("blog");
   assert.ok(blog);
@@ -47,6 +46,13 @@ test("template registry exposes built-in blog, static, API, and web templates", 
   assert.ok(webTemplate);
   assert.equal(webTemplate.name, "web");
   assert.deepEqual(webTemplate.buildOutputs, ["dist/index.html"]);
+  const docsTemplate = getTemplate("docs");
+  assert.ok(docsTemplate);
+  assert.equal(docsTemplate.name, "docs");
+  assert.deepEqual(docsTemplate.buildOutputs, [
+    "dist/index.html",
+    "dist/guides/getting-started/index.html",
+  ]);
 });
 
 test("stable extension API export is packaged and discoverable", async () => {
@@ -90,6 +96,8 @@ test("package metadata and packed files expose an installable whyi command", asy
     assert.ok(packedFiles.has("dist/templates/api/package.json"));
     assert.ok(packedFiles.has("dist/templates/web/README.md"));
     assert.ok(packedFiles.has("dist/templates/web/package.json"));
+    assert.ok(packedFiles.has("dist/templates/docs/README.md"));
+    assert.ok(packedFiles.has("dist/templates/docs/package.json"));
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
@@ -230,6 +238,30 @@ test("start dry-run shows the launch plan without changing the target", async ()
     assert.match(result.stdout, /Plan: Create and validate an Astro blog/);
     assert.match(result.stdout, /Dry run: no files or dependencies were changed/);
     await assert.rejects(readFile(path.join(targetDirectory, "package.json"), "utf8"));
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("start docs creates, installs, builds, and validates a documentation site", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-docs-"));
+  const targetDirectory = path.join(tempDirectory, "nested", "my-docs");
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const result = runCli(["start", "docs", targetDirectory], fakeNpm.env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Astro documentation build/);
+    assert.match(result.stdout, /Verify generated docs project/);
+    assert.match(result.stdout, /Created and validated/);
+    const packageJson = JSON.parse(
+      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+    );
+    assert.equal(packageJson.name, "my-docs");
+    assert.equal(packageJson.scripts.build, "astro build");
+    assert.match(
+      await readFile(path.join(targetDirectory, "src/pages/index.astro"), "utf8"),
+      /my-docs documentation/,
+    );
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
@@ -1175,13 +1207,13 @@ test("usage reports a telemetry-free local summary", () => {
   const usage = runCli(["usage"]);
   assert.equal(usage.status, 0, usage.stderr);
   assert.match(usage.stdout, /Telemetry: disabled/);
-  assert.match(usage.stdout, /Templates: blog, static, api, web/);
+  assert.match(usage.stdout, /Templates: blog, static, api, web, docs/);
 
   const json = runCli(["usage", "--json"]);
   assert.equal(json.status, 0, json.stderr);
   const summary = JSON.parse(json.stdout);
   assert.equal(summary.telemetry, false);
-  assert.deepEqual(summary.templates, ["blog", "static", "api", "web"]);
+  assert.deepEqual(summary.templates, ["blog", "static", "api", "web", "docs"]);
 });
 
 test("local configuration supplies defaults and effective configuration is reported", async () => {
@@ -1932,7 +1964,7 @@ test("config migrate preview identifies legacy keys without changing files", asy
 test("governed local recipe loads without discovery-time code execution", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-local-recipe-"));
   const recipeDirectory = path.join(tempDirectory, ".whyi", "recipes");
-  const templateDirectory = path.join(recipeDirectory, "docs");
+  const templateDirectory = path.join(recipeDirectory, "handbook");
   const targetDirectory = path.join(tempDirectory, "my-docs");
 
   try {
@@ -1942,9 +1974,9 @@ test("governed local recipe loads without discovery-time code execution", async 
       JSON.stringify({
         version: 1,
         recipes: [{
-          name: "docs",
-          description: "Create and validate a local docs site",
-          templateDirectory: ".whyi/recipes/docs",
+          name: "handbook",
+          description: "Create and validate a local handbook site",
+          templateDirectory: ".whyi/recipes/handbook",
           buildOutputs: ["dist/index.html"],
           nextSteps: ["npm run dev"],
         }],
@@ -1963,9 +1995,9 @@ test("governed local recipe loads without discovery-time code execution", async 
     );
 
     const fakeNpm = await createFakeNpm(tempDirectory);
-    const launch = runCli(["start", "docs", targetDirectory], fakeNpm.env, tempDirectory);
+    const launch = runCli(["start", "handbook", targetDirectory], fakeNpm.env, tempDirectory);
     assert.equal(launch.status, 0, launch.stderr);
-    assert.match(launch.stdout, /Create and validate a local docs site/);
+    assert.match(launch.stdout, /Create and validate a local handbook site/);
 
     const packageJson = JSON.parse(
       await readFile(path.join(targetDirectory, "package.json"), "utf8"),
@@ -2172,6 +2204,7 @@ if (args[0] === "run" && args[1] === "build") {
     "dist/blog/index.html",
     "dist/blog/first-post/index.html",
     "dist/about/index.html",
+    "dist/guides/getting-started/index.html",
     "dist/server.mjs",
   ]) {
     const output = path.join(process.cwd(), file);

@@ -2,6 +2,7 @@ import { blogBuildOutputs, createBlogRecipe, type RecipeFile } from "./blog-reci
 import { createStaticRecipe, staticBuildOutputs } from "./static-recipe.js";
 import { apiBuildOutputs, createApiRecipe } from "./api-recipe.js";
 import { createWebRecipe, webBuildOutputs } from "./web-recipe.js";
+import { createDocsRecipe, docsBuildOutputs } from "./docs-recipe.js";
 
 export interface TemplateDefinition {
   name: string;
@@ -110,5 +111,21 @@ registerTemplate({
   createFiles: createWebRecipe,
   buildOutputs: webBuildOutputs,
   buildDescription: "Vite production build",
+  nextSteps: ["npm run dev"],
+});
+
+registerTemplate({
+  name: "docs",
+  description: "Create and validate a static documentation site",
+  directory: "templates/docs",
+  maintenance: [
+    "Keep the Astro documentation pages and guide output smoke-tested.",
+    "Remove only after an archived migration and updated discovery tests.",
+  ],
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createDocsRecipe,
+  buildOutputs: docsBuildOutputs,
+  buildDescription: "Astro documentation build",
   nextSteps: ["npm run dev"],
 });

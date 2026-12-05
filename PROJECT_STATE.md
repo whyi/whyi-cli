@@ -301,6 +301,12 @@ Scope reset:
 - The project is intentionally focused again on simple project template bootstrapping.
 - Enterprise team audit-chain, key-ring, signing, and retirement backlog entries are removed from the active roadmap.
 
+Milestone 74 is complete:
+
+- The built-in `docs` template creates a static Astro documentation site.
+- Template discovery and the launch command expose `whyi start docs <directory>`.
+- README and package metadata use project-name and package-name substitution.
+
 Milestone 69 is complete:
 
 - `whyi config verify-audit <file>` verifies saved audit fingerprints and rejects tampering.
