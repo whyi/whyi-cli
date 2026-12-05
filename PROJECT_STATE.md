@@ -284,9 +284,13 @@ Milestone 70 is complete:
 
 - `whyi config compare-audits` compares verified saved audit snapshots by fingerprint.
 
-Milestone 70 is in progress:
+Milestone 71 is complete:
 
-- Compare saved effective audit snapshots by verified fingerprint.
+- `whyi config bundle-audits` bundles saved effective config audits with checksums.
+
+Milestone 72 is in progress:
+
+- Verify bundled config audit files and reject missing or tampered entries.
 
 Milestone 69 is complete:
 

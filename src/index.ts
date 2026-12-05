@@ -1487,6 +1487,62 @@ configCommand
   });
 
 configCommand
+  .command("bundle-audits")
+  .description("Bundle two saved config audits with a checksum")
+  .argument("<left>", "First config audit JSON")
+  .argument("<right>", "Second config audit JSON")
+  .requiredOption("--output <file>", "Bundle output")
+  .action(async (leftFile: string, rightFile: string, options: { output: string }) => {
+    try {
+      const entries = [];
+      for (const file of [leftFile, rightFile]) {
+        const auditPath = path.resolve(file);
+        const audit = JSON.parse(await readFile(auditPath, "utf8")) as Record<string, unknown>;
+        if (typeof audit.fingerprint !== "string") {
+          throw new ConfigError(
+            "Configuration audit does not contain a fingerprint.",
+            auditPath,
+          );
+        }
+        entries.push({
+          file: path.basename(auditPath),
+          fingerprint: audit.fingerprint,
+        });
+      }
+      const payload = JSON.stringify({ version: 1, audits: entries });
+      const bundle = {
+        version: 1,
+        sha256: createHash("sha256").update(payload).digest("hex"),
+        audits: entries,
+      };
+      await writeFile(
+        path.resolve(options.output),
+        `${JSON.stringify(bundle, null, 2)}\n`,
+        { encoding: "utf8", flag: "wx" },
+      );
+      console.log(`Saved config audit bundle: ${path.resolve(options.output)}`);
+      console.log(`SHA-256: ${bundle.sha256}`);
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        console.error("Error: Invalid configuration audit JSON.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (isFileSystemError(error) && error.code === "EEXIST") {
+        console.error("Error: Config audit bundle output already exists.");
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
   .command("verify-audit")
   .description("Verify a saved effective configuration audit fingerprint")
   .argument("<file>", "Saved configuration audit JSON")

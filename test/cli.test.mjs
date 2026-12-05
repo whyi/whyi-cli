@@ -1790,6 +1790,38 @@ test("config compare-audits matches identical verified snapshots", async () => {
   }
 });
 
+test("config bundle-audits creates a checksum bundle", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-bundle-"));
+  try {
+    const left = path.join(tempDirectory, "left.json");
+    const right = path.join(tempDirectory, "right.json");
+    const leftPayload = { defaultTemplate: "blog" };
+    const rightPayload = { defaultTemplate: "static" };
+    const { createHash } = await import("node:crypto");
+    await writeFile(left, JSON.stringify({
+      ...leftPayload,
+      fingerprint: createHash("sha256").update(JSON.stringify(leftPayload)).digest("hex"),
+    }));
+    await writeFile(right, JSON.stringify({
+      ...rightPayload,
+      fingerprint: createHash("sha256").update(JSON.stringify(rightPayload)).digest("hex"),
+    }));
+    const output = path.join(tempDirectory, "audits.bundle.json");
+    const bundled = runCli(
+      ["config", "bundle-audits", left, right, "--output", output],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(bundled.status, 0, bundled.stderr);
+    assert.match(bundled.stdout, /Saved config audit bundle/);
+    const parsed = JSON.parse(await readFile(output, "utf8"));
+    assert.equal(parsed.version, 1);
+    assert.equal(parsed.audits.length, 2);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("config verify-audit validates saved audit fingerprints", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-verify-"));
   try {
