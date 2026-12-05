@@ -332,6 +332,12 @@ Milestone 78 is complete:
 - `whyi config verify-audit-keyring` validates structure and exactly one active Ed25519 key.
 - `whyi config compare-audit-keyrings` compares key-ring history deterministically.
 
+Milestone 79 is complete:
+
+- Effective configuration and team policy audits expose `auditKeyringValid`.
+- `whyi doctor`, launch validation, and configuration validation enforce key-ring validity.
+- `whyi config retire-audit-key` and `audit-keyring-status` preserve and report key history.
+
 Milestone 69 is complete:
 
 - `whyi config verify-audit <file>` verifies saved audit fingerprints and rejects tampering.

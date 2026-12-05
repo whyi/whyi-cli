@@ -159,6 +159,18 @@ async function diagnoseEnvironment(): Promise<void> {
         process.exitCode = EXIT_CODES.conflict;
         return;
       }
+      if (!(await validateAuditKeyring(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (!(await validateAuditKeyring(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (!(await validateAuditKeyring(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
       if (!(await validateConfigAuditBundle(effective.teamPolicy))) {
         process.exitCode = EXIT_CODES.conflict;
         return;
@@ -1918,6 +1930,140 @@ configCommand
   });
 
 configCommand
+  .command("retire-audit-key")
+  .description("Retire an Ed25519 key while preserving key history")
+  .argument("<keyring>", "Audit key ring JSON")
+  .requiredOption("--key-id <id>", "Key identifier to retire")
+  .requiredOption("--output <file>", "Retired key ring JSON")
+  .action(async (
+    keyringFile: string,
+    options: { keyId: string; output: string },
+  ) => {
+    try {
+      const keyringPath = path.resolve(keyringFile);
+      const keyring = JSON.parse(
+        await readFile(keyringPath, "utf8"),
+      ) as Record<string, unknown>;
+      if (keyring.version !== 1 || !Array.isArray(keyring.keys)) {
+        throw new ConfigError(
+          "Audit key ring must contain version 1 and a keys array.",
+          keyringPath,
+        );
+      }
+      let found = false;
+      let activeRemaining = 0;
+      const keys = (keyring.keys as unknown[]).map((entry) => {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+          throw new ConfigError("Audit key ring contains an invalid key entry.", keyringPath);
+        }
+        const value = entry as Record<string, unknown>;
+        if (
+          typeof value.keyId !== "string" ||
+          typeof value.active !== "boolean" ||
+          typeof value.publicKeyPem !== "string"
+        ) {
+          throw new ConfigError("Audit key ring contains an invalid key entry.", keyringPath);
+        }
+        createPublicKey(value.publicKeyPem);
+        if (value.keyId === options.keyId) {
+          found = true;
+          return { ...value, active: false };
+        }
+        if (value.active) {
+          activeRemaining += 1;
+        }
+        return value;
+      });
+      if (!found) {
+        throw new ConfigError(
+          `Audit key "${options.keyId}" does not exist.`,
+          keyringPath,
+        );
+      }
+      if (activeRemaining !== 1) {
+        throw new ConfigError(
+          "Retirement would leave the key ring without exactly one active key.",
+          keyringPath,
+        );
+      }
+      const payload = JSON.stringify({ version: 1, keys });
+      const retired = {
+        version: 1,
+        sha256: createHash("sha256").update(payload).digest("hex"),
+        keys,
+      };
+      await writeFile(
+        path.resolve(options.output),
+        `${JSON.stringify(retired, null, 2)}\n`,
+        { encoding: "utf8", flag: "wx" },
+      );
+      console.log(`Retired configuration audit key: ${options.keyId}`);
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        console.error("Error: Invalid audit key ring JSON.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (isFileSystemError(error) && error.code === "EEXIST") {
+        console.error("Error: Retired configuration audit key ring output already exists.");
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
+  .command("audit-keyring-status")
+  .description("Report active and retired Ed25519 audit keys")
+  .argument("<file>", "Audit key ring JSON")
+  .action(async (file: string) => {
+    try {
+      const keyringPath = path.resolve(file);
+      const keyring = JSON.parse(
+        await readFile(keyringPath, "utf8"),
+      ) as Record<string, unknown>;
+      if (keyring.version !== 1 || !Array.isArray(keyring.keys)) {
+        throw new ConfigError(
+          "Audit key ring must contain version 1 and a keys array.",
+          keyringPath,
+        );
+      }
+      for (const entry of keyring.keys as unknown[]) {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+          throw new ConfigError("Audit key ring contains an invalid key entry.", keyringPath);
+        }
+        const value = entry as Record<string, unknown>;
+        if (
+          typeof value.keyId !== "string" ||
+          typeof value.active !== "boolean" ||
+          typeof value.publicKeyPem !== "string"
+        ) {
+          throw new ConfigError("Audit key ring contains an invalid key entry.", keyringPath);
+        }
+        console.log(`${value.active ? "active" : "retired"} ${value.keyId}`);
+      }
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        console.error("Error: Invalid audit key ring JSON.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
   .command("compare-audit-keyrings")
   .description("Compare two Ed25519 configuration audit key rings")
   .argument("<left>", "First audit key ring")
@@ -2392,6 +2538,11 @@ configCommand
       if (!auditBundleValid) {
         violations.push("audit-bundle");
       }
+      const auditKeyringValid =
+        await validateAuditKeyring(effective.teamPolicy);
+      if (!auditKeyringValid) {
+        violations.push("audit-keyring");
+      }
       let sourceBundleSha256: string | null = null;
       if (effective.teamPolicy?.sourceBundleFile) {
         try {
@@ -2413,6 +2564,7 @@ configCommand
         sourceLockValid: lockValid,
         sourceBundleValid: bundleValid,
         auditBundleValid,
+        auditKeyringValid,
         sourceBundleSha256,
         violations,
       };
@@ -2448,6 +2600,7 @@ configCommand
         console.log(`Source lock valid: ${lockValid ? "yes" : "no"}`);
         console.log(`Source bundle valid: ${bundleValid ? "yes" : "no"}`);
         console.log(`Audit bundle valid: ${auditBundleValid ? "yes" : "no"}`);
+        console.log(`Audit key ring valid: ${auditKeyringValid ? "yes" : "no"}`);
         if (sourceBundleSha256) {
           console.log(`Source bundle SHA-256: ${sourceBundleSha256}`);
         }
@@ -2513,6 +2666,10 @@ configCommand
       if (!auditBundleValid) {
         violations.push("audit-bundle");
       }
+      const auditKeyringValid = await validateAuditKeyring(policy);
+      if (!auditKeyringValid) {
+        violations.push("audit-keyring");
+      }
       let sourceBundleSha256: string | null = null;
       if (policy?.sourceBundleFile) {
         try {
@@ -2537,6 +2694,7 @@ configCommand
         sourceLockValid: lockValid,
         sourceBundleValid: bundleValid,
         auditBundleValid,
+        auditKeyringValid,
         sourceBundleSha256,
         effectiveTemplate: template,
         effectiveTargetDirectory: targetDirectory ?? null,
@@ -3358,6 +3516,65 @@ function validateTeamPolicy(
   }
 
   return true;
+}
+
+async function validateAuditKeyring(
+  policy: TeamPolicy | null,
+): Promise<boolean> {
+  if (!policy?.auditKeyringFile) {
+    return true;
+  }
+  try {
+    const keyringPath = policy.auditKeyringFile;
+    const keyring = JSON.parse(
+      await readFile(keyringPath, "utf8"),
+    ) as Record<string, unknown>;
+    if (keyring.version !== 1 || !Array.isArray(keyring.keys)) {
+      return false;
+    }
+    const seen = new Set<string>();
+    let activeCount = 0;
+    for (const entry of keyring.keys as unknown[]) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        return false;
+      }
+      const value = entry as Record<string, unknown>;
+      if (
+        typeof value.keyId !== "string" ||
+        typeof value.active !== "boolean" ||
+        typeof value.publicKeyPem !== "string"
+      ) {
+        return false;
+      }
+      if (seen.has(value.keyId)) {
+        return false;
+      }
+      seen.add(value.keyId);
+      if (value.active) {
+        activeCount += 1;
+      }
+      if (createPublicKey(value.publicKeyPem).asymmetricKeyType !== "ed25519") {
+        return false;
+      }
+    }
+    if (activeCount !== 1) {
+      return false;
+    }
+    if (typeof keyring.sha256 === "string") {
+      const payload = JSON.stringify({
+        version: 1,
+        keys: keyring.keys,
+      });
+      if (
+        keyring.sha256 !== createHash("sha256").update(payload).digest("hex")
+      ) {
+        return false;
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function validateConfigAuditBundle(

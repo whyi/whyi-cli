@@ -189,6 +189,8 @@ Verify or compare audit key rings:
 ```bash
 whyi config verify-audit-keyring ./audit-keyring.json
 whyi config compare-audit-keyrings ./audit-keyring.json ./audit-keyring.rotated.json
+whyi config retire-audit-key ./audit-keyring.rotated.json --key-id release-2025 --output ./audit-keyring.retired.json
+whyi config audit-keyring-status ./audit-keyring.retired.json
 ```
 
 Verify a saved configuration audit fingerprint:

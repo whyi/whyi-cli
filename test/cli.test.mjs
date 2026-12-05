@@ -1920,6 +1920,49 @@ test("team policy validates required config audit bundles", async () => {
   }
 });
 
+test("config audit key retirement preserves history and reports status", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-keyring-retire-"));
+  try {
+    const { generateKeyPairSync } = await import("node:crypto");
+    const first = generateKeyPairSync("ed25519");
+    const second = generateKeyPairSync("ed25519");
+    await writeFile(
+      path.join(tempDirectory, "first-public.pem"),
+      first.publicKey.export({ type: "spki", format: "pem" }).toString(),
+    );
+    await writeFile(
+      path.join(tempDirectory, "second-public.pem"),
+      second.publicKey.export({ type: "spki", format: "pem" }).toString(),
+    );
+    assert.equal(runCli(
+      ["config", "create-audit-keyring", "--public-key", "first-public.pem", "--key-id", "release-2025", "--output", "audit-keyring.json"],
+      process.env,
+      tempDirectory,
+    ).status, 0);
+    assert.equal(runCli(
+      ["config", "rotate-audit-keyring", "audit-keyring.json", "--public-key", "second-public.pem", "--key-id", "release-2026", "--output", "audit-keyring.rotated.json"],
+      process.env,
+      tempDirectory,
+    ).status, 0);
+    const retired = runCli(
+      ["config", "retire-audit-key", "audit-keyring.rotated.json", "--key-id", "release-2025", "--output", "audit-keyring.retired.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(retired.status, 0, retired.stderr);
+    const status = runCli(
+      ["config", "audit-keyring-status", "audit-keyring.retired.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(status.status, 0, status.stderr);
+    assert.match(status.stdout, /retired release-2025/);
+    assert.match(status.stdout, /active release-2026/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("config audit key rings verify checksums and compare deterministically", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-keyring-verify-"));
   try {
