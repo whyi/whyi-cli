@@ -1765,6 +1765,39 @@ test("config validate rejects an unknown effective template", async () => {
   }
 });
 
+test("config verify-audit validates saved audit fingerprints", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-verify-"));
+  try {
+    const saved = runCli(
+      ["config", "audit", "--save", "audit.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(saved.status, 0, saved.stderr);
+    const verified = runCli(
+      ["config", "verify-audit", "audit.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.match(verified.stdout, /fingerprint verified/);
+
+    const auditPath = path.join(tempDirectory, "audit.json");
+    const parsed = JSON.parse(await readFile(auditPath, "utf8"));
+    parsed.targetDirectory = "/tampered";
+    await writeFile(auditPath, JSON.stringify(parsed));
+    const tampered = runCli(
+      ["config", "verify-audit", "audit.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(tampered.status, 6);
+    assert.match(tampered.stderr, /fingerprint mismatch/i);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("config migrate preview identifies legacy keys without changing files", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-migrate-"));
   const configPath = path.join(tempDirectory, ".whyi.json");

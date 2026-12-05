@@ -276,6 +276,14 @@ Milestone 68 is complete:
 
 - Saved effective config audit snapshots include deterministic fingerprints.
 
+Milestone 69 is complete:
+
+- `whyi config verify-audit <file>` verifies saved audit fingerprints and rejects tampering.
+
+Milestone 69 is in progress:
+
+- Add `whyi config verify-audit <file>` for fingerprint tamper detection.
+
 Milestone 65 is complete:
 
 - `whyi doctor` reports source bundle validity.

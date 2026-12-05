@@ -1434,6 +1434,53 @@ configCommand
   });
 
 configCommand
+  .command("verify-audit")
+  .description("Verify a saved effective configuration audit fingerprint")
+  .argument("<file>", "Saved configuration audit JSON")
+  .action(async (file: string) => {
+    try {
+      const auditPath = path.resolve(file);
+      const parsed = JSON.parse(
+        await readFile(auditPath, "utf8"),
+      ) as Record<string, unknown>;
+      if (typeof parsed.fingerprint !== "string") {
+        throw new ConfigError(
+          "Configuration audit does not contain a fingerprint.",
+          auditPath,
+        );
+      }
+      const { fingerprint, ...payload } = parsed;
+      const expected = createHash("sha256")
+        .update(JSON.stringify(payload))
+        .digest("hex");
+      if (fingerprint !== expected) {
+        console.error(
+          "Error: Configuration audit fingerprint mismatch.",
+        );
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      console.log(`Configuration audit fingerprint verified: ${fingerprint}`);
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        console.error(
+          "Error: Invalid configuration audit JSON.",
+        );
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (error instanceof ConfigError) {
+        console.error(
+          `Error: ${error.message}`,
+        );
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
   .command("migrate")
   .description("Preview configuration migration without changing files")
   .option("--dry-run", "Print the migration plan only")

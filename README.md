@@ -129,6 +129,18 @@ Save a configuration audit snapshot without overwriting:
 whyi config audit --save ./config.audit.json
 ```
 
+Verify the saved audit fingerprint:
+
+```bash
+whyi config verify-audit ./config.audit.json
+```
+
+Verify a saved configuration audit fingerprint:
+
+```bash
+whyi config verify-audit ./config.audit.json
+```
+
 The audit includes `sourceBundleValid` and `sourceBundleSha256` when a source bundle policy is configured.
 
 Preview legacy configuration migration without editing files:
