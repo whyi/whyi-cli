@@ -632,6 +632,47 @@ test("project-local configuration reset requires explicit local scope", async ()
   }
 });
 
+test("team configuration can be initialized and validated safely", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-team-init-"));
+  try {
+    const initialized = runCli(["config", "init", "--team"], process.env, tempDirectory);
+    assert.equal(initialized.status, 0, initialized.stderr);
+    assert.match(initialized.stdout, /\.whyi\/team\.json/);
+
+    const teamConfig = JSON.parse(
+      await readFile(path.join(tempDirectory, ".whyi", "team.json"), "utf8"),
+    );
+    assert.deepEqual(teamConfig, { version: 1, defaultTemplate: "blog" });
+
+    const validated = runCli(["config", "validate"], process.env, tempDirectory);
+    assert.equal(validated.status, 0, validated.stderr);
+    assert.match(validated.stdout, /PASS effective configuration/);
+    assert.match(validated.stdout, /defaultTemplate: blog \(team\)/);
+
+    const conflict = runCli(["config", "init", "--team"], process.env, tempDirectory);
+    assert.equal(conflict.status, 4);
+    assert.match(conflict.stderr, /Team configuration already exists/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("config validate rejects an unknown effective template", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-team-invalid-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "team.json"),
+      JSON.stringify({ version: 1, defaultTemplate: "missing" }),
+    );
+    const validated = runCli(["config", "validate"], process.env, tempDirectory);
+    assert.equal(validated.status, 2);
+    assert.match(validated.stderr, /not registered/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("governed local recipe loads without discovery-time code execution", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-local-recipe-"));
   const recipeDirectory = path.join(tempDirectory, ".whyi", "recipes");

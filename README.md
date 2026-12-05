@@ -84,6 +84,13 @@ Reset only project-local configuration explicitly:
 whyi config reset --local
 ```
 
+Validate effective configuration or initialize a team default:
+
+```bash
+whyi config validate
+whyi config init --team
+```
+
 ## Local recipes
 
 Add governed local recipes under `.whyi/recipes.json`:

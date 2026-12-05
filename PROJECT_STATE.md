@@ -100,6 +100,24 @@ Milestone 25 is complete:
 
 - `whyi/extension-api` exports the stable recipe, config, and local-loader contract.
 
+Milestone 26 is complete:
+
+- `whyi config validate` checks effective configuration and registered template defaults.
+- `whyi config init --team` creates `.whyi/team.json` safely without overwriting existing configuration.
+
+### Milestone 27: Configuration Migration Preview
+
+- Detect legacy configuration keys and missing version fields.
+- Provide `whyi config migrate --dry-run` without changing files.
+- Preserve personal and team configuration precedence.
+- **Depends on:** Milestone 26.
+- **Exit criteria:** Migration plans are explicit, deterministic, and never mutate configuration implicitly.
+
+Milestone 26 is in progress:
+
+- Add `whyi config validate` for effective team/project configuration checks.
+- Add `whyi config init --team` to create a safe, non-overwriting team configuration template.
+
 ## Completed Milestones
 
 Milestone 1:

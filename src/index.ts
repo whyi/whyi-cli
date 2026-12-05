@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawn, spawnSync } from "node:child_process";
-import { lstat, readFile, rm } from "node:fs/promises";
+import { lstat, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Command, CommanderError } from "commander";
 import { getTemplate, listTemplates, registerTemplate } from "./template-registry.js";
@@ -289,6 +289,76 @@ configCommand
     const configPath = path.join(process.cwd(), ".whyi.json");
     await rm(configPath, { force: true });
     console.log("Reset project-local configuration: .whyi.json removed.");
+  });
+
+configCommand
+  .command("validate")
+  .description("Validate effective launcher configuration without changing files")
+  .action(async () => {
+    try {
+      const effective = await loadEffectiveConfig();
+      if (
+        effective.config.defaultTemplate &&
+        !getTemplate(effective.config.defaultTemplate)
+      ) {
+        throw new ConfigError(
+          `Configured default template "${effective.config.defaultTemplate}" is not registered.`,
+          effective.sources.defaultTemplate.path ?? ".whyi.json",
+        );
+      }
+      console.log("PASS effective configuration");
+      console.log(
+        `defaultTemplate: ${effective.config.defaultTemplate ?? "blog"} (${effective.sources.defaultTemplate.kind})`,
+      );
+      console.log(
+        `targetDirectory: ${effective.config.targetDirectory ?? "(required)"} (${effective.sources.targetDirectory.kind})`,
+      );
+    } catch (error) {
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.usage;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
+  .command("init")
+  .description("Initialize a team configuration template")
+  .option("--team", "Create .whyi/team.json")
+  .action(async (options: { team?: boolean }) => {
+    if (!options.team) {
+      console.error(
+        "Error: Refusing to initialize configuration without --team.",
+      );
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
+
+    const teamDirectory = path.join(process.cwd(), ".whyi");
+    const teamConfigPath = path.join(teamDirectory, "team.json");
+    await mkdir(teamDirectory, { recursive: true });
+    try {
+      await writeFile(
+        teamConfigPath,
+        `${JSON.stringify({
+          version: 1,
+          defaultTemplate: "blog",
+        }, null, 2)}\n`,
+        { encoding: "utf8", flag: "wx" },
+      );
+    } catch (error) {
+      if (isFileSystemError(error) && error.code === "EEXIST") {
+        console.error(
+          `Error: Team configuration already exists at ${teamConfigPath}.`,
+        );
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      throw error;
+    }
+    console.log(`Initialized team configuration: ${teamConfigPath}`);
   });
 
 startCommand
