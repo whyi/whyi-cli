@@ -149,7 +149,7 @@ To verify the package layout locally:
 
 ```bash
 npm pack
-npm install --global ./whyi-0.1.0.tgz
+npm install --global ./whyi-0.2.0.tgz
 ```
 
 For release acceptance, upgrade, rollback, and known limitations, see

@@ -29,7 +29,7 @@ the `whyi` executable mode, and required template files in `npm pack`.
 Publish or install a generated package tarball:
 
 ```bash
-npm install --global ./whyi-0.1.0.tgz
+npm install --global ./whyi-0.2.0.tgz
 whyi --help
 ```
 
@@ -43,8 +43,8 @@ whyi --help
 
 ## Known Limitations
 
-- The MVP requires an explicit target directory unless target configuration supplies one.
-- Blog, static, and API are the curated built-in recipes.
-- Lifecycle support is limited to native `npm run dev` and project status inspection.
+- A target directory is required unless target configuration supplies one.
+- Blog, static, web, and API are the curated built-in recipes.
+- Lifecycle support is limited to native project status, dev, build, and preview commands.
 - Remote and signed third-party recipes are outside the MVP.
 - Partial launch state requires deliberate cleanup or a fresh target directory.
