@@ -189,6 +189,15 @@ program
   .argument("[directory]", "Project directory")
   .action(async (directory?: string) => runLifecycleScript(directory, "preview"));
 
+program
+  .command("update")
+  .description("Plan a safe recipe migration without changing files")
+  .argument("[directory]", "Project directory")
+  .option("--dry-run", "Print the migration plan only")
+  .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
+    planUpdate(directory, options.dryRun),
+  );
+
 const configCommand = program
   .command("config")
   .description("Show effective personal launcher configuration")
@@ -299,6 +308,90 @@ for (const recipe of localRecipes) {
     .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
       launchTemplate(recipe.name, directory, undefined, "command", options.dryRun),
     );
+}
+
+async function planUpdate(
+  directory: string | undefined,
+  dryRun: boolean | undefined,
+): Promise<void> {
+  if (!dryRun) {
+    console.error(
+      "Error: Update planning is read-only. Re-run with --dry-run.",
+    );
+    process.exitCode = EXIT_CODES.usage;
+    return;
+  }
+
+  const targetDirectory = await lifecycleDirectory(directory);
+  const project = await recognizeLifecycleProject(targetDirectory);
+  if (!project || project.kind === "unknown") {
+    console.error(
+      `Error: No recognized generated project was found at ${targetDirectory}.`,
+    );
+    process.exitCode = EXIT_CODES.conflict;
+    return;
+  }
+
+  let packageJson: {
+    scripts?: Record<string, unknown>;
+  };
+  try {
+    packageJson = JSON.parse(
+      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+    );
+  } catch {
+    console.error(
+      `Error: Could not inspect package.json at ${targetDirectory}.`,
+    );
+    process.exitCode = EXIT_CODES.execution;
+    return;
+  }
+
+  const template = getTemplate(project.kind);
+  if (!template) {
+    console.error(
+      `Error: The recognized recipe "${project.kind}" is not registered.`,
+    );
+    process.exitCode = EXIT_CODES.execution;
+    return;
+  }
+
+  const expectedScripts: Record<string, string> =
+    project.kind === "api"
+      ? { dev: "node --watch src/server.mjs", build: "node scripts/build.mjs", start: "node dist/server.mjs" }
+      : project.kind === "web"
+        ? { dev: "vite", build: "vite build", preview: "vite preview" }
+        : { dev: "astro dev", build: "astro build", preview: "astro preview" };
+
+  console.log(`Update plan: ${project.kind} project at ${targetDirectory}`);
+  let driftFound = false;
+  for (const [name, expected] of Object.entries(expectedScripts)) {
+    const actual = packageJson.scripts?.[name];
+    if (actual !== expected) {
+      driftFound = true;
+      console.log(
+        `- package script "${name}": ${typeof actual === "string" ? `found "${actual}"` : "missing"}; expected "${expected}"`,
+      );
+    } else {
+      console.log(`- package script "${name}": matches`);
+    }
+  }
+
+  for (const output of template.buildOutputs) {
+    try {
+      await lstat(path.join(targetDirectory, output));
+      console.log(`- build output "${output}": present`);
+    } catch {
+      driftFound = true;
+      console.log(`- build output "${output}": missing`);
+    }
+  }
+
+  console.log(
+    driftFound
+      ? "Update plan: no files changed; review drift before applying a migration."
+      : "Update plan: no drift detected; no migration changes are needed.",
+  );
 }
 
 async function lifecycleDirectory(directory?: string): Promise<string> {

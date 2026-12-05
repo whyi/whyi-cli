@@ -678,6 +678,29 @@ test("lifecycle status recognizes generated native projects", async () => {
   }
 });
 
+test("update dry-run reports recipe drift without changing files", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-update-"));
+  const webDirectory = path.join(tempDirectory, "my-web");
+
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const launched = runCli(["start", "web", webDirectory], fakeNpm.env);
+    assert.equal(launched.status, 0, launched.stderr);
+
+    const refused = runCli(["update", webDirectory]);
+    assert.equal(refused.status, 2);
+    assert.match(refused.stderr, /Re-run with --dry-run/);
+
+    const plan = runCli(["update", webDirectory, "--dry-run"]);
+    assert.equal(plan.status, 0, plan.stderr);
+    assert.match(plan.stdout, /Update plan: web project/);
+    assert.match(plan.stdout, /package script "dev": matches/);
+    assert.match(plan.stdout, /no files changed|no drift detected/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("lifecycle build and preview run native scripts", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-lifecycle-"));
   const webDirectory = path.join(tempDirectory, "my-web");

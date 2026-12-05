@@ -78,6 +78,11 @@ Milestone 20 is complete:
 - Built-in and local launch recipes support `--dry-run`.
 - Dry runs show the plan and effective source without changing files or running package commands.
 
+Milestone 21 is complete:
+
+- `whyi update --dry-run [directory]` reports package script and build-output drift.
+- Update planning never edits project files.
+
 ## Completed Milestones
 
 Milestone 1:
@@ -191,6 +196,10 @@ Milestone 20 is complete:
 
 - Every built-in and local `start` recipe supports `--dry-run`.
 - Dry runs print the effective template and target, mutate no files, and run no package commands.
+
+Milestone 21 is complete:
+
+- Read-only update planning detects native package script and build-output drift.
 
 Milestone 19 is complete:
 
