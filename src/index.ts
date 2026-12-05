@@ -619,6 +619,41 @@ sourceRegistryCommand
   });
 
 sourceRegistryCommand
+  .command("prune")
+  .description("Preview removal of unavailable registered provenance sources")
+  .option("--dry-run", "Report candidates only")
+  .action(async (options: { dryRun?: boolean }) => {
+    if (!options.dryRun) {
+      console.error(
+        "Error: Source prune is read-only. Re-run with --dry-run.",
+      );
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
+    try {
+      const results = await refreshSourceRegistry();
+      const unavailable = results.filter(
+        (result) => result.status === "missing-manifest",
+      );
+      if (unavailable.length === 0) {
+        console.log("Prune preview: no unavailable sources found.");
+      } else {
+        for (const result of unavailable) {
+          console.log(`- ${result.name}: unavailable provenance manifest`);
+        }
+        console.log("Prune preview: no registry entries changed.");
+      }
+    } catch (error) {
+      if (error instanceof SourceRegistryError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceRegistryCommand
   .command("remove")
   .description("Remove a remote source registry entry")
   .argument("<name>", "Registered source name")

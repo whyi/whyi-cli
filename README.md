@@ -199,6 +199,12 @@ Export a shareable JSON registry snapshot:
 whyi source registry export
 ```
 
+Preview unavailable source entries without removing them:
+
+```bash
+whyi source registry prune --dry-run
+```
+
 Import a snapshot into an empty registry or merge it explicitly:
 
 ```bash

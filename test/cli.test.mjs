@@ -558,6 +558,50 @@ test("source registry audit reports trust and policy violations", async () => {
   }
 });
 
+test("source registry prune preview identifies unavailable sources read-only", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-prune-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "sources.json"),
+      JSON.stringify({
+        version: 1,
+        sources: [{
+          name: "missing",
+          sourceUrl: "https://example.com/recipe.json",
+          sha256: "a".repeat(64),
+          publisher: "Example",
+          signed: false,
+          manifestPath: "missing-provenance.json",
+        }],
+      }),
+    );
+
+    const refused = runCli(
+      ["source", "registry", "prune"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(refused.status, 2);
+
+    const preview = runCli(
+      ["source", "registry", "prune", "--dry-run"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(preview.status, 0, preview.stderr);
+    assert.match(preview.stdout, /missing: unavailable provenance manifest/);
+    assert.match(preview.stdout, /no registry entries changed/);
+
+    const registry = JSON.parse(
+      await readFile(path.join(tempDirectory, ".whyi", "sources.json"), "utf8"),
+    );
+    assert.equal(registry.sources.length, 1);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("source registry refresh preview reports missing manifests without updating", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-refresh-"));
   try {
