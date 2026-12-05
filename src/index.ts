@@ -153,6 +153,11 @@ async function diagnoseEnvironment(): Promise<void> {
         process.exitCode = EXIT_CODES.conflict;
         return;
       }
+      if (effective.teamPolicy?.sourceBundleFile) {
+        console.log(
+          `PASS source bundle ${effective.teamPolicy.sourceBundleFile}`,
+        );
+      }
       if (violated) {
         console.log("FAIL team policy effective configuration violates team policy");
         failed = true;
