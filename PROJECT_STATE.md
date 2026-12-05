@@ -184,6 +184,14 @@ Milestone 45 is complete:
 
 - Source resolution enforces a required team source lock before reporting provenance.
 
+Milestone 46 is complete:
+
+- Registered remote sources can produce lock-safe launch dry-run plans.
+
+Milestone 46 is in progress:
+
+- Provide lock-safe remote source launch dry-run plans.
+
 Milestone 46 is in progress:
 
 - Add source lock-aware launch resolution for explicitly selected remote sources.

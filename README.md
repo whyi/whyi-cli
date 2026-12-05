@@ -228,6 +228,12 @@ Resolve a registered remote source:
 whyi source registry resolve trusted
 ```
 
+Preview a lock-safe registered source launch:
+
+```bash
+whyi source registry launch trusted --dry-run
+```
+
 Source resolution is blocked when a team source lock differs from the current registry.
 
 Resolve a registered source:

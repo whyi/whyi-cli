@@ -655,6 +655,43 @@ test("source registry resolve enforces required source lock", async () => {
   }
 });
 
+test("source registry launch produces a lock-safe dry-run plan", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-launch-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "sources.json"),
+      JSON.stringify({
+        version: 1,
+        sources: [{
+          name: "trusted",
+          sourceUrl: "https://example.com/recipe.json",
+          sha256: "a".repeat(64),
+          publisher: "Example",
+          signed: true,
+        }],
+      }),
+    );
+    const refused = runCli(
+      ["source", "registry", "launch", "trusted"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(refused.status, 2);
+
+    const planned = runCli(
+      ["source", "registry", "launch", "trusted", "--dry-run"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(planned.status, 0, planned.stderr);
+    assert.match(planned.stdout, /Remote launch plan: trusted/);
+    assert.match(planned.stdout, /no files or dependencies were changed/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("source registry resolve reports registered provenance", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-resolve-"));
   try {

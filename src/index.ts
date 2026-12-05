@@ -744,6 +744,58 @@ sourceRegistryCommand
   });
 
 sourceRegistryCommand
+  .command("launch")
+  .description("Plan a registered remote source launch without creating files")
+  .argument("<name>", "Registered source name")
+  .option("--dry-run", "Print the resolved launch plan only")
+  .action(async (name: string, options: { dryRun?: boolean }) => {
+    if (!options.dryRun) {
+      console.error(
+        "Error: Remote source launch planning requires --dry-run.",
+      );
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
+    try {
+      const registry = await readSourceRegistry();
+      const source = registry.sources.find((entry) => entry.name === name);
+      if (!source) {
+        console.error(`Error: Remote source "${name}" is not registered.`);
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      const effective = await loadEffectiveConfig();
+      if (
+        effective.teamPolicy?.requireSignedRemoteSources &&
+        !source.signed
+      ) {
+        console.error(
+          "Error: Team policy requires signed remote provenance.",
+        );
+        process.exitCode = EXIT_CODES.usage;
+        return;
+      }
+      if (!(await validateSourceRegistryLock(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      console.log(`Remote launch plan: ${source.name}`);
+      console.log(`Publisher: ${source.publisher}`);
+      console.log(`URL: ${source.sourceUrl}`);
+      console.log(`SHA-256: ${source.sha256}`);
+      console.log(`Signed: ${source.signed ? "yes" : "no"}`);
+      console.log("Dry run: no files or dependencies were changed.");
+    } catch (error) {
+      if (error instanceof SourceRegistryError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceRegistryCommand
   .command("prune")
   .description("Preview removal of unavailable registered provenance sources")
   .option("--dry-run", "Report candidates only")
