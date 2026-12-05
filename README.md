@@ -234,6 +234,12 @@ Preview a lock-safe registered source launch:
 whyi source registry launch trusted --dry-run
 ```
 
+For automation, output the lock-safe launch plan as JSON:
+
+```bash
+whyi source registry launch trusted --plan-json
+```
+
 Source resolution is blocked when a team source lock differs from the current registry.
 
 Resolve a registered source:

@@ -188,6 +188,14 @@ Milestone 46 is complete:
 
 - Registered remote sources can produce lock-safe launch dry-run plans.
 
+Milestone 47 is complete:
+
+- Registered source launch plans can be emitted as structured JSON for automation.
+
+Milestone 47 is in progress:
+
+- Emit lock-safe source launch plans as JSON for automation.
+
 Milestone 46 is in progress:
 
 - Provide lock-safe remote source launch dry-run plans.

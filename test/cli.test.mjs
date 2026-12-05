@@ -687,6 +687,17 @@ test("source registry launch produces a lock-safe dry-run plan", async () => {
     assert.equal(planned.status, 0, planned.stderr);
     assert.match(planned.stdout, /Remote launch plan: trusted/);
     assert.match(planned.stdout, /no files or dependencies were changed/);
+
+    const jsonPlan = runCli(
+      ["source", "registry", "launch", "trusted", "--plan-json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(jsonPlan.status, 0, jsonPlan.stderr);
+    const plan = JSON.parse(jsonPlan.stdout);
+    assert.equal(plan.source, "trusted");
+    assert.equal(plan.dryRun, true);
+    assert.equal(plan.mutation, false);
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }

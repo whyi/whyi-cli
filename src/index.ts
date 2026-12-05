@@ -748,8 +748,10 @@ sourceRegistryCommand
   .description("Plan a registered remote source launch without creating files")
   .argument("<name>", "Registered source name")
   .option("--dry-run", "Print the resolved launch plan only")
-  .action(async (name: string, options: { dryRun?: boolean }) => {
-    if (!options.dryRun) {
+  .option("--plan-json", "Print the resolved launch plan as JSON")
+  .action(async (name: string, options: { dryRun?: boolean; planJson?: boolean }) => {
+    const planJson = options.planJson || process.argv.includes("--plan-json");
+    if (!options.dryRun && !planJson) {
       console.error(
         "Error: Remote source launch planning requires --dry-run.",
       );
@@ -777,6 +779,18 @@ sourceRegistryCommand
       }
       if (!(await validateSourceRegistryLock(effective.teamPolicy))) {
         process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (planJson) {
+        console.log(JSON.stringify({
+          source: source.name,
+          publisher: source.publisher,
+          url: source.sourceUrl,
+          sha256: source.sha256,
+          signed: source.signed,
+          dryRun: true,
+          mutation: false,
+        }, null, 2));
         return;
       }
       console.log(`Remote launch plan: ${source.name}`);
