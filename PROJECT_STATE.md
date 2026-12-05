@@ -256,9 +256,13 @@ Milestone 63 is complete:
 
 - Config audit JSON includes source bundle validity and SHA-256.
 
-Milestone 64 is in progress:
+Milestone 64 is complete:
 
-- Add team policy export of effective source lock and bundle settings.
+- Team policy JSON exports effective source lock and bundle validity settings.
+
+Milestone 64 is complete:
+
+- Team policy JSON exports effective source lock and bundle validity settings.
 
 Milestone 61 is in progress:
 

@@ -1245,6 +1245,8 @@ test("team policy audit reports effective policy and violations", async () => {
     const audit = JSON.parse(json.stdout);
     assert.equal(audit.effectiveTemplate, "web");
     assert.deepEqual(audit.violations, ["template:web"]);
+    assert.equal(audit.sourceLockValid, true);
+    assert.equal(audit.sourceBundleValid, true);
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }

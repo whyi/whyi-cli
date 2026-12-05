@@ -1638,6 +1638,14 @@ configCommand
           violations.push(`target:${targetDirectory}`);
         }
       }
+      const lockValid = await validateSourceRegistryLock(policy);
+      if (!lockValid) {
+        violations.push("source-lock");
+      }
+      const bundleValid = await validateSourceBundle(policy);
+      if (!bundleValid) {
+        violations.push("source-bundle");
+      }
 
       const audit = {
         source: policy
@@ -1646,6 +1654,8 @@ configCommand
         policy,
         requireSignedRemoteSources:
           policy?.requireSignedRemoteSources ?? false,
+        sourceLockValid: lockValid,
+        sourceBundleValid: bundleValid,
         effectiveTemplate: template,
         effectiveTargetDirectory: targetDirectory ?? null,
         violations,
@@ -1665,6 +1675,8 @@ configCommand
         console.log(
           `Target directory root: ${policy.targetDirectoryRoot ?? "(none)"}`,
         );
+        console.log(`Source lock valid: ${lockValid ? "yes" : "no"}`);
+        console.log(`Source bundle valid: ${bundleValid ? "yes" : "no"}`);
         console.log(
           violations.length === 0
             ? "Policy violations: none"
