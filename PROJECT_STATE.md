@@ -172,13 +172,13 @@ Milestone 42 is complete:
 
 - Team bootstrap detects existing source locks and adds `sourceLockFile` policy.
 
-Milestone 42 is in progress:
+Milestone 43 is complete:
 
-- Team bootstrap detects existing `sources.lock.json` and adds lock policy automatically.
+- `whyi config audit` combines effective template, target, policy, and source-lock status.
 
-Milestone 42 is in progress:
+Milestone 43 is in progress:
 
-- Add lock-aware team bootstrap and source lock policy output.
+- Add combined effective configuration and source-lock audit.
 
 Milestone 41 is in progress:
 

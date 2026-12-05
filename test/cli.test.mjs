@@ -939,6 +939,59 @@ test("team policy validates signed remote source requirement", async () => {
   }
 });
 
+test("config audit summarizes template, target, lock, and violations", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-config-audit-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "team.json"),
+      JSON.stringify({
+        version: 1,
+        defaultTemplate: "web",
+        policy: {
+          approvedTemplates: ["blog"],
+          targetDirectoryRoot: "projects",
+          sourceLockFile: "sources.lock.json",
+        },
+      }),
+    );
+    await writeFile(
+      path.join(tempDirectory, "sources.lock.json"),
+      JSON.stringify({
+        version: 1,
+        sha256: "0".repeat(64),
+        snapshot: { version: 1, sources: [] },
+      }),
+    );
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "sources.json"),
+      JSON.stringify({
+        version: 1,
+        sources: [{
+          name: "trusted",
+          sourceUrl: "https://example.com/recipe.json",
+          sha256: "a".repeat(64),
+          publisher: "Example",
+          signed: true,
+        }],
+      }),
+    );
+    const audit = runCli(
+      ["config", "audit", "--json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(audit.status, 2);
+    const parsed = JSON.parse(audit.stdout);
+    assert.equal(parsed.defaultTemplate, "web");
+    assert.equal(parsed.sourceLockValid, false);
+    assert.ok(parsed.violations.includes("template:web"));
+    assert.ok(parsed.violations.includes("source-lock"));
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("team config init includes an existing source lock", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-team-lock-init-"));
   try {

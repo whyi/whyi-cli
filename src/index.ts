@@ -481,7 +481,7 @@ sourceRegistryCommand
         }
       }
 
-      if (jsonOutput) {
+      if (options.json) {
         console.log(JSON.stringify({
           requireSignedRemoteSources:
             effective.teamPolicy?.requireSignedRemoteSources ?? false,
@@ -1053,6 +1053,73 @@ configCommand
         ? "Migration preview: no configuration migration needed."
         : "Migration preview: no files changed; apply changes explicitly in a future migration.",
     );
+  });
+
+configCommand
+  .command("audit")
+  .description("Audit effective team configuration and source lock")
+  .option("--json", "Output configuration audit as JSON")
+  .action(async (options: { json?: boolean }) => {
+    try {
+      const jsonOutput = options.json || process.argv.includes("--json");
+      const effective = await loadEffectiveConfig();
+      const violations: string[] = [];
+      const template = effective.config.defaultTemplate ?? "blog";
+      if (
+        effective.teamPolicy?.approvedTemplates &&
+        !effective.teamPolicy.approvedTemplates.includes(template)
+      ) {
+        violations.push(`template:${template}`);
+      }
+      const targetDirectory = effective.config.targetDirectory;
+      if (effective.teamPolicy?.targetDirectoryRoot && targetDirectory) {
+        const relative = path.relative(
+          effective.teamPolicy.targetDirectoryRoot,
+          targetDirectory,
+        );
+        if (
+          relative === ".." ||
+          relative.startsWith(`..${path.sep}`) ||
+          path.isAbsolute(relative)
+        ) {
+          violations.push(`target:${targetDirectory}`);
+        }
+      }
+      const lockValid =
+        await validateSourceRegistryLock(effective.teamPolicy);
+      if (!lockValid) {
+        violations.push("source-lock");
+      }
+      const audit = {
+        defaultTemplate: template,
+        targetDirectory: targetDirectory ?? null,
+        sources: effective.sources,
+        teamPolicy: effective.teamPolicy,
+        sourceLockValid: lockValid,
+        violations,
+      };
+      if (jsonOutput) {
+        console.log(JSON.stringify(audit, null, 2));
+      } else {
+        console.log(`Template: ${template}`);
+        console.log(`Target: ${targetDirectory ?? "(required)"}`);
+        console.log(`Source lock valid: ${lockValid ? "yes" : "no"}`);
+        console.log(
+          violations.length === 0
+            ? "Audit violations: none"
+            : `Audit violations: ${violations.join(", ")}`,
+        );
+      }
+      process.exitCode =
+        violations.length === 0 ? EXIT_CODES.success : EXIT_CODES.usage;
+    } catch (error) {
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.usage;
+        return;
+      }
+      throw error;
+    }
   });
 
 configCommand

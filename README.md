@@ -114,6 +114,13 @@ whyi config policy
 whyi config policy --json
 ```
 
+Audit effective team configuration and source lock in one view:
+
+```bash
+whyi config audit
+whyi config audit --json
+```
+
 Preview legacy configuration migration without editing files:
 
 ```bash
