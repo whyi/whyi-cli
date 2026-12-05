@@ -272,6 +272,38 @@ Milestone 67 is complete:
 
 - `whyi config audit --save` creates no-overwrite effective audit snapshots.
 
+Milestone 68 is complete:
+
+- Saved effective config audit snapshots include deterministic fingerprints.
+
+Milestone 65 is complete:
+
+- `whyi doctor` reports source bundle validity.
+
+Milestone 66 is complete:
+
+- Team policy JSON exports effective source lock and bundle validity settings.
+
+Milestone 67 is complete:
+
+- `whyi config audit --save` creates no-overwrite effective audit snapshots.
+
+Milestone 65 is complete:
+
+- `whyi doctor` reports source bundle validity.
+
+Milestone 66 is complete:
+
+- Team policy JSON exports effective source lock and bundle validity settings.
+
+Milestone 67 is complete:
+
+- `whyi config audit --save` creates no-overwrite effective audit snapshots.
+
+Milestone 68 is in progress:
+
+- Add deterministic fingerprints to saved effective config audit snapshots.
+
 Milestone 65 is complete:
 
 - `whyi doctor` reports source bundle validity.

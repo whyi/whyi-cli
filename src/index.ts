@@ -1584,11 +1584,17 @@ configCommand
         sourceBundleSha256,
         violations,
       };
+      const auditWithFingerprint = {
+        ...audit,
+        fingerprint: createHash("sha256")
+          .update(JSON.stringify(audit))
+          .digest("hex"),
+      };
       if (options.save) {
         try {
           await writeFile(
             path.resolve(options.save),
-            `${JSON.stringify(audit, null, 2)}\n`,
+            `${JSON.stringify(auditWithFingerprint, null, 2)}\n`,
             { encoding: "utf8", flag: "wx" },
           );
           console.log(`Saved configuration audit: ${path.resolve(options.save)}`);
@@ -1602,9 +1608,10 @@ configCommand
         }
       }
       if (jsonOutput) {
-        console.log(JSON.stringify(audit, null, 2));
+        console.log(JSON.stringify(auditWithFingerprint, null, 2));
       } else {
         console.log(`Template: ${template}`);
+        console.log(`Fingerprint: ${auditWithFingerprint.fingerprint}`);
         console.log(`Target: ${targetDirectory ?? "(required)"}`);
         console.log(`Source lock valid: ${lockValid ? "yes" : "no"}`);
         console.log(`Source bundle valid: ${bundleValid ? "yes" : "no"}`);
@@ -1697,9 +1704,15 @@ configCommand
         effectiveTargetDirectory: targetDirectory ?? null,
         violations,
       };
+      const auditWithFingerprint = {
+        ...audit,
+        fingerprint: createHash("sha256")
+          .update(JSON.stringify(audit))
+          .digest("hex"),
+      };
 
       if (jsonOutput) {
-        console.log(JSON.stringify(audit, null, 2));
+        console.log(JSON.stringify(auditWithFingerprint, null, 2));
       } else if (!policy) {
         console.log("Policy: none");
       } else {

@@ -1247,6 +1247,7 @@ test("team policy audit reports effective policy and violations", async () => {
     assert.deepEqual(audit.violations, ["template:web"]);
     assert.equal(audit.sourceLockValid, true);
     assert.equal(audit.sourceBundleValid, true);
+    assert.match(audit.fingerprint, /^[a-f0-9]{64}$/);
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
