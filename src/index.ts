@@ -987,8 +987,9 @@ sourceRegistryCommand
   .argument("<file>", "Launch plan bundle JSON")
   .action(async (file: string) => {
     try {
+      const bundlePath = path.resolve(file);
       const bundle = JSON.parse(
-        await readFile(path.resolve(file), "utf8"),
+        await readFile(bundlePath, "utf8"),
       ) as Record<string, unknown>;
       if (
         bundle.version !== 1 ||
@@ -1013,6 +1014,40 @@ sourceRegistryCommand
         ) {
           throw new SourceRegistryError(
             "Launch plan bundle entries require file and 64-character fingerprint fields.",
+          );
+        }
+        const planPath = path.resolve(path.dirname(bundlePath), entry.file);
+        let launchPlan: Record<string, unknown>;
+        try {
+          launchPlan = JSON.parse(
+            await readFile(planPath, "utf8"),
+          ) as Record<string, unknown>;
+        } catch (error) {
+          throw new SourceRegistryError(
+            `Launch plan bundle file is missing or invalid: ${entry.file}`,
+          );
+        }
+        const planFingerprintPayload = JSON.stringify({
+          source: launchPlan.source,
+          recipeName: launchPlan.recipeName ?? null,
+          targetDirectory: launchPlan.targetDirectory ?? null,
+          targetState: launchPlan.targetState ?? null,
+          publisher: launchPlan.publisher,
+          url: launchPlan.url,
+          sha256: launchPlan.sha256,
+          signed: launchPlan.signed,
+        });
+        const planFingerprint = createHash("sha256")
+          .update(planFingerprintPayload)
+          .digest("hex");
+        if (launchPlan.fingerprint !== planFingerprint) {
+          throw new SourceRegistryError(
+            `Launch plan fingerprint mismatch: ${entry.file}`,
+          );
+        }
+        if (launchPlan.fingerprint !== entry.fingerprint) {
+          throw new SourceRegistryError(
+            `Bundle fingerprint mismatch: ${entry.file}`,
           );
         }
       }

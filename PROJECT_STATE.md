@@ -236,6 +236,14 @@ Milestone 58 is complete:
 
 - Bundle plan entries require file names and 64-character fingerprints.
 
+Milestone 59 is complete:
+
+- Bundle plan entries are verified against referenced launch plan files.
+
+Milestone 60 is in progress:
+
+- Add launch plan bundle export to team policy snapshots.
+
 Milestone 59 is in progress:
 
 - Validate launch plan bundle entries against the source files they reference.

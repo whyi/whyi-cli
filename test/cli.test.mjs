@@ -747,12 +747,28 @@ test("source launch plan bundle verification detects mismatch", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-plan-bundle-verify-"));
   try {
     const bundlePath = path.join(tempDirectory, "plans.bundle.json");
+    const leftPath = path.join(tempDirectory, "left.json");
+    const plan = {
+      source: "trusted",
+      recipeName: "web",
+      targetDirectory: "/tmp/project",
+      targetState: "missing",
+      publisher: "Example",
+      url: "https://example.com/recipe.json",
+      sha256: "a".repeat(64),
+      signed: true,
+    };
+    const { createHash } = await import("node:crypto");
+    const fingerprint = createHash("sha256")
+      .update(JSON.stringify(plan))
+      .digest("hex");
+    await writeFile(leftPath, JSON.stringify({ ...plan, fingerprint }));
     await writeFile(
       bundlePath,
       JSON.stringify({
         version: 1,
         sha256: "0".repeat(64),
-        plans: [{ file: "left.json", fingerprint: "a".repeat(64) }],
+        plans: [{ file: "left.json", fingerprint }],
       }),
     );
     const mismatch = runCli(
