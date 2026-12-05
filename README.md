@@ -181,6 +181,7 @@ Create and verify a named Ed25519 key ring:
 whyi config create-audit-keyring --public-key ./audit-public-key.pem --key-id release-2026 --output ./audit-keyring.json
 whyi config sign-audit-bundle ./audits.bundle.json --private-key ./audit-private-key.pem --key-id release-2026 --output ./audits.signed.bundle.json
 whyi config verify-audit-bundle ./audits.signed.bundle.json --keyring ./audit-keyring.json
+whyi config rotate-audit-keyring ./audit-keyring.json --public-key ./audit-public-key-next.pem --key-id release-2027 --output ./audit-keyring.rotated.json
 ```
 
 Verify a saved configuration audit fingerprint:

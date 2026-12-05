@@ -1920,6 +1920,55 @@ test("team policy validates required config audit bundles", async () => {
   }
 });
 
+test("config audit key rings can rotate active keys without losing history", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-keyring-rotate-"));
+  try {
+    const { generateKeyPairSync } = await import("node:crypto");
+    const first = generateKeyPairSync("ed25519");
+    const second = generateKeyPairSync("ed25519");
+    await writeFile(
+      path.join(tempDirectory, "first-public.pem"),
+      first.publicKey.export({ type: "spki", format: "pem" }).toString(),
+    );
+    await writeFile(
+      path.join(tempDirectory, "second-public.pem"),
+      second.publicKey.export({ type: "spki", format: "pem" }).toString(),
+    );
+    const created = runCli(
+      [
+        "config", "create-audit-keyring",
+        "--public-key", "first-public.pem",
+        "--key-id", "release-2025",
+        "--output", "audit-keyring.json",
+      ],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(created.status, 0, created.stderr);
+    const rotated = runCli(
+      [
+        "config", "rotate-audit-keyring", "audit-keyring.json",
+        "--public-key", "second-public.pem",
+        "--key-id", "release-2026",
+        "--output", "audit-keyring.rotated.json",
+      ],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(rotated.status, 0, rotated.stderr);
+    const parsed = JSON.parse(
+      await readFile(path.join(tempDirectory, "audit-keyring.rotated.json"), "utf8"),
+    );
+    assert.equal(parsed.keys.length, 2);
+    assert.equal(parsed.keys[0].keyId, "release-2025");
+    assert.equal(parsed.keys[0].active, false);
+    assert.equal(parsed.keys[1].keyId, "release-2026");
+    assert.equal(parsed.keys[1].active, true);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("config audit bundles support Ed25519 key rings and key identifiers", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-keyring-"));
   try {

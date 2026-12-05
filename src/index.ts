@@ -1715,6 +1715,106 @@ configCommand
   });
 
 configCommand
+  .command("rotate-audit-keyring")
+  .description("Rotate the active Ed25519 key in an audit key ring")
+  .argument("<keyring>", "Existing audit key ring JSON")
+  .requiredOption("--public-key <file>", "New Ed25519 public key PEM")
+  .requiredOption("--key-id <id>", "Stable Ed25519 key identifier")
+  .requiredOption("--output <file>", "Rotated key ring JSON")
+  .action(async (
+    keyringFile: string,
+    options: { publicKey: string; keyId: string; output: string },
+  ) => {
+    try {
+      if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(options.keyId)) {
+        throw new ConfigError(
+          "Audit key identifiers must contain 1-64 URL-safe characters.",
+          path.resolve(options.output),
+        );
+      }
+      const keyringPath = path.resolve(keyringFile);
+      const keyring = JSON.parse(
+        await readFile(keyringPath, "utf8"),
+      ) as Record<string, unknown>;
+      if (keyring.version !== 1 || !Array.isArray(keyring.keys)) {
+        throw new ConfigError(
+          "Audit key ring must contain version 1 and a keys array.",
+          keyringPath,
+        );
+      }
+      const existingKeys = keyring.keys as unknown[];
+      const normalizedEntries: Record<string, unknown>[] = [];
+      for (const entry of existingKeys) {
+        if (
+          !entry ||
+          typeof entry !== "object" ||
+          Array.isArray(entry) ||
+          typeof (entry as Record<string, unknown>).keyId !== "string" ||
+          typeof (entry as Record<string, unknown>).active !== "boolean" ||
+          typeof (entry as Record<string, unknown>).publicKeyPem !== "string"
+        ) {
+          throw new ConfigError(
+            "Audit key ring contains an invalid key entry.",
+            keyringPath,
+          );
+        }
+        const value = entry as Record<string, unknown>;
+        createPublicKey(value.publicKeyPem as string);
+        normalizedEntries.push(value);
+      }
+      if (normalizedEntries.some((entry) => entry.keyId === options.keyId)) {
+        throw new ConfigError(
+          `Audit key identifier "${options.keyId}" already exists.`,
+          keyringPath,
+        );
+      }
+      const publicKeyPem = await readFile(path.resolve(options.publicKey), "utf8");
+      const publicKey = createPublicKey(publicKeyPem);
+      if (publicKey.asymmetricKeyType !== "ed25519") {
+        throw new ConfigError(
+          "Audit key ring entries must use Ed25519 public keys.",
+          path.resolve(options.publicKey),
+        );
+      }
+      const normalizedPem = publicKey.export({ type: "spki", format: "pem" }).toString();
+      const rotated = {
+        version: 1,
+        keys: [
+          ...normalizedEntries.map((entry) => ({ ...entry, active: false })),
+          {
+            keyId: options.keyId,
+            active: true,
+            publicKeyPem: normalizedPem,
+          },
+        ],
+      };
+      await writeFile(
+        path.resolve(options.output),
+        `${JSON.stringify(rotated, null, 2)}\n`,
+        { encoding: "utf8", flag: "wx" },
+      );
+      console.log(`Rotated configuration audit key ring: ${path.resolve(options.output)}`);
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        console.error("Error: Invalid audit key ring JSON.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (isFileSystemError(error) && error.code === "EEXIST") {
+        console.error("Error: Rotated configuration audit key ring output already exists.");
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
   .command("sign-audit-bundle")
   .description("Sign a saved config audit bundle with Ed25519")
   .argument("<file>", "Config audit bundle JSON")

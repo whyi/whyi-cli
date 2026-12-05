@@ -320,6 +320,12 @@ Milestone 76 is complete:
 - Bundle verification supports `--keyring` and rejects unknown or inactive keys.
 - Team policy supports `auditKeyringFile` and team bootstrap discovers existing key rings.
 
+Milestone 77 is complete:
+
+- `whyi config rotate-audit-keyring` creates a rotated no-overwrite key ring.
+- Previous active keys are preserved with `active: false`.
+- Duplicate key IDs, invalid key-ring entries, and non-Ed25519 keys are rejected.
+
 Milestone 69 is complete:
 
 - `whyi config verify-audit <file>` verifies saved audit fingerprints and rejects tampering.
