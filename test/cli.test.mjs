@@ -422,6 +422,38 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.equal(unknownTemplate.status, 2);
 });
 
+test("source registry export produces a shareable JSON snapshot", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-export-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "sources.json"),
+      JSON.stringify({
+        version: 1,
+        sources: [{
+          name: "trusted",
+          sourceUrl: "https://example.com/recipe.json",
+          sha256: "a".repeat(64),
+          publisher: "Example",
+          signed: true,
+        }],
+      }),
+    );
+    const exported = runCli(
+      ["source", "registry", "export"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(exported.status, 0, exported.stderr);
+    const snapshot = JSON.parse(exported.stdout);
+    assert.equal(snapshot.version, 1);
+    assert.equal(snapshot.sources[0].name, "trusted");
+    assert.equal(snapshot.sources[0].signed, true);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("source registry audit reports trust and policy violations", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-audit-"));
   try {

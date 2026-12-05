@@ -505,6 +505,32 @@ sourceRegistryCommand
   });
 
 sourceRegistryCommand
+  .command("export")
+  .description("Export registered remote source metadata as JSON")
+  .action(async () => {
+    try {
+      const registry = await readSourceRegistry();
+      console.log(JSON.stringify({
+        version: registry.version,
+        sources: registry.sources.map((source) => ({
+          name: source.name,
+          publisher: source.publisher,
+          sourceUrl: source.sourceUrl,
+          sha256: source.sha256,
+          signed: source.signed,
+        })),
+      }, null, 2));
+    } catch (error) {
+      if (error instanceof SourceRegistryError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceRegistryCommand
   .command("remove")
   .description("Remove a remote source registry entry")
   .argument("<name>", "Registered source name")
