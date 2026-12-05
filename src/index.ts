@@ -177,6 +177,18 @@ program
   .argument("[directory]", "Project directory")
   .action(async (directory?: string) => runLifecycleDev(directory));
 
+program
+  .command("build")
+  .description("Run the native build command for an existing project")
+  .argument("[directory]", "Project directory")
+  .action(async (directory?: string) => runLifecycleScript(directory, "build"));
+
+program
+  .command("preview")
+  .description("Run the native preview command for an existing project")
+  .argument("[directory]", "Project directory")
+  .action(async (directory?: string) => runLifecycleScript(directory, "preview"));
+
 const configCommand = program
   .command("config")
   .description("Show effective personal launcher configuration")
@@ -323,6 +335,62 @@ async function runLifecycleDev(directory?: string): Promise<void> {
   } else if (result.code !== 0) {
     console.error(
       `Error: Native development command failed${result.signal ? ` (${result.signal})` : ` with exit code ${result.code}`}.`,
+    );
+    process.exitCode = EXIT_CODES.execution;
+  }
+}
+
+async function runLifecycleScript(
+  directory: string | undefined,
+  scriptName: "build" | "preview",
+): Promise<void> {
+  const targetDirectory = await lifecycleDirectory(directory);
+  const project = await recognizeLifecycleProject(targetDirectory);
+  if (!project) {
+    console.error(
+      `Error: No supported native project was found at ${targetDirectory}.`,
+    );
+    process.exitCode = EXIT_CODES.conflict;
+    return;
+  }
+
+  let packageJson: { scripts?: Record<string, unknown> };
+  try {
+    packageJson = JSON.parse(
+      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+    );
+  } catch {
+    console.error(
+      `Error: Could not inspect the package scripts at ${targetDirectory}.`,
+    );
+    process.exitCode = EXIT_CODES.execution;
+    return;
+  }
+  if (
+    !packageJson.scripts ||
+    typeof packageJson.scripts[scriptName] !== "string"
+  ) {
+    console.error(
+      `Error: The recognized project does not define a native "${scriptName}" script.`,
+    );
+    process.exitCode = EXIT_CODES.validation;
+    return;
+  }
+
+  console.log(
+    `Running native ${scriptName} command in ${targetDirectory}`,
+  );
+  const result = await runNativeNpm(["run", scriptName], targetDirectory);
+  if (cancellationRequested || result.signal === "SIGINT") {
+    reportCancellation(`Native ${scriptName} command`, targetDirectory);
+  } else if (result.error) {
+    console.error(
+      `Error: Could not start native ${scriptName} command: ${result.error.message}`,
+    );
+    process.exitCode = EXIT_CODES.execution;
+  } else if (result.code !== 0) {
+    console.error(
+      `Error: Native ${scriptName} command failed${result.signal ? ` (${result.signal})` : ` with exit code ${result.code}`}.`,
     );
     process.exitCode = EXIT_CODES.execution;
   }

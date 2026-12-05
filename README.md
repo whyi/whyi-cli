@@ -93,6 +93,8 @@ Inspect or start an existing generated project through its native tooling:
 ```bash
 whyi status ./my-blog
 whyi dev ./my-blog
+whyi build ./my-blog
+whyi preview ./my-blog
 ```
 
 Lifecycle commands recognize blog, static, API, and web projects from native

@@ -165,6 +165,16 @@ Milestone 18:
 
 - `whyi doctor` provides read-only environment and configuration diagnostics.
 
+Milestone 19:
+
+- `whyi build` and `whyi preview` run native scripts in recognized projects.
+
+Milestone 19 is complete:
+
+- `whyi build [directory]` runs a recognized project's native build script.
+- `whyi preview [directory]` runs a recognized project's native preview script.
+- Unsupported scripts return explicit validation guidance.
+
 Milestone 18 is complete:
 
 - `whyi doctor` reports Node.js, npm, template registry, CLI build, and configuration status.

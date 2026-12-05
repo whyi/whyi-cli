@@ -663,6 +663,27 @@ test("lifecycle status recognizes generated native projects", async () => {
   }
 });
 
+test("lifecycle build and preview run native scripts", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-lifecycle-"));
+  const webDirectory = path.join(tempDirectory, "my-web");
+
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const launched = runCli(["start", "web", webDirectory], fakeNpm.env);
+    assert.equal(launched.status, 0, launched.stderr);
+
+    const build = runCli(["build", webDirectory], fakeNpm.env);
+    assert.equal(build.status, 0, build.stderr);
+    assert.match(build.stdout, /Running native build command/);
+
+    const preview = runCli(["preview", webDirectory], fakeNpm.env);
+    assert.equal(preview.status, 0, preview.stderr);
+    assert.match(preview.stdout, /Running native preview command/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("lifecycle dev runs native tooling and unsupported projects fail clearly", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-dev-"));
   const apiDirectory = path.join(tempDirectory, "my-api");
@@ -721,6 +742,9 @@ if (args[0] === "install") {
   process.exit(0);
 }
 if (args[0] === "run" && args[1] === "dev") {
+  process.exit(0);
+}
+if (args[0] === "run" && args[1] === "preview") {
   process.exit(0);
 }
 if (args[0] === "run" && args[1] === "build") {
