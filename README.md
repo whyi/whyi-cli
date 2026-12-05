@@ -105,6 +105,8 @@ whyi config validate
 whyi config init --team
 ```
 
+If `sources.lock.json` already exists, team bootstrap adds it as `policy.sourceLockFile`.
+
 Audit effective team policy:
 
 ```bash

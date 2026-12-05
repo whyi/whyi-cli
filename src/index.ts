@@ -931,14 +931,28 @@ configCommand
 
     const teamDirectory = path.join(process.cwd(), ".whyi");
     const teamConfigPath = path.join(teamDirectory, "team.json");
+    const lockPath = path.join(process.cwd(), "sources.lock.json");
     await mkdir(teamDirectory, { recursive: true });
     try {
+      let lockConfigured = false;
+      try {
+        await lstat(lockPath);
+        lockConfigured = true;
+      } catch {
+        lockConfigured = false;
+      }
+      const teamContent: Record<string, unknown> = {
+        version: 1,
+        defaultTemplate: "blog",
+      };
+      if (lockConfigured) {
+        teamContent.policy = {
+          sourceLockFile: "sources.lock.json",
+        };
+      }
       await writeFile(
         teamConfigPath,
-        `${JSON.stringify({
-          version: 1,
-          defaultTemplate: "blog",
-        }, null, 2)}\n`,
+        `${JSON.stringify(teamContent, null, 2)}\n`,
         { encoding: "utf8", flag: "wx" },
       );
     } catch (error) {

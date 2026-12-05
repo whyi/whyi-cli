@@ -939,6 +939,28 @@ test("team policy validates signed remote source requirement", async () => {
   }
 });
 
+test("team config init includes an existing source lock", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-team-lock-init-"));
+  try {
+    await writeFile(
+      path.join(tempDirectory, "sources.lock.json"),
+      JSON.stringify({ version: 1, sha256: "0".repeat(64), snapshot: { version: 1, sources: [] } }),
+    );
+    const initialized = runCli(
+      ["config", "init", "--team"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(initialized.status, 0, initialized.stderr);
+    const team = JSON.parse(
+      await readFile(path.join(tempDirectory, ".whyi", "team.json"), "utf8"),
+    );
+    assert.deepEqual(team.policy, { sourceLockFile: "sources.lock.json" });
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("team policy source lock is validated before launch", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-lock-policy-"));
   try {
