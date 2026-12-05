@@ -240,6 +240,12 @@ Compare two saved launch plans:
 whyi source registry compare-plans ./left.json ./right.json
 ```
 
+Create a launch plan bundle checksum manifest:
+
+```bash
+whyi source registry bundle-plans ./left.json ./right.json --output ./plans.bundle.json
+```
+
 Preview a lock-safe registered source launch:
 
 ```bash

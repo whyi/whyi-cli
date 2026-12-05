@@ -719,6 +719,33 @@ test("source registry launch produces a lock-safe dry-run plan", async () => {
   }
 });
 
+test("source launch plan bundle creates checksum manifest", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-plan-bundle-"));
+  try {
+    const plan = {
+      source: "trusted",
+      fingerprint: "a".repeat(64),
+    };
+    const left = path.join(tempDirectory, "left.json");
+    const right = path.join(tempDirectory, "right.json");
+    await writeFile(left, JSON.stringify(plan));
+    await writeFile(right, JSON.stringify({ ...plan, targetState: "missing" }));
+    const bundle = path.join(tempDirectory, "plans.bundle.json");
+    const result = runCli(
+      ["source", "registry", "bundle-plans", left, right, "--output", bundle],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Saved launch plan bundle/);
+    const parsed = JSON.parse(await readFile(bundle, "utf8"));
+    assert.equal(parsed.version, 1);
+    assert.equal(parsed.plans.length, 2);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("source launch plans compare by verified fingerprint", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-plan-compare-"));
   try {

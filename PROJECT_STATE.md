@@ -224,9 +224,13 @@ Milestone 55 is complete:
 
 - Saved source launch plans compare by verified fingerprint.
 
-Milestone 56 is in progress:
+Milestone 56 is complete:
 
-- Add launch plan bundle metadata and checksum manifest.
+- Launch plan bundles include versioned metadata and bundle SHA-256 checksums.
+
+Milestone 56 is complete:
+
+- Launch plan bundles include versioned metadata and a bundle SHA-256 checksum.
 
 Milestone 51 is complete:
 

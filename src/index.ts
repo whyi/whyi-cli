@@ -924,6 +924,64 @@ sourceRegistryCommand
   });
 
 sourceRegistryCommand
+  .command("bundle-plans")
+  .description("Create a checksum manifest for saved launch plans")
+  .argument("<left>", "First launch plan JSON")
+  .argument("<right>", "Second launch plan JSON")
+  .requiredOption("--output <file>", "Bundle manifest output")
+  .action(async (leftFile: string, rightFile: string, options: { output: string }) => {
+    try {
+      const bundleFiles = [path.resolve(leftFile), path.resolve(rightFile)];
+      const entries = [];
+      for (const filePath of bundleFiles) {
+        const plan = JSON.parse(await readFile(filePath, "utf8")) as Record<string, unknown>;
+        if (typeof plan.fingerprint !== "string") {
+          throw new SourceRegistryError(
+            "Launch plan does not contain a fingerprint.",
+          );
+        }
+        entries.push({
+          file: path.basename(filePath),
+          fingerprint: plan.fingerprint,
+        });
+      }
+      const payload = JSON.stringify({
+        version: 1,
+        plans: entries,
+      });
+      const bundle = {
+        version: 1,
+        sha256: createHash("sha256").update(payload).digest("hex"),
+        plans: entries,
+      };
+      await writeFile(
+        path.resolve(options.output),
+        `${JSON.stringify(bundle, null, 2)}\n`,
+        { encoding: "utf8", flag: "wx" },
+      );
+      console.log(`Saved launch plan bundle: ${path.resolve(options.output)}`);
+      console.log(`SHA-256: ${bundle.sha256}`);
+    } catch (error) {
+      if (
+        error instanceof SourceRegistryError ||
+        error instanceof SyntaxError
+      ) {
+        console.error(
+          `Error: ${error instanceof SyntaxError ? "Invalid launch plan JSON." : error.message}`,
+        );
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (isFileSystemError(error) && error.code === "EEXIST") {
+        console.error("Error: Bundle output already exists.");
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceRegistryCommand
   .command("compare-plans")
   .description("Compare two saved source launch plans")
   .argument("<left>", "First launch plan JSON")
