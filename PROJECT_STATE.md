@@ -331,6 +331,12 @@ Milestone 78 is complete:
 - Status and launch success report template-specific next steps.
 - Lifecycle documentation includes docs and next-step guidance.
 
+Milestone 79 is complete:
+
+- `whyi templates --json` exposes machine-readable template metadata.
+- JSON includes name, description, directory, build outputs, and next steps.
+- Existing text discovery remains unchanged for normal CLI use.
+
 Milestone 77 is in progress:
 
 - Report partial launch state from `whyi status`.

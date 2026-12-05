@@ -348,6 +348,7 @@ List the built-in project types with:
 
 ```bash
 whyi templates
+whyi templates --json
 ```
 
 Create a project directly with the template alias:

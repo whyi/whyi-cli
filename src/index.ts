@@ -248,7 +248,22 @@ startCommand.addHelpText(
 program
   .command("templates")
   .description("List built-in project templates")
-  .action(() => {
+  .option("--json", "Output template metadata as JSON")
+  .action((options: { json?: boolean }) => {
+    if (options.json) {
+      console.log(JSON.stringify(
+        listTemplates().map((template) => ({
+          name: template.name,
+          description: template.description,
+          directory: template.directory,
+          buildOutputs: template.buildOutputs,
+          nextSteps: template.nextSteps,
+        })),
+        null,
+        2,
+      ));
+      return;
+    }
     for (const template of listTemplates()) {
       console.log(`${template.name}  ${template.description}`);
     }

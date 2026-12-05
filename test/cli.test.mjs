@@ -493,6 +493,7 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.match(startHelp.stdout, /static\s+Create and validate a static Astro site/);
   assert.match(startHelp.stdout, /api\s+Create and validate a native Node\.js API/);
   assert.match(startHelp.stdout, /web\s+Create and validate a Vite web application/);
+  assert.match(startHelp.stdout, /docs\s+Create and validate a static documentation site/);
 
   const templates = runCli(["templates"]);
   assert.equal(templates.status, 0);
@@ -500,6 +501,22 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.match(templates.stdout, /^static\s+Create and validate a static Astro site/m);
   assert.match(templates.stdout, /^api\s+Create and validate a native Node\.js API/m);
   assert.match(templates.stdout, /^web\s+Create and validate a Vite web application/m);
+  assert.match(templates.stdout, /^docs\s+Create and validate a static documentation site/m);
+
+  const json = runCli(["templates", "--json"]);
+  assert.equal(json.status, 0, json.stderr);
+  const metadata = JSON.parse(json.stdout);
+  assert.deepEqual(
+    metadata.map((template) => template.name),
+    ["blog", "static", "api", "web", "docs"],
+  );
+  const docs = metadata.find((template) => template.name === "docs");
+  assert.equal(docs.directory, "templates/docs");
+  assert.deepEqual(docs.buildOutputs, [
+    "dist/index.html",
+    "dist/guides/getting-started/index.html",
+  ]);
+  assert.deepEqual(docs.nextSteps, ["npm run dev"]);
 
   const unknownTemplate = runCli(["start", "unknown", "project"]);
   assert.equal(unknownTemplate.status, 2);
