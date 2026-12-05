@@ -64,7 +64,8 @@ Teams can also enforce launch policy:
     "targetDirectoryRoot": "./projects",
     "requireSignedRemoteSources": true,
     "sourceLockFile": "./sources.lock.json",
-    "sourceBundleFile": "./plans.bundle.json"
+    "sourceBundleFile": "./plans.bundle.json",
+    "auditBundleFile": "./audits.bundle.json"
   }
 }
 ```
@@ -139,6 +140,12 @@ Bundle saved configuration audits:
 
 ```bash
 whyi config bundle-audits ./left.json ./right.json --output ./audits.bundle.json
+```
+
+Compare saved audit bundles:
+
+```bash
+whyi config compare-audit-bundles ./left.bundle.json ./right.bundle.json
 ```
 
 Compare two saved audit snapshots:

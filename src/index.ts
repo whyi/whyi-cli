@@ -153,6 +153,14 @@ async function diagnoseEnvironment(): Promise<void> {
         process.exitCode = EXIT_CODES.conflict;
         return;
       }
+      if (!(await validateConfigAuditBundle(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (!(await validateConfigAuditBundle(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
       if (effective.teamPolicy?.sourceBundleFile) {
         console.log(
           `PASS source bundle ${effective.teamPolicy.sourceBundleFile}`,
@@ -1357,6 +1365,10 @@ configCommand
         process.exitCode = EXIT_CODES.conflict;
         return;
       }
+      if (!(await validateConfigAuditBundle(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
     } catch (error) {
       if (error instanceof ConfigError) {
         console.error(`Error: ${error.message}`);
@@ -1384,6 +1396,7 @@ configCommand
     const teamConfigPath = path.join(teamDirectory, "team.json");
     const lockPath = path.join(process.cwd(), "sources.lock.json");
     const bundlePath = path.join(process.cwd(), "plans.bundle.json");
+    const auditBundlePath = path.join(process.cwd(), "audits.bundle.json");
     await mkdir(teamDirectory, { recursive: true });
     try {
       let lockConfigured = false;
@@ -1400,6 +1413,13 @@ configCommand
       } catch {
         bundleConfigured = false;
       }
+      let auditBundleConfigured = false;
+      try {
+        await lstat(auditBundlePath);
+        auditBundleConfigured = true;
+      } catch {
+        auditBundleConfigured = false;
+      }
       const teamContent: Record<string, unknown> = {
         version: 1,
         defaultTemplate: "blog",
@@ -1413,6 +1433,12 @@ configCommand
         teamContent.policy = {
           ...(teamContent.policy as Record<string, unknown> | undefined),
           sourceBundleFile: "plans.bundle.json",
+        };
+      }
+      if (auditBundleConfigured) {
+        teamContent.policy = {
+          ...(teamContent.policy as Record<string, unknown> | undefined),
+          auditBundleFile: "audits.bundle.json",
         };
       }
       await writeFile(
@@ -1536,6 +1562,64 @@ configCommand
       if (isFileSystemError(error) && error.code === "EEXIST") {
         console.error("Error: Config audit bundle output already exists.");
         process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
+  .command("compare-audit-bundles")
+  .description("Compare two saved config audit bundles")
+  .argument("<left>", "First config audit bundle")
+  .argument("<right>", "Second config audit bundle")
+  .action(async (leftFile: string, rightFile: string) => {
+    try {
+      const compare = async (file: string) => {
+        const bundle = JSON.parse(
+          await readFile(path.resolve(file), "utf8"),
+        ) as Record<string, unknown>;
+        if (
+          bundle.version !== 1 ||
+          typeof bundle.sha256 !== "string" ||
+          !Array.isArray(bundle.audits)
+        ) {
+          throw new ConfigError(
+            "Configuration audit bundle must contain version 1, sha256, and audits.",
+            path.resolve(file),
+          );
+        }
+        const payload = JSON.stringify({
+          version: 1,
+          audits: bundle.audits,
+        });
+        const sha256 = createHash("sha256").update(payload).digest("hex");
+        if (bundle.sha256 !== sha256) {
+          throw new ConfigError(
+            "Configuration audit bundle checksum mismatch.",
+            path.resolve(file),
+          );
+        }
+        return bundle;
+      };
+      const left = await compare(leftFile);
+      const right = await compare(rightFile);
+      if (left.sha256 !== right.sha256) {
+        console.error("Error: Configuration audit bundles differ.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      console.log("Configuration audit bundles match.");
+      console.log(`SHA-256: ${String(left.sha256)}`);
+    } catch (error) {
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (error instanceof SyntaxError) {
+        console.error("Error: Invalid configuration audit bundle JSON.");
+        process.exitCode = EXIT_CODES.validation;
         return;
       }
       throw error;
@@ -1811,6 +1895,11 @@ configCommand
       if (!bundleValid) {
         violations.push("source-bundle");
       }
+      const auditBundleValid =
+        await validateConfigAuditBundle(effective.teamPolicy);
+      if (!auditBundleValid) {
+        violations.push("audit-bundle");
+      }
       let sourceBundleSha256: string | null = null;
       if (effective.teamPolicy?.sourceBundleFile) {
         try {
@@ -1831,6 +1920,7 @@ configCommand
         teamPolicy: effective.teamPolicy,
         sourceLockValid: lockValid,
         sourceBundleValid: bundleValid,
+        auditBundleValid,
         sourceBundleSha256,
         violations,
       };
@@ -1865,6 +1955,7 @@ configCommand
         console.log(`Target: ${targetDirectory ?? "(required)"}`);
         console.log(`Source lock valid: ${lockValid ? "yes" : "no"}`);
         console.log(`Source bundle valid: ${bundleValid ? "yes" : "no"}`);
+        console.log(`Audit bundle valid: ${auditBundleValid ? "yes" : "no"}`);
         if (sourceBundleSha256) {
           console.log(`Source bundle SHA-256: ${sourceBundleSha256}`);
         }
@@ -1926,6 +2017,10 @@ configCommand
       if (!bundleValid) {
         violations.push("source-bundle");
       }
+      const auditBundleValid = await validateConfigAuditBundle(policy);
+      if (!auditBundleValid) {
+        violations.push("audit-bundle");
+      }
       let sourceBundleSha256: string | null = null;
       if (policy?.sourceBundleFile) {
         try {
@@ -1949,6 +2044,7 @@ configCommand
           policy?.requireSignedRemoteSources ?? false,
         sourceLockValid: lockValid,
         sourceBundleValid: bundleValid,
+        auditBundleValid,
         sourceBundleSha256,
         effectiveTemplate: template,
         effectiveTargetDirectory: targetDirectory ?? null,
@@ -2770,6 +2866,60 @@ function validateTeamPolicy(
   }
 
   return true;
+}
+
+async function validateConfigAuditBundle(
+  policy: TeamPolicy | null,
+): Promise<boolean> {
+  if (!policy?.auditBundleFile) {
+    return true;
+  }
+  try {
+    const bundlePath = policy.auditBundleFile;
+    const bundle = JSON.parse(
+      await readFile(bundlePath, "utf8"),
+    ) as Record<string, unknown>;
+    if (
+      bundle.version !== 1 ||
+      typeof bundle.sha256 !== "string" ||
+      !Array.isArray(bundle.audits)
+    ) {
+      return false;
+    }
+    for (const entry of bundle.audits as unknown[]) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        return false;
+      }
+      const value = entry as Record<string, unknown>;
+      if (
+        typeof value.file !== "string" ||
+        typeof value.fingerprint !== "string" ||
+        !/^[a-f0-9]{64}$/i.test(value.fingerprint)
+      ) {
+        return false;
+      }
+      const audit = JSON.parse(
+        await readFile(path.resolve(path.dirname(bundlePath), value.file), "utf8"),
+      ) as Record<string, unknown>;
+      if (typeof audit.fingerprint !== "string") {
+        return false;
+      }
+      const { fingerprint, ...payload } = audit;
+      if (
+        fingerprint !== value.fingerprint ||
+        fingerprint !== createHash("sha256").update(JSON.stringify(payload)).digest("hex")
+      ) {
+        return false;
+      }
+    }
+    const payload = JSON.stringify({
+      version: 1,
+      audits: bundle.audits,
+    });
+    return bundle.sha256 === createHash("sha256").update(payload).digest("hex");
+  } catch {
+    return false;
+  }
 }
 
 async function validateSourceBundle(

@@ -296,9 +296,15 @@ Milestone 72 is complete:
 
 - Verify bundled config audit files and reject missing or tampered entries.
 
-Milestone 73 is in progress:
+Milestone 73 is complete:
 
-- Compare config audit bundles and reject fingerprint mismatch.
+- Compare saved config audit bundles and reject checksum mismatches.
+
+Milestone 74 is complete:
+
+- Team policy supports `auditBundleFile`.
+- Launch, validation, diagnostics, and audits reject missing or tampered audit bundles.
+- Team bootstrap discovers an existing `audits.bundle.json`.
 
 Milestone 69 is complete:
 

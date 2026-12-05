@@ -1790,6 +1790,29 @@ test("config compare-audits matches identical verified snapshots", async () => {
   }
 });
 
+test("config compare-audit-bundles compares verified bundles", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-bundle-compare-"));
+  try {
+    const audits = [{ file: "left.json", fingerprint: "a".repeat(64) }];
+    const payload = JSON.stringify({ version: 1, audits });
+    const { createHash } = await import("node:crypto");
+    const sha256 = createHash("sha256").update(payload).digest("hex");
+    const left = path.join(tempDirectory, "left.bundle.json");
+    const right = path.join(tempDirectory, "right.bundle.json");
+    await writeFile(left, JSON.stringify({ version: 1, sha256, audits }));
+    await writeFile(right, JSON.stringify({ version: 1, sha256, audits }));
+    const compared = runCli(
+      ["config", "compare-audit-bundles", left, right],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(compared.status, 0, compared.stderr);
+    assert.match(compared.stdout, /Configuration audit bundles match/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("config bundle-audits creates a checksum bundle", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-bundle-"));
   try {
@@ -1817,6 +1840,39 @@ test("config bundle-audits creates a checksum bundle", async () => {
     const parsed = JSON.parse(await readFile(output, "utf8"));
     assert.equal(parsed.version, 1);
     assert.equal(parsed.audits.length, 2);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("team policy validates required config audit bundles", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-bundle-policy-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "team.json"),
+      JSON.stringify({
+        version: 1,
+        policy: {
+          approvedTemplates: ["blog"],
+          auditBundleFile: "audits.bundle.json",
+        },
+      }),
+    );
+    await writeFile(
+      path.join(tempDirectory, "audits.bundle.json"),
+      JSON.stringify({
+        version: 1,
+        sha256: "0".repeat(64),
+        audits: [],
+      }),
+    );
+    const validated = runCli(
+      ["config", "validate"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(validated.status, 4);
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }

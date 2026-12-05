@@ -24,6 +24,7 @@ export interface TeamPolicy {
   requireSignedRemoteSources?: boolean;
   sourceLockFile?: string;
   sourceBundleFile?: string;
+  auditBundleFile?: string;
 }
 
 export async function loadEffectiveConfig(
@@ -184,6 +185,7 @@ async function mergeConfigFile(
       "requireSignedRemoteSources",
       "sourceLockFile",
       "sourceBundleFile",
+      "auditBundleFile",
     ]);
     const unknownPolicyKey = Object.keys(policyObject).find(
       (key) => !allowedPolicyKeys.has(key),
@@ -256,6 +258,18 @@ async function mergeConfigFile(
         filePath,
       );
     }
+    if (
+      policyObject.auditBundleFile !== undefined &&
+      (
+        typeof policyObject.auditBundleFile !== "string" ||
+        policyObject.auditBundleFile.trim() === ""
+      )
+    ) {
+      throw new ConfigError(
+        `Configuration field "policy.auditBundleFile" at ${filePath} must be a non-empty string.`,
+        filePath,
+      );
+    }
 
     policy = {
       approvedTemplates:
@@ -276,6 +290,10 @@ async function mergeConfigFile(
       sourceBundleFile:
         policyObject.sourceBundleFile !== undefined
           ? path.resolve(baseDirectory, policyObject.sourceBundleFile as string)
+          : undefined,
+      auditBundleFile:
+        policyObject.auditBundleFile !== undefined
+          ? path.resolve(baseDirectory, policyObject.auditBundleFile as string)
           : undefined,
     };
   }
