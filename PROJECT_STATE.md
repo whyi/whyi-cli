@@ -242,11 +242,15 @@ Milestone 59 is complete:
 
 Milestone 60 is complete:
 
-- Team policy supports required source bundle files before launch and validation.
+- Team policy validates required source lock and source bundle files.
 
-Milestone 60 is in progress:
+Milestone 61 is complete:
 
-- Add launch plan bundle export to team policy snapshots.
+- `whyi config audit` reports source bundle validity and violations.
+
+Milestone 61 is in progress:
+
+- Include source bundle validity in `whyi config audit`.
 
 Milestone 59 is in progress:
 

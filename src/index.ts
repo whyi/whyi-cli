@@ -1536,12 +1536,18 @@ configCommand
       if (!lockValid) {
         violations.push("source-lock");
       }
+      const bundleValid =
+        await validateSourceBundle(effective.teamPolicy);
+      if (!bundleValid) {
+        violations.push("source-bundle");
+      }
       const audit = {
         defaultTemplate: template,
         targetDirectory: targetDirectory ?? null,
         sources: effective.sources,
         teamPolicy: effective.teamPolicy,
         sourceLockValid: lockValid,
+        sourceBundleValid: bundleValid,
         violations,
       };
       if (jsonOutput) {
@@ -1550,6 +1556,7 @@ configCommand
         console.log(`Template: ${template}`);
         console.log(`Target: ${targetDirectory ?? "(required)"}`);
         console.log(`Source lock valid: ${lockValid ? "yes" : "no"}`);
+        console.log(`Source bundle valid: ${bundleValid ? "yes" : "no"}`);
         console.log(
           violations.length === 0
             ? "Audit violations: none"

@@ -1352,6 +1352,39 @@ test("team config init includes an existing source lock", async () => {
   }
 });
 
+test("config audit reports source bundle validity", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-config-bundle-audit-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "team.json"),
+      JSON.stringify({
+        version: 1,
+        policy: { sourceBundleFile: "plans.bundle.json" },
+      }),
+    );
+    await writeFile(
+      path.join(tempDirectory, "plans.bundle.json"),
+      JSON.stringify({
+        version: 1,
+        sha256: "0".repeat(64),
+        plans: [],
+      }),
+    );
+    const audit = runCli(
+      ["config", "audit", "--json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(audit.status, 2);
+    const parsed = JSON.parse(audit.stdout);
+    assert.equal(parsed.sourceBundleValid, false);
+    assert.ok(parsed.violations.includes("source-bundle"));
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("team policy source bundle is validated before launch", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-bundle-policy-"));
   try {
