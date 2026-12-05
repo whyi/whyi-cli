@@ -2132,6 +2132,25 @@ test("doctor reports partial launch recovery guidance", async () => {
   }
 });
 
+test("lifecycle status recognizes docs projects and reports next steps", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-status-docs-"));
+  const docsDirectory = path.join(tempDirectory, "my-docs");
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const launched = runCli(["start", "docs", docsDirectory], fakeNpm.env);
+    assert.equal(launched.status, 0, launched.stderr);
+    assert.match(launched.stdout, /Next steps:/);
+    assert.match(launched.stdout, /npm run dev/);
+
+    const status = runCli(["status", docsDirectory]);
+    assert.equal(status.status, 0, status.stderr);
+    assert.match(status.stdout, /Type: docs/);
+    assert.match(status.stdout, /Next step: npm run dev/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("lifecycle status recognizes generated native projects", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-status-"));
   const blogDirectory = path.join(tempDirectory, "my-blog");

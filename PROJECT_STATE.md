@@ -325,6 +325,12 @@ Milestone 77 is complete:
 - `whyi doctor` reports partial state in the current directory and recovery guidance.
 - Partial recovery inspection remains read-only and does not overwrite project files.
 
+Milestone 78 is complete:
+
+- `whyi status` recognizes generated docs projects.
+- Status and launch success report template-specific next steps.
+- Lifecycle documentation includes docs and next-step guidance.
+
 Milestone 77 is in progress:
 
 - Report partial launch state from `whyi status`.

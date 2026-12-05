@@ -2236,7 +2236,7 @@ async function lifecycleDirectory(directory?: string): Promise<string> {
 }
 
 interface LifecycleProject {
-  kind: "blog" | "static" | "api" | "web" | "unknown";
+  kind: "blog" | "static" | "api" | "web" | "docs" | "unknown";
   packageName: string;
   devScript: string;
 }
@@ -2270,6 +2270,12 @@ async function inspectLifecycleProject(directory?: string): Promise<void> {
   console.log(`Type: ${project.kind}`);
   console.log(`Package: ${project.packageName}`);
   console.log(`Development command: npm run dev`);
+  const template = getTemplate(project.kind);
+  if (template) {
+    for (const step of template.nextSteps) {
+      console.log(`Next step: ${step}`);
+    }
+  }
 }
 
 async function runLifecycleDev(directory?: string): Promise<void> {
@@ -2401,6 +2407,10 @@ async function recognizeLifecycleProject(
       await fileExists(path.join(targetDirectory, "src/pages/blog"))
     ) {
       kind = "blog";
+    } else if (
+      await fileExists(path.join(targetDirectory, "src/pages/guides/getting-started.astro"))
+    ) {
+      kind = "docs";
     } else {
       kind = "static";
     }

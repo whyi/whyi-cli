@@ -339,6 +339,7 @@ whyi source registry import ./sources.snapshot.json --require-signed
 
 Lifecycle commands recognize blog, static, API, web, and docs projects from native
 `package.json` structure and do not add whyi metadata to the project.
+`whyi status [directory]` also reports template-specific next steps.
 
 If a launch fails, `whyi status [directory]` reports the partial launch template and phase.
 `whyi doctor` reports the partial state in the current directory and provides recovery guidance.
