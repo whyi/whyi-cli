@@ -252,9 +252,13 @@ Milestone 62 is complete:
 
 - Team bootstrap detects existing source lock and source bundle files.
 
-Milestone 62 is in progress:
+Milestone 63 is complete:
 
-- Team bootstrap detects existing source lock and source bundle files.
+- Config audit JSON includes source bundle validity and SHA-256.
+
+Milestone 64 is in progress:
+
+- Add team policy export of effective source lock and bundle settings.
 
 Milestone 61 is in progress:
 

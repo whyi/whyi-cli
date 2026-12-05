@@ -1555,6 +1555,19 @@ configCommand
       if (!bundleValid) {
         violations.push("source-bundle");
       }
+      let sourceBundleSha256: string | null = null;
+      if (effective.teamPolicy?.sourceBundleFile) {
+        try {
+          const bundle = JSON.parse(
+            await readFile(effective.teamPolicy.sourceBundleFile, "utf8"),
+          ) as Record<string, unknown>;
+          if (typeof bundle.sha256 === "string") {
+            sourceBundleSha256 = bundle.sha256;
+          }
+        } catch {
+          sourceBundleSha256 = null;
+        }
+      }
       const audit = {
         defaultTemplate: template,
         targetDirectory: targetDirectory ?? null,
@@ -1562,6 +1575,7 @@ configCommand
         teamPolicy: effective.teamPolicy,
         sourceLockValid: lockValid,
         sourceBundleValid: bundleValid,
+        sourceBundleSha256,
         violations,
       };
       if (jsonOutput) {
@@ -1571,6 +1585,9 @@ configCommand
         console.log(`Target: ${targetDirectory ?? "(required)"}`);
         console.log(`Source lock valid: ${lockValid ? "yes" : "no"}`);
         console.log(`Source bundle valid: ${bundleValid ? "yes" : "no"}`);
+        if (sourceBundleSha256) {
+          console.log(`Source bundle SHA-256: ${sourceBundleSha256}`);
+        }
         console.log(
           violations.length === 0
             ? "Audit violations: none"

@@ -123,6 +123,8 @@ whyi config audit
 whyi config audit --json
 ```
 
+The audit includes `sourceBundleValid` and `sourceBundleSha256` when a source bundle policy is configured.
+
 Preview legacy configuration migration without editing files:
 
 ```bash

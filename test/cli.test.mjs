@@ -1408,6 +1408,7 @@ test("config audit reports source bundle validity", async () => {
     assert.equal(audit.status, 2);
     const parsed = JSON.parse(audit.stdout);
     assert.equal(parsed.sourceBundleValid, false);
+    assert.equal(parsed.sourceBundleSha256, "0".repeat(64));
     assert.ok(parsed.violations.includes("source-bundle"));
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
