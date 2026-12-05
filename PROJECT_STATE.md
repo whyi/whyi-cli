@@ -45,12 +45,13 @@ Deployment, AI assistance, package management, hosted services, graphical interf
 
 ## Current Milestone
 
-MVP complete:
+Milestone 15 is complete:
 
-- Milestones 1-14 are complete in the repository.
-- The release acceptance script verifies package metadata, executable permissions, required files, and npm tarball contents.
-- Installation, upgrade, rollback, release gating, and known limitations are documented.
-- No additional milestone is defined until a future roadmap decision extends the MVP scope.
+- A static public landing page is available in `docs/index.html`.
+- The page includes the MVP demo GIF, feature overview, recipe commands, GitHub repository link, and v0.1.0 release link.
+- GitHub Pages is enabled from the `docs/` folder on `main`.
+- The public landing page will be available at `https://whyi.github.io/whyi-cli/`.
+ - No additional MVP milestone is currently defined.
 
 ## Completed Milestones
 
@@ -133,6 +134,11 @@ Milestone 14:
 - Release artifact verification and known-limitations documentation are complete.
 - Cross-platform workflow expansion remains deferred until the repository OAuth token has workflow scope.
 - Installation, upgrade, rollback, release gates, and known limitations are documented.
+
+Milestone 15:
+
+- The static landing page is hosted through GitHub Pages.
+- The public page links the repository, release, installation flow, demo, and recipes.
 
 ## Repository State
 
@@ -238,3 +244,11 @@ The MVP milestone backlog is complete. The original dependency-ordered sequence 
 - Define and test the release acceptance gate across all curated recipes.
 - **Depends on:** Milestones 6, 9, 12, and 13.
 - **Exit criteria:** A versioned MVP release can be installed, launched, updated, and diagnosed with reproducible evidence.
+
+### Milestone 15: Public Landing Page
+
+- Publish the static landing page through GitHub Pages.
+- Keep the page limited to concise product value, demo, repository, release, and install information.
+- Verify the published page loads its GIF and stylesheet correctly.
+- **Depends on:** Milestone 14.
+- **Exit criteria:** `https://whyi.github.io/whyi-cli/` is publicly reachable and links to the source and release.
