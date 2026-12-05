@@ -505,6 +505,42 @@ test("local configuration supplies defaults and effective configuration is repor
   }
 });
 
+test("team policy rejects unapproved templates and targets outside the policy root", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-policy-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await mkdir(path.join(tempDirectory, "projects"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "team.json"),
+      JSON.stringify({
+        version: 1,
+        policy: {
+          approvedTemplates: ["blog"],
+          targetDirectoryRoot: "projects",
+        },
+      }),
+    );
+
+    const unapproved = runCli(
+      ["start", "web", path.join(tempDirectory, "projects", "my-web")],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(unapproved.status, 2);
+    assert.match(unapproved.stderr, /does not approve template "web"/);
+
+    const outside = runCli(
+      ["start", "blog", path.join(tempDirectory, "outside-blog")],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(outside.status, 2);
+    assert.match(outside.stderr, /requires targets inside/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("team configuration provides repository defaults below personal configuration", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-team-"));
   try {

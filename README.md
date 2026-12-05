@@ -54,6 +54,18 @@ always overrides the configured target directory.
 Teams can commit `.whyi/team.json`. Precedence is built-in, user, team, project-local,
 environment, then explicit command options. Generated projects do not require whyi metadata.
 
+Teams can also enforce launch policy:
+
+```json
+{
+  "version": 1,
+  "policy": {
+    "approvedTemplates": ["blog", "static"],
+    "targetDirectoryRoot": "./projects"
+  }
+}
+```
+
 View the effective configuration:
 
 ```bash

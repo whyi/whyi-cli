@@ -15,6 +15,12 @@ export interface ConfigSource {
 export interface EffectiveConfig {
   config: WhyiConfig;
   sources: Record<keyof WhyiConfig, ConfigSource>;
+  teamPolicy: TeamPolicy | null;
+}
+
+export interface TeamPolicy {
+  approvedTemplates?: string[];
+  targetDirectoryRoot?: string;
 }
 
 export async function loadEffectiveConfig(
@@ -26,6 +32,7 @@ export async function loadEffectiveConfig(
     defaultTemplate: { kind: "built-in" },
     targetDirectory: { kind: "built-in" },
   };
+  let teamPolicy: TeamPolicy | null = null;
 
   const userDirectory =
     environment.XDG_CONFIG_HOME ||
@@ -40,7 +47,7 @@ export async function loadEffectiveConfig(
   );
 
   const teamConfigPath = path.join(cwd, ".whyi", "team.json");
-  await mergeConfigFile(teamConfigPath, "team", cwd, result, sources);
+  teamPolicy = await mergeConfigFile(teamConfigPath, "team", cwd, result, sources);
 
   const localConfigPath = path.join(cwd, ".whyi.json");
   await mergeConfigFile(localConfigPath, "local", cwd, result, sources);
@@ -57,7 +64,7 @@ export async function loadEffectiveConfig(
     );
   }
 
-  return { config: result, sources };
+  return { config: result, sources, teamPolicy };
 }
 
 async function mergeConfigFile(
@@ -66,13 +73,13 @@ async function mergeConfigFile(
   baseDirectory: string,
   result: WhyiConfig,
   sources: EffectiveConfig["sources"],
-): Promise<void> {
+): Promise<TeamPolicy | null> {
   let contents: string;
   try {
     contents = await readFile(filePath, "utf8");
   } catch (error) {
     if (isFileSystemError(error) && error.code === "ENOENT") {
-      return;
+      return null;
     }
     throw new ConfigError(
       `Unable to read configuration at ${filePath}: ${(error as Error).message}`,
@@ -113,6 +120,7 @@ async function mergeConfigFile(
     "targetDirectory",
     "directory",
     "launch",
+    "policy",
   ]);
   const unknownKeys = Object.keys(object).filter((key) => !allowedKeys.has(key));
   if (unknownKeys.length > 0) {
@@ -154,6 +162,75 @@ async function mergeConfigFile(
   const targetDirectory =
     object.targetDirectory ?? object.directory ?? launch?.targetDirectory ?? launch?.directory;
 
+  let policy: TeamPolicy | null = null;
+  if (kind === "team" && object.policy !== undefined) {
+    if (
+      !object.policy ||
+      typeof object.policy !== "object" ||
+      Array.isArray(object.policy)
+    ) {
+      throw new ConfigError(
+        `Configuration field "policy" at ${filePath} must be a JSON object.`,
+        filePath,
+      );
+    }
+    const policyObject = object.policy as Record<string, unknown>;
+    const allowedPolicyKeys = new Set([
+      "approvedTemplates",
+      "targetDirectoryRoot",
+    ]);
+    const unknownPolicyKey = Object.keys(policyObject).find(
+      (key) => !allowedPolicyKeys.has(key),
+    );
+    if (unknownPolicyKey) {
+      throw new ConfigError(
+        `Unknown configuration key "policy.${unknownPolicyKey}" at ${filePath}.`,
+        filePath,
+      );
+    }
+
+    if (policyObject.approvedTemplates !== undefined) {
+      if (
+        !Array.isArray(policyObject.approvedTemplates) ||
+        policyObject.approvedTemplates.length === 0 ||
+        !policyObject.approvedTemplates.every(
+          (value) =>
+            typeof value === "string" &&
+            /^[a-z][a-z0-9-]{0,63}$/.test(value),
+        )
+      ) {
+        throw new ConfigError(
+          `Configuration field "policy.approvedTemplates" at ${filePath} must be a non-empty array of template names.`,
+          filePath,
+        );
+      }
+    }
+    if (
+      policyObject.targetDirectoryRoot !== undefined &&
+      (
+        typeof policyObject.targetDirectoryRoot !== "string" ||
+        policyObject.targetDirectoryRoot.trim() === ""
+      )
+    ) {
+      throw new ConfigError(
+        `Configuration field "policy.targetDirectoryRoot" at ${filePath} must be a non-empty string.`,
+        filePath,
+      );
+    }
+
+    policy = {
+      approvedTemplates:
+        policyObject.approvedTemplates as string[] | undefined,
+      targetDirectoryRoot:
+        policyObject.targetDirectoryRoot !== undefined
+          ? path.resolve(
+              baseDirectory,
+              policyObject.targetDirectoryRoot as string,
+            )
+          : undefined,
+    };
+  }
+
   if (defaultTemplate !== undefined) {
     if (typeof defaultTemplate !== "string" || defaultTemplate.trim() === "") {
       throw new ConfigError(
@@ -178,6 +255,7 @@ async function mergeConfigFile(
     );
     sources.targetDirectory = { kind, path: filePath };
   }
+  return policy;
 }
 
 export class ConfigError extends Error {

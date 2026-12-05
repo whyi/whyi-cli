@@ -110,6 +110,24 @@ Milestone 27 is complete:
 - `whyi config migrate --dry-run` previews legacy aliases and missing version fields.
 - Migration preview never edits configuration files.
 
+Milestone 28 is complete:
+
+- Team policy supports approved templates and target-directory roots.
+- Policy violations are rejected before launch mutation.
+
+### Milestone 29: Team Policy Audit
+
+- Add `whyi config policy` for effective team policy reporting.
+- Validate policy alongside effective configuration in `whyi doctor`.
+- Include policy source and remediation guidance in JSON output.
+- **Depends on:** Milestone 28.
+- **Exit criteria:** Teams can inspect enforced policy without changing configuration or project files.
+
+Milestone 28 is complete:
+
+- Team policy supports approved templates and target-directory roots.
+- Launches are rejected before mutation when personal choices violate team policy.
+
 ### Milestone 27: Configuration Migration Preview
 
 - Detect legacy configuration keys and missing version fields.

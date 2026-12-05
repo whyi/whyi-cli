@@ -5,7 +5,7 @@ import { lstat, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Command, CommanderError } from "commander";
 import { getTemplate, listTemplates, registerTemplate } from "./template-registry.js";
-import { ConfigError, loadEffectiveConfig } from "./config.js";
+import { ConfigError, loadEffectiveConfig, type TeamPolicy } from "./config.js";
 import { loadLocalRecipes, LocalRecipeError } from "./local-recipe.js";
 import { RemoteSourceError, verifyRemoteSource } from "./remote-source.js";
 import {
@@ -266,6 +266,7 @@ const configCommand = program
         defaultTemplate: effective.config.defaultTemplate ?? null,
         targetDirectory: effective.config.targetDirectory ?? null,
         sources: effective.sources,
+        teamPolicy: effective.teamPolicy,
       }, null, 2));
       return;
     }
@@ -313,6 +314,14 @@ configCommand
       console.log(
         `targetDirectory: ${effective.config.targetDirectory ?? "(required)"} (${effective.sources.targetDirectory.kind})`,
       );
+      if (effective.teamPolicy) {
+        console.log(
+          `teamPolicy.approvedTemplates: ${effective.teamPolicy.approvedTemplates?.join(", ") ?? "(all)"}`,
+        );
+        console.log(
+          `teamPolicy.targetDirectoryRoot: ${effective.teamPolicy.targetDirectoryRoot ?? "(none)"}`,
+        );
+      }
     } catch (error) {
       if (error instanceof ConfigError) {
         console.error(`Error: ${error.message}`);
@@ -821,6 +830,10 @@ async function launchTemplate(
   const targetDirectory = directory
     ? path.resolve(directory)
     : effective.config.targetDirectory as string;
+  if (!validateTeamPolicy(effective.teamPolicy, templateName, targetDirectory)) {
+    process.exitCode = EXIT_CODES.usage;
+    return;
+  }
   console.log(
     `Configuration: template=${templateName} (${templateSource})`,
   );
@@ -1166,6 +1179,45 @@ function reportFileSystemError(error: NodeJS.ErrnoException, targetDirectory: st
     );
     process.exitCode = EXIT_CODES.execution;
   }
+}
+
+function validateTeamPolicy(
+  policy: TeamPolicy | null,
+  templateName: string,
+  targetDirectory: string,
+): boolean {
+  if (!policy) {
+    return true;
+  }
+
+  if (
+    policy.approvedTemplates &&
+    !policy.approvedTemplates.includes(templateName)
+  ) {
+    console.error(
+      `Error: Team policy does not approve template "${templateName}". Approved templates: ${policy.approvedTemplates.join(", ")}.`,
+    );
+    return false;
+  }
+
+  if (policy.targetDirectoryRoot) {
+    const relative = path.relative(
+      policy.targetDirectoryRoot,
+      targetDirectory,
+    );
+    if (
+      relative === ".." ||
+      relative.startsWith(`..${path.sep}`) ||
+      path.isAbsolute(relative)
+    ) {
+      console.error(
+        `Error: Team policy requires targets inside ${policy.targetDirectoryRoot}.`,
+      );
+      return false;
+    }
+  }
+
+  return true;
 }
 
 function toPackageName(projectName: string, fallback = "my-blog"): string {
