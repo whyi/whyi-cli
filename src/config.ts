@@ -25,6 +25,8 @@ export interface TeamPolicy {
   sourceLockFile?: string;
   sourceBundleFile?: string;
   auditBundleFile?: string;
+  requireSignedAuditBundles?: boolean;
+  auditPublicKeyPemFile?: string;
 }
 
 export async function loadEffectiveConfig(
@@ -186,6 +188,8 @@ async function mergeConfigFile(
       "sourceLockFile",
       "sourceBundleFile",
       "auditBundleFile",
+      "requireSignedAuditBundles",
+      "auditPublicKeyPemFile",
     ]);
     const unknownPolicyKey = Object.keys(policyObject).find(
       (key) => !allowedPolicyKeys.has(key),
@@ -270,6 +274,27 @@ async function mergeConfigFile(
         filePath,
       );
     }
+    if (
+      policyObject.requireSignedAuditBundles !== undefined &&
+      typeof policyObject.requireSignedAuditBundles !== "boolean"
+    ) {
+      throw new ConfigError(
+        `Configuration field "policy.requireSignedAuditBundles" at ${filePath} must be a boolean.`,
+        filePath,
+      );
+    }
+    if (
+      policyObject.auditPublicKeyPemFile !== undefined &&
+      (
+        typeof policyObject.auditPublicKeyPemFile !== "string" ||
+        policyObject.auditPublicKeyPemFile.trim() === ""
+      )
+    ) {
+      throw new ConfigError(
+        `Configuration field "policy.auditPublicKeyPemFile" at ${filePath} must be a non-empty string.`,
+        filePath,
+      );
+    }
 
     policy = {
       approvedTemplates:
@@ -294,6 +319,12 @@ async function mergeConfigFile(
       auditBundleFile:
         policyObject.auditBundleFile !== undefined
           ? path.resolve(baseDirectory, policyObject.auditBundleFile as string)
+          : undefined,
+      requireSignedAuditBundles:
+        policyObject.requireSignedAuditBundles as boolean | undefined,
+      auditPublicKeyPemFile:
+        policyObject.auditPublicKeyPemFile !== undefined
+          ? path.resolve(baseDirectory, policyObject.auditPublicKeyPemFile as string)
           : undefined,
     };
   }

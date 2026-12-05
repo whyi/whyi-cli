@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 
 import { spawn, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import {
+  createHash,
+  createPrivateKey,
+  createPublicKey,
+  sign as signSignature,
+  verify as verifySignature,
+} from "node:crypto";
 import { lstat, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Command, CommanderError } from "commander";
@@ -1397,6 +1403,7 @@ configCommand
     const lockPath = path.join(process.cwd(), "sources.lock.json");
     const bundlePath = path.join(process.cwd(), "plans.bundle.json");
     const auditBundlePath = path.join(process.cwd(), "audits.bundle.json");
+    const auditPublicKeyPath = path.join(process.cwd(), "audit-public-key.pem");
     await mkdir(teamDirectory, { recursive: true });
     try {
       let lockConfigured = false;
@@ -1420,6 +1427,13 @@ configCommand
       } catch {
         auditBundleConfigured = false;
       }
+      let auditPublicKeyConfigured = false;
+      try {
+        await lstat(auditPublicKeyPath);
+        auditPublicKeyConfigured = true;
+      } catch {
+        auditPublicKeyConfigured = false;
+      }
       const teamContent: Record<string, unknown> = {
         version: 1,
         defaultTemplate: "blog",
@@ -1439,6 +1453,13 @@ configCommand
         teamContent.policy = {
           ...(teamContent.policy as Record<string, unknown> | undefined),
           auditBundleFile: "audits.bundle.json",
+        };
+      }
+      if (auditPublicKeyConfigured) {
+        teamContent.policy = {
+          ...(teamContent.policy as Record<string, unknown> | undefined),
+          auditPublicKeyPemFile: "audit-public-key.pem",
+          requireSignedAuditBundles: true,
         };
       }
       await writeFile(
@@ -1627,10 +1648,12 @@ configCommand
   });
 
 configCommand
-  .command("verify-audit-bundle")
-  .description("Verify a bundle of saved configuration audits")
-  .argument("<file>", "Configuration audit bundle JSON")
-  .action(async (file: string) => {
+  .command("sign-audit-bundle")
+  .description("Sign a saved config audit bundle with Ed25519")
+  .argument("<file>", "Config audit bundle JSON")
+  .requiredOption("--private-key <file>", "Ed25519 private key PEM")
+  .requiredOption("--output <file>", "Signed bundle output")
+  .action(async (file: string, options: { privateKey: string; output: string }) => {
     try {
       const bundlePath = path.resolve(file);
       const bundle = JSON.parse(
@@ -1645,6 +1668,115 @@ configCommand
           "Configuration audit bundle must contain version 1, sha256, and audits.",
           bundlePath,
         );
+      }
+      const privateKey = createPrivateKey(await readFile(path.resolve(options.privateKey), "utf8"));
+      const publicKeyPem = createPublicKey(privateKey).export({
+        type: "spki",
+        format: "pem",
+      }).toString();
+      const payload = JSON.stringify({
+        version: bundle.version,
+        sha256: bundle.sha256,
+        audits: bundle.audits,
+      });
+      const signature = signSignature(null, Buffer.from(payload, "utf8"), privateKey);
+      const signedBundle = {
+        ...bundle,
+        signature: {
+          algorithm: "ed25519",
+          publicKeyPem,
+          signatureBase64: signature.toString("base64"),
+        },
+      };
+      await writeFile(
+        path.resolve(options.output),
+        `${JSON.stringify(signedBundle, null, 2)}\n`,
+        { encoding: "utf8", flag: "wx" },
+      );
+      console.log(`Signed configuration audit bundle: ${path.resolve(options.output)}`);
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        console.error("Error: Invalid configuration audit bundle JSON.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (isFileSystemError(error) && error.code === "EEXIST") {
+        console.error("Error: Signed configuration audit bundle output already exists.");
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
+  .command("verify-audit-bundle")
+  .description("Verify a bundle of saved configuration audits")
+  .argument("<file>", "Configuration audit bundle JSON")
+  .option("--public-key <file>", "Trusted Ed25519 public key PEM")
+  .action(async (file: string, options: { publicKey?: string }) => {
+    try {
+      const bundlePath = path.resolve(file);
+      const bundle = JSON.parse(
+        await readFile(bundlePath, "utf8"),
+      ) as Record<string, unknown>;
+      if (
+        bundle.version !== 1 ||
+        typeof bundle.sha256 !== "string" ||
+        !Array.isArray(bundle.audits)
+      ) {
+        throw new ConfigError(
+          "Configuration audit bundle must contain version 1, sha256, and audits.",
+          bundlePath,
+        );
+      }
+      if (bundle.signature !== undefined || options.publicKey) {
+        if (
+          !bundle.signature ||
+          typeof bundle.signature !== "object" ||
+          Array.isArray(bundle.signature)
+        ) {
+          throw new ConfigError(
+            "Configuration audit bundle is missing an Ed25519 signature.",
+            bundlePath,
+          );
+        }
+        const signature = bundle.signature as Record<string, unknown>;
+        if (
+          signature.algorithm !== "ed25519" ||
+          typeof signature.publicKeyPem !== "string" ||
+          typeof signature.signatureBase64 !== "string"
+        ) {
+          throw new ConfigError(
+            "Configuration audit bundle signature must use Ed25519 with publicKeyPem and signatureBase64.",
+            bundlePath,
+          );
+        }
+        let publicKeyPem = signature.publicKeyPem;
+        if (options.publicKey) {
+          publicKeyPem = await readFile(path.resolve(options.publicKey), "utf8");
+        }
+        const payload = JSON.stringify({
+          version: bundle.version,
+          sha256: bundle.sha256,
+          audits: bundle.audits,
+        });
+        if (!verifySignature(
+          null,
+          Buffer.from(payload, "utf8"),
+          createPublicKey(publicKeyPem),
+          Buffer.from(signature.signatureBase64, "base64"),
+        )) {
+          throw new ConfigError(
+            "Configuration audit bundle Ed25519 signature verification failed.",
+            bundlePath,
+          );
+        }
       }
       for (const entry of bundle.audits as unknown[]) {
         if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
@@ -2916,7 +3048,50 @@ async function validateConfigAuditBundle(
       version: 1,
       audits: bundle.audits,
     });
-    return bundle.sha256 === createHash("sha256").update(payload).digest("hex");
+    if (bundle.sha256 !== createHash("sha256").update(payload).digest("hex")) {
+      return false;
+    }
+    if (policy.requireSignedAuditBundles) {
+      if (
+        !bundle.signature ||
+        typeof bundle.signature !== "object" ||
+        Array.isArray(bundle.signature)
+      ) {
+        return false;
+      }
+      const signature = bundle.signature as Record<string, unknown>;
+      if (
+        signature.algorithm !== "ed25519" ||
+        typeof signature.publicKeyPem !== "string" ||
+        typeof signature.signatureBase64 !== "string"
+      ) {
+        return false;
+      }
+      if (!policy.auditPublicKeyPemFile) {
+        return false;
+      }
+      const trustedPublicKeyPem = await readFile(policy.auditPublicKeyPemFile, "utf8");
+      const trustedKey = createPublicKey(trustedPublicKeyPem);
+      if (
+        signature.publicKeyPem !== trustedPublicKeyPem &&
+        createPublicKey(signature.publicKeyPem).export({ type: "spki", format: "pem" }).toString()
+          !== trustedKey.export({ type: "spki", format: "pem" }).toString()
+      ) {
+        return false;
+      }
+      const signedPayload = JSON.stringify({
+        version: bundle.version,
+        sha256: bundle.sha256,
+        audits: bundle.audits,
+      });
+      return verifySignature(
+        null,
+        Buffer.from(signedPayload, "utf8"),
+        trustedKey,
+        Buffer.from(signature.signatureBase64, "base64"),
+      );
+    }
+    return true;
   } catch {
     return false;
   }

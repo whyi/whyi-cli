@@ -1845,6 +1845,48 @@ test("config bundle-audits creates a checksum bundle", async () => {
   }
 });
 
+test("team policy rejects unsigned required config audit bundles", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-bundle-signed-policy-"));
+  try {
+    const { generateKeyPairSync } = await import("node:crypto");
+    const { publicKey } = generateKeyPairSync("ed25519");
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, "audit-public-key.pem"),
+      publicKey.export({ type: "spki", format: "pem" }).toString(),
+    );
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "team.json"),
+      JSON.stringify({
+        version: 1,
+        policy: {
+          approvedTemplates: ["blog"],
+          auditBundleFile: "audits.bundle.json",
+          requireSignedAuditBundles: true,
+          auditPublicKeyPemFile: "audit-public-key.pem",
+        },
+      }),
+    );
+    const { createHash } = await import("node:crypto");
+    const audits = [];
+    const sha256 = createHash("sha256")
+      .update(JSON.stringify({ version: 1, audits }))
+      .digest("hex");
+    await writeFile(
+      path.join(tempDirectory, "audits.bundle.json"),
+      JSON.stringify({ version: 1, sha256, audits }),
+    );
+    const validated = runCli(
+      ["config", "validate"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(validated.status, 4);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("team policy validates required config audit bundles", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-bundle-policy-"));
   try {
@@ -1873,6 +1915,60 @@ test("team policy validates required config audit bundles", async () => {
       tempDirectory,
     );
     assert.equal(validated.status, 4);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("config audit bundles support Ed25519 signing and verification", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-bundle-sign-"));
+  try {
+    const { generateKeyPairSync } = await import("node:crypto");
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    const privatePem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+    const publicPem = publicKey.export({ type: "spki", format: "pem" }).toString();
+    await writeFile(path.join(tempDirectory, "audit-private-key.pem"), privatePem);
+    await writeFile(path.join(tempDirectory, "audit-public-key.pem"), publicPem);
+
+    const { createHash } = await import("node:crypto");
+    const auditFingerprint = createHash("sha256").update("{}").digest("hex");
+    const audits = [{ file: "left.json", fingerprint: auditFingerprint }];
+    const payload = JSON.stringify({ version: 1, audits });
+    const sha256 = createHash("sha256").update(payload).digest("hex");
+    await writeFile(
+      path.join(tempDirectory, "audits.bundle.json"),
+      JSON.stringify({ version: 1, sha256, audits }),
+    );
+    await writeFile(
+      path.join(tempDirectory, "left.json"),
+      JSON.stringify({ fingerprint: auditFingerprint }),
+    );
+
+    const signed = runCli(
+      [
+        "config", "sign-audit-bundle", "audits.bundle.json",
+        "--private-key", "audit-private-key.pem",
+        "--output", "audits.signed.bundle.json",
+      ],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(signed.status, 0, signed.stderr);
+    const signedBundle = JSON.parse(
+      await readFile(path.join(tempDirectory, "audits.signed.bundle.json"), "utf8"),
+    );
+    assert.equal(signedBundle.signature.algorithm, "ed25519");
+
+    const verified = runCli(
+      [
+        "config", "verify-audit-bundle", "audits.signed.bundle.json",
+        "--public-key", "audit-public-key.pem",
+      ],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.match(verified.stdout, /audit bundle verified/i);
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }

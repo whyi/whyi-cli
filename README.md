@@ -65,7 +65,9 @@ Teams can also enforce launch policy:
     "requireSignedRemoteSources": true,
     "sourceLockFile": "./sources.lock.json",
     "sourceBundleFile": "./plans.bundle.json",
-    "auditBundleFile": "./audits.bundle.json"
+    "auditBundleFile": "./audits.bundle.json",
+    "requireSignedAuditBundles": true,
+    "auditPublicKeyPemFile": "./audit-public-key.pem"
   }
 }
 ```
@@ -158,6 +160,18 @@ Verify a bundle of saved configuration audits:
 
 ```bash
 whyi config verify-audit-bundle ./audits.bundle.json
+```
+
+Sign a saved configuration audit bundle:
+
+```bash
+whyi config sign-audit-bundle ./audits.bundle.json --private-key ./audit-private-key.pem --output ./audits.signed.bundle.json
+```
+
+Verify a signed bundle against a trusted public key:
+
+```bash
+whyi config verify-audit-bundle ./audits.signed.bundle.json --public-key ./audit-public-key.pem
 ```
 
 Verify a saved configuration audit fingerprint:

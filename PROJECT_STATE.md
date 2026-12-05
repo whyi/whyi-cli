@@ -306,6 +306,13 @@ Milestone 74 is complete:
 - Launch, validation, diagnostics, and audits reject missing or tampered audit bundles.
 - Team bootstrap discovers an existing `audits.bundle.json`.
 
+Milestone 75 is complete:
+
+- Ed25519 signatures are added to configuration audit bundles.
+- `whyi config sign-audit-bundle` creates signed bundle outputs.
+- Signed bundle verification accepts a trusted public key.
+- Team policy requires signed bundles and rejects mismatched trusted keys.
+
 Milestone 69 is complete:
 
 - `whyi config verify-audit <file>` verifies saved audit fingerprints and rejects tampering.
