@@ -67,7 +67,8 @@ Teams can also enforce launch policy:
     "sourceBundleFile": "./plans.bundle.json",
     "auditBundleFile": "./audits.bundle.json",
     "requireSignedAuditBundles": true,
-    "auditPublicKeyPemFile": "./audit-public-key.pem"
+    "auditPublicKeyPemFile": "./audit-public-key.pem",
+    "auditKeyringFile": "./audit-keyring.json"
   }
 }
 ```
@@ -172,6 +173,14 @@ Verify a signed bundle against a trusted public key:
 
 ```bash
 whyi config verify-audit-bundle ./audits.signed.bundle.json --public-key ./audit-public-key.pem
+```
+
+Create and verify a named Ed25519 key ring:
+
+```bash
+whyi config create-audit-keyring --public-key ./audit-public-key.pem --key-id release-2026 --output ./audit-keyring.json
+whyi config sign-audit-bundle ./audits.bundle.json --private-key ./audit-private-key.pem --key-id release-2026 --output ./audits.signed.bundle.json
+whyi config verify-audit-bundle ./audits.signed.bundle.json --keyring ./audit-keyring.json
 ```
 
 Verify a saved configuration audit fingerprint:

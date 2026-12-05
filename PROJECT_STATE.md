@@ -313,6 +313,13 @@ Milestone 75 is complete:
 - Signed bundle verification accepts a trusted public key.
 - Team policy requires signed bundles and rejects mismatched trusted keys.
 
+Milestone 76 is complete:
+
+- Named Ed25519 keys include stable `keyId` fields.
+- `whyi config create-audit-keyring` creates a no-overwrite active-key ring.
+- Bundle verification supports `--keyring` and rejects unknown or inactive keys.
+- Team policy supports `auditKeyringFile` and team bootstrap discovers existing key rings.
+
 Milestone 69 is complete:
 
 - `whyi config verify-audit <file>` verifies saved audit fingerprints and rejects tampering.

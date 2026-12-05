@@ -1404,6 +1404,7 @@ configCommand
     const bundlePath = path.join(process.cwd(), "plans.bundle.json");
     const auditBundlePath = path.join(process.cwd(), "audits.bundle.json");
     const auditPublicKeyPath = path.join(process.cwd(), "audit-public-key.pem");
+    const auditKeyringPath = path.join(process.cwd(), "audit-keyring.json");
     await mkdir(teamDirectory, { recursive: true });
     try {
       let lockConfigured = false;
@@ -1434,6 +1435,13 @@ configCommand
       } catch {
         auditPublicKeyConfigured = false;
       }
+      let auditKeyringConfigured = false;
+      try {
+        await lstat(auditKeyringPath);
+        auditKeyringConfigured = true;
+      } catch {
+        auditKeyringConfigured = false;
+      }
       const teamContent: Record<string, unknown> = {
         version: 1,
         defaultTemplate: "blog",
@@ -1459,6 +1467,13 @@ configCommand
         teamContent.policy = {
           ...(teamContent.policy as Record<string, unknown> | undefined),
           auditPublicKeyPemFile: "audit-public-key.pem",
+          requireSignedAuditBundles: true,
+        };
+      }
+      if (auditKeyringConfigured) {
+        teamContent.policy = {
+          ...(teamContent.policy as Record<string, unknown> | undefined),
+          auditKeyringFile: "audit-keyring.json",
           requireSignedAuditBundles: true,
         };
       }
@@ -1648,12 +1663,65 @@ configCommand
   });
 
 configCommand
+  .command("create-audit-keyring")
+  .description("Create an Ed25519 audit signature key ring")
+  .requiredOption("--public-key <file>", "Ed25519 public key PEM")
+  .requiredOption("--key-id <id>", "Stable Ed25519 key identifier")
+  .requiredOption("--output <file>", "Key ring JSON")
+  .action(async (options: { publicKey: string; keyId: string; output: string }) => {
+    try {
+      if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(options.keyId)) {
+        throw new ConfigError(
+          "Audit key identifiers must contain 1-64 URL-safe characters.",
+          path.resolve(options.output),
+        );
+      }
+      const publicKeyPem = await readFile(path.resolve(options.publicKey), "utf8");
+      const publicKey = createPublicKey(publicKeyPem);
+      if (publicKey.asymmetricKeyType !== "ed25519") {
+        throw new ConfigError(
+          "Audit key ring entries must use Ed25519 public keys.",
+          path.resolve(options.publicKey),
+        );
+      }
+      const normalizedPem = publicKey.export({ type: "spki", format: "pem" }).toString();
+      const keyring = {
+        version: 1,
+        keys: [{
+          keyId: options.keyId,
+          active: true,
+          publicKeyPem: normalizedPem,
+        }],
+      };
+      await writeFile(
+        path.resolve(options.output),
+        `${JSON.stringify(keyring, null, 2)}\n`,
+        { encoding: "utf8", flag: "wx" },
+      );
+      console.log(`Created configuration audit key ring: ${path.resolve(options.output)}`);
+    } catch (error) {
+      if (isFileSystemError(error) && error.code === "EEXIST") {
+        console.error("Error: Configuration audit key ring output already exists.");
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
   .command("sign-audit-bundle")
   .description("Sign a saved config audit bundle with Ed25519")
   .argument("<file>", "Config audit bundle JSON")
   .requiredOption("--private-key <file>", "Ed25519 private key PEM")
   .requiredOption("--output <file>", "Signed bundle output")
-  .action(async (file: string, options: { privateKey: string; output: string }) => {
+  .option("--key-id <id>", "Stable Ed25519 key identifier")
+  .action(async (file: string, options: { privateKey: string; output: string; keyId?: string }) => {
     try {
       const bundlePath = path.resolve(file);
       const bundle = JSON.parse(
@@ -1674,6 +1742,11 @@ configCommand
         type: "spki",
         format: "pem",
       }).toString();
+      const publicDer = createPublicKey(privateKey).export({
+        type: "spki",
+        format: "der",
+      });
+      const keyId = options.keyId ?? createHash("sha256").update(publicDer).digest("hex").slice(0, 16);
       const payload = JSON.stringify({
         version: bundle.version,
         sha256: bundle.sha256,
@@ -1684,6 +1757,7 @@ configCommand
         ...bundle,
         signature: {
           algorithm: "ed25519",
+          keyId,
           publicKeyPem,
           signatureBase64: signature.toString("base64"),
         },
@@ -1719,7 +1793,8 @@ configCommand
   .description("Verify a bundle of saved configuration audits")
   .argument("<file>", "Configuration audit bundle JSON")
   .option("--public-key <file>", "Trusted Ed25519 public key PEM")
-  .action(async (file: string, options: { publicKey?: string }) => {
+  .option("--keyring <file>", "Trusted Ed25519 audit key ring JSON")
+  .action(async (file: string, options: { publicKey?: string; keyring?: string }) => {
     try {
       const bundlePath = path.resolve(file);
       const bundle = JSON.parse(
@@ -1760,6 +1835,39 @@ configCommand
         let publicKeyPem = signature.publicKeyPem;
         if (options.publicKey) {
           publicKeyPem = await readFile(path.resolve(options.publicKey), "utf8");
+        }
+        if (options.keyring) {
+          if (typeof signature.keyId !== "string" || !signature.keyId) {
+            throw new ConfigError(
+              "Configuration audit bundle signature is missing a keyId.",
+              bundlePath,
+            );
+          }
+          const keyring = JSON.parse(
+            await readFile(path.resolve(options.keyring), "utf8"),
+          ) as Record<string, unknown>;
+          if (keyring.version !== 1 || !Array.isArray(keyring.keys)) {
+            throw new ConfigError(
+              "Audit key ring must contain version 1 and a keys array.",
+              path.resolve(options.keyring),
+            );
+          }
+          const key = (keyring.keys as unknown[]).find((entry) => {
+            if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+              return false;
+            }
+            const value = entry as Record<string, unknown>;
+            return value.keyId === signature.keyId &&
+              value.active === true &&
+              typeof value.publicKeyPem === "string";
+          }) as Record<string, unknown> | undefined;
+          if (!key) {
+            throw new ConfigError(
+              `Configuration audit bundle uses unknown or inactive keyId "${String(signature.keyId)}".`,
+              bundlePath,
+            );
+          }
+          publicKeyPem = key.publicKeyPem as string;
         }
         const payload = JSON.stringify({
           version: bundle.version,
@@ -3066,6 +3174,41 @@ async function validateConfigAuditBundle(
         typeof signature.signatureBase64 !== "string"
       ) {
         return false;
+      }
+      if (policy.auditKeyringFile) {
+        if (typeof signature.keyId !== "string" || !signature.keyId) {
+          return false;
+        }
+        const keyring = JSON.parse(
+          await readFile(policy.auditKeyringFile, "utf8"),
+        ) as Record<string, unknown>;
+        if (keyring.version !== 1 || !Array.isArray(keyring.keys)) {
+          return false;
+        }
+        const key = (keyring.keys as unknown[]).find((entry) => {
+          if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+            return false;
+          }
+          const value = entry as Record<string, unknown>;
+          return value.keyId === signature.keyId &&
+            value.active === true &&
+            typeof value.publicKeyPem === "string";
+        }) as Record<string, unknown> | undefined;
+        if (!key) {
+          return false;
+        }
+        const trustedKey = createPublicKey(key.publicKeyPem as string);
+        const signedPayload = JSON.stringify({
+          version: bundle.version,
+          sha256: bundle.sha256,
+          audits: bundle.audits,
+        });
+        return verifySignature(
+          null,
+          Buffer.from(signedPayload, "utf8"),
+          trustedKey,
+          Buffer.from(signature.signatureBase64, "base64"),
+        );
       }
       if (!policy.auditPublicKeyPemFile) {
         return false;

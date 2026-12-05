@@ -1920,6 +1920,66 @@ test("team policy validates required config audit bundles", async () => {
   }
 });
 
+test("config audit bundles support Ed25519 key rings and key identifiers", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-keyring-"));
+  try {
+    const { generateKeyPairSync } = await import("node:crypto");
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    await writeFile(
+      path.join(tempDirectory, "audit-private-key.pem"),
+      privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
+    );
+    await writeFile(
+      path.join(tempDirectory, "audit-public-key.pem"),
+      publicKey.export({ type: "spki", format: "pem" }).toString(),
+    );
+    const keyring = runCli(
+      [
+        "config", "create-audit-keyring",
+        "--public-key", "audit-public-key.pem",
+        "--key-id", "release-2026",
+        "--output", "audit-keyring.json",
+      ],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(keyring.status, 0, keyring.stderr);
+
+    const audits = [];
+    const { createHash } = await import("node:crypto");
+    const sha256 = createHash("sha256")
+      .update(JSON.stringify({ version: 1, audits }))
+      .digest("hex");
+    await writeFile(
+      path.join(tempDirectory, "audits.bundle.json"),
+      JSON.stringify({ version: 1, sha256, audits }),
+    );
+    const signed = runCli(
+      [
+        "config", "sign-audit-bundle", "audits.bundle.json",
+        "--private-key", "audit-private-key.pem",
+        "--key-id", "release-2026",
+        "--output", "audits.signed.bundle.json",
+      ],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(signed.status, 0, signed.stderr);
+    const verified = runCli(
+      [
+        "config", "verify-audit-bundle", "audits.signed.bundle.json",
+        "--keyring", "audit-keyring.json",
+      ],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.match(verified.stdout, /audit bundle verified/i);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("config audit bundles support Ed25519 signing and verification", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-bundle-sign-"));
   try {
