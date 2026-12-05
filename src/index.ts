@@ -13,6 +13,12 @@ import {
   verifyRemoteSource,
 } from "./remote-source.js";
 import {
+  addSourceRegistryEntry,
+  readSourceRegistry,
+  removeSourceRegistryEntry,
+  SourceRegistryError,
+} from "./source-registry.js";
+import {
   PARTIAL_STATE_FILE,
   inspectLaunchTarget,
   markPartialPhase,
@@ -302,6 +308,90 @@ sourceCommand
           "Error: Local recipe manifest already exists. Remove or migrate it explicitly.",
         );
         process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      throw error;
+    }
+  });
+
+const sourceRegistryCommand = sourceCommand
+  .command("registry")
+  .description("Manage opt-in remote source registry entries");
+
+sourceRegistryCommand
+  .command("list")
+  .description("List verified remote source registry entries")
+  .action(async () => {
+    try {
+      const registry = await readSourceRegistry();
+      if (registry.sources.length === 0) {
+        console.log("No verified remote sources registered.");
+        return;
+      }
+      for (const source of registry.sources) {
+        console.log(
+          `${source.name}  ${source.publisher}  ${source.sourceUrl}  signed=${source.signed ? "yes" : "no"}`,
+        );
+      }
+    } catch (error) {
+      if (error instanceof SourceRegistryError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceRegistryCommand
+  .command("add")
+  .description("Verify and register a remote provenance source")
+  .argument("<name>", "Stable local source name")
+  .argument("<manifest>", "Path to a local provenance manifest")
+  .action(async (name: string, manifestPath: string) => {
+    try {
+      const result = await verifyRemoteProvenance(path.resolve(manifestPath));
+      await addSourceRegistryEntry({
+        name,
+        sourceUrl: result.url,
+        sha256: result.sha256,
+        publisher: result.publisher,
+        signed: result.signed,
+      });
+      console.log(`Registered remote source: ${name}`);
+    } catch (error) {
+      if (
+        error instanceof RemoteSourceError ||
+        error instanceof SourceRegistryError
+      ) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode =
+          error instanceof SourceRegistryError
+            ? EXIT_CODES.conflict
+            : EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceRegistryCommand
+  .command("remove")
+  .description("Remove a remote source registry entry")
+  .argument("<name>", "Registered source name")
+  .action(async (name: string) => {
+    try {
+      const removed = await removeSourceRegistryEntry(name);
+      if (!removed) {
+        console.error(`Error: Remote source "${name}" is not registered.`);
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      console.log(`Removed remote source: ${name}`);
+    } catch (error) {
+      if (error instanceof SourceRegistryError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
         return;
       }
       throw error;

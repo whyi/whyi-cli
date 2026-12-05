@@ -125,6 +125,19 @@ Milestone 31 is complete:
 - `whyi source install` requires explicit `--yes`.
 - Verified recipe manifests are written only to `.whyi/recipes.json` and existing manifests are protected.
 
+Milestone 32 is complete:
+
+- Verified remote sources are registered under `.whyi/sources.json`.
+- Source registry entries are HTTPS-only and reject duplicate names.
+
+Milestone 33 is in progress:
+
+- Add source registry refresh and provenance drift detection.
+
+Milestone 32 is in progress:
+
+- Manage opt-in verified remote sources under `.whyi/sources.json`.
+
 Milestone 31 is in progress:
 
 - Install a verified remote recipe manifest only with explicit `--yes`.

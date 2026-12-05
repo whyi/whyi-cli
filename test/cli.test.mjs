@@ -422,6 +422,64 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.equal(unknownTemplate.status, 2);
 });
 
+test("source registry validates entries and removes registered names", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-registry-"));
+  try {
+    const {
+      addSourceRegistryEntry,
+      readSourceRegistry,
+      removeSourceRegistryEntry,
+      SourceRegistryError,
+    } = await import(
+      `../dist/source-registry.js?test=${Date.now()}`
+    );
+
+    await addSourceRegistryEntry(
+      {
+        name: "trusted",
+        sourceUrl: "https://example.com/recipe.json",
+        sha256: "a".repeat(64),
+        publisher: "Example",
+        signed: false,
+      },
+      tempDirectory,
+    );
+    assert.equal((await readSourceRegistry(tempDirectory)).sources.length, 1);
+
+    await assert.rejects(
+      addSourceRegistryEntry(
+        {
+          name: "trusted",
+          sourceUrl: "https://example.com/other.json",
+          sha256: "b".repeat(64),
+          publisher: "Example",
+          signed: false,
+        },
+        tempDirectory,
+      ),
+      SourceRegistryError,
+    );
+    assert.equal(await removeSourceRegistryEntry("trusted", tempDirectory), true);
+    assert.equal((await readSourceRegistry(tempDirectory)).sources.length, 0);
+
+    await assert.rejects(
+      addSourceRegistryEntry(
+        {
+          name: "insecure",
+          sourceUrl: "http://example.com/recipe.json",
+          sha256: "c".repeat(64),
+          publisher: "Example",
+          signed: false,
+        },
+        tempDirectory,
+      ),
+      /must use HTTPS/,
+    );
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("remote source verification rejects insecure URLs and invalid digests", async () => {
   const { verifyRemoteSource } = await import(
     `../dist/remote-source.js?test=${Date.now()}`

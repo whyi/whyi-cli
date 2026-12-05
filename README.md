@@ -171,6 +171,14 @@ Install a verified provenance source without executing its contents:
 whyi source install ./provenance.json --yes
 ```
 
+Manage verified remote source registry entries:
+
+```bash
+whyi source registry list
+whyi source registry add trusted ./provenance.json
+whyi source registry remove trusted
+```
+
 Lifecycle commands recognize blog, static, API, and web projects from native
 `package.json` structure and do not add whyi metadata to the project.
 
