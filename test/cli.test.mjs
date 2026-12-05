@@ -447,6 +447,11 @@ test("start blog recognizes partial project state and refuses to overwrite it", 
     assert.equal(retry.status, 4);
     assert.match(retry.stderr, /Partial project state was detected \(build\)/);
     assert.match(retry.stderr, /\.whyi-partial\.json/);
+    const status = runCli(["status", targetDirectory], fakeNpm.env);
+    assert.equal(status.status, 0, status.stderr);
+    assert.match(status.stdout, /Partial launch: blog/);
+    assert.match(status.stdout, /Partial phase: build/);
+    assert.match(status.stdout, /Recovery:/);
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
@@ -2107,6 +2112,21 @@ test("local recipe manifest rejects path escape and symbolic links", async () =>
     const linked = runCli(["templates"], process.env, tempDirectory);
     assert.equal(linked.status, 2);
     assert.match(linked.stderr, /cannot contain symbolic links/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("doctor reports partial launch recovery guidance", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-doctor-partial-"));
+  try {
+    await writeFile(
+      path.join(tempDirectory, ".whyi-partial.json"),
+      JSON.stringify({ template: "docs", phase: "build" }),
+    );
+    const doctor = runCli(["doctor"], process.env, tempDirectory);
+    assert.match(doctor.stdout, /WARN partial launch docs \(build\)/);
+    assert.match(doctor.stdout, /Recovery:/);
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }

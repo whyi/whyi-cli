@@ -319,6 +319,18 @@ Milestone 76 is complete:
 - Explicit names are used for README substitution and normalized npm package names.
 - Invalid control-character names fail before target mutation; directory-derived defaults remain unchanged.
 
+Milestone 77 is complete:
+
+- `whyi status [directory]` reports partial launch template and phase.
+- `whyi doctor` reports partial state in the current directory and recovery guidance.
+- Partial recovery inspection remains read-only and does not overwrite project files.
+
+Milestone 77 is in progress:
+
+- Report partial launch state from `whyi status`.
+- Include partial phase and recovery guidance in `whyi doctor`.
+- Keep partial-project recovery read-only and non-destructive.
+
 Milestone 69 is complete:
 
 - `whyi config verify-audit <file>` verifies saved audit fingerprints and rejects tampering.

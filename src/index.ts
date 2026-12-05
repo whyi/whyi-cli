@@ -80,6 +80,21 @@ program
 async function diagnoseEnvironment(): Promise<void> {
   let failed = false;
 
+  try {
+    const partial = await readPartialState(process.cwd());
+    console.log(`WARN partial launch ${partial.template} (${partial.phase})`);
+    console.log("Recovery: inspect the project files, fix the failed phase, or start in a new empty directory.");
+  } catch (error) {
+    if (isFileSystemError(error) && error.code === "ENOENT") {
+      console.log("PASS partial launch state none");
+    } else if (error instanceof SyntaxError) {
+      console.log("WARN partial launch unknown (invalid .whyi-partial.json)");
+      console.log("Recovery: inspect or remove invalid .whyi-partial.json before retrying.");
+    } else {
+      console.log("PASS partial launch state none");
+    }
+  }
+
   if (isVersionAtLeast(process.versions.node, "22.19.0")) {
     console.log(`PASS Node.js ${process.versions.node}`);
   } else {
@@ -2228,6 +2243,20 @@ interface LifecycleProject {
 
 async function inspectLifecycleProject(directory?: string): Promise<void> {
   const targetDirectory = await lifecycleDirectory(directory);
+  try {
+    const partial = await readPartialState(targetDirectory);
+    console.log(`Partial launch: ${partial.template}`);
+    console.log(`Partial phase: ${partial.phase}`);
+    console.log("Recovery: inspect or fix generated files; do not reuse this target with launch until state is handled.");
+  } catch (error) {
+    if (!isFileSystemError(error) || error.code !== "ENOENT") {
+      if (error instanceof SyntaxError) {
+        console.log("Partial launch: unknown");
+        console.log("Partial phase: unknown");
+        console.log("Recovery: inspect .whyi-partial.json and project files before retrying.");
+      }
+    }
+  }
   const project = await recognizeLifecycleProject(targetDirectory);
   if (!project) {
     console.error(
