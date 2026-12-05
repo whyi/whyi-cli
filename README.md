@@ -123,6 +123,12 @@ whyi config audit
 whyi config audit --json
 ```
 
+Save a configuration audit snapshot without overwriting:
+
+```bash
+whyi config audit --save ./config.audit.json
+```
+
 The audit includes `sourceBundleValid` and `sourceBundleSha256` when a source bundle policy is configured.
 
 Preview legacy configuration migration without editing files:

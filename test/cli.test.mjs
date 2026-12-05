@@ -1420,6 +1420,33 @@ test("team config init includes an existing source lock", async () => {
   }
 });
 
+test("config audit save writes snapshot without overwriting", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-config-audit-save-"));
+  try {
+    const saved = runCli(
+      ["config", "audit", "--save", "audit.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(saved.status, 0, saved.stderr);
+    assert.match(saved.stdout, /Saved configuration audit/);
+    const audit = JSON.parse(
+      await readFile(path.join(tempDirectory, "audit.json"), "utf8"),
+    );
+    assert.equal(audit.sourceLockValid, true);
+    assert.equal(audit.sourceBundleValid, true);
+
+    const conflict = runCli(
+      ["config", "audit", "--save", "audit.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(conflict.status, 4);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("config audit reports source bundle validity", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-config-bundle-audit-"));
   try {

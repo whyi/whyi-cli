@@ -268,9 +268,21 @@ Milestone 66 is complete:
 
 - Team policy JSON exports effective source lock and bundle validity settings.
 
-Milestone 65 is in progress:
+Milestone 67 is complete:
 
-- Include source bundle validity in `whyi doctor`.
+- `whyi config audit --save` creates no-overwrite effective audit snapshots.
+
+Milestone 65 is complete:
+
+- `whyi doctor` reports source bundle validity.
+
+Milestone 66 is complete:
+
+- Team policy JSON exports effective source lock and bundle validity settings.
+
+Milestone 67 is in progress:
+
+- Save configuration audit snapshots without overwriting existing files.
 
 Milestone 59 is in progress:
 

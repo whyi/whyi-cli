@@ -1524,7 +1524,8 @@ configCommand
   .command("audit")
   .description("Audit effective team configuration and source lock")
   .option("--json", "Output configuration audit as JSON")
-  .action(async (options: { json?: boolean }) => {
+  .option("--save <file>", "Save audit JSON")
+  .action(async (options: { json?: boolean; save?: string }) => {
     try {
       const jsonOutput = options.json || process.argv.includes("--json");
       const effective = await loadEffectiveConfig();
@@ -1583,6 +1584,23 @@ configCommand
         sourceBundleSha256,
         violations,
       };
+      if (options.save) {
+        try {
+          await writeFile(
+            path.resolve(options.save),
+            `${JSON.stringify(audit, null, 2)}\n`,
+            { encoding: "utf8", flag: "wx" },
+          );
+          console.log(`Saved configuration audit: ${path.resolve(options.save)}`);
+        } catch (error) {
+          if (isFileSystemError(error) && error.code === "EEXIST") {
+            console.error("Error: Saved configuration audit already exists.");
+            process.exitCode = EXIT_CODES.conflict;
+            return;
+          }
+          throw error;
+        }
+      }
       if (jsonOutput) {
         console.log(JSON.stringify(audit, null, 2));
       } else {
