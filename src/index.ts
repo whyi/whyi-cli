@@ -7,7 +7,11 @@ import { Command, CommanderError } from "commander";
 import { getTemplate, listTemplates, registerTemplate } from "./template-registry.js";
 import { ConfigError, loadEffectiveConfig, type TeamPolicy } from "./config.js";
 import { loadLocalRecipes, LocalRecipeError } from "./local-recipe.js";
-import { RemoteSourceError, verifyRemoteSource } from "./remote-source.js";
+import {
+  RemoteSourceError,
+  verifyRemoteProvenance,
+  verifyRemoteSource,
+} from "./remote-source.js";
 import {
   PARTIAL_STATE_FILE,
   inspectLaunchTarget,
@@ -193,8 +197,11 @@ program
     }
   });
 
-program
+const sourceCommand = program
   .command("source")
+  .description("Verify and inspect remote recipe sources");
+
+sourceCommand
   .command("verify")
   .description("Verify an HTTPS remote source by SHA-256 without executing it")
   .argument("<url>", "HTTPS URL for the remote source")
@@ -205,6 +212,28 @@ program
       console.log(`Verified remote source: ${result.url}`);
       console.log(`SHA-256: ${result.sha256}`);
       console.log(`Bytes: ${result.bytes}`);
+    } catch (error) {
+      if (error instanceof RemoteSourceError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceCommand
+  .command("provenance")
+  .description("Verify a signed or verifiable remote source manifest")
+  .argument("<manifest>", "Path to a local JSON provenance manifest")
+  .action(async (manifestPath: string) => {
+    try {
+      const absolutePath = path.resolve(manifestPath);
+      const result = await verifyRemoteProvenance(absolutePath);
+      console.log(`Verified publisher: ${result.publisher}`);
+      console.log(`Verified source: ${result.url}`);
+      console.log(`SHA-256: ${result.sha256}`);
+      console.log(`Signed: ${result.signed ? "yes" : "no"}`);
     } catch (error) {
       if (error instanceof RemoteSourceError) {
         console.error(`Error: ${error.message}`);

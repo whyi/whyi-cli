@@ -1,4 +1,5 @@
-import { createHash } from "node:crypto";
+import { createHash, createPublicKey, verify as verifySignature } from "node:crypto";
+import { readFile } from "node:fs/promises";
 
 export interface RemoteSourceResult {
   url: string;
@@ -68,5 +69,119 @@ export async function verifyRemoteSource(
     sha256,
     bytes: bytes.byteLength,
     contentType: response.headers.get("content-type"),
+  };
+}
+
+export async function verifyRemoteProvenance(
+  manifestPath: string,
+  timeoutMs = 5000,
+): Promise<RemoteSourceResult & { publisher: string; cliMajor: number; signed: boolean }> {
+  let contents: string;
+  try {
+    contents = await readFile(manifestPath, "utf8");
+  } catch (error) {
+    throw new RemoteSourceError(
+      `Could not read provenance manifest: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(contents);
+  } catch (error) {
+    throw new RemoteSourceError(
+      `Invalid provenance manifest JSON: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new RemoteSourceError("Provenance manifest must be a JSON object.");
+  }
+  const manifest = parsed as Record<string, unknown>;
+  if (manifest.version !== 1) {
+    throw new RemoteSourceError(
+      `Unsupported provenance manifest version ${String(manifest.version)}.`,
+    );
+  }
+  if (typeof manifest.sourceUrl !== "string" || !manifest.sourceUrl) {
+    throw new RemoteSourceError('Provenance field "sourceUrl" must be a non-empty HTTPS URL.');
+  }
+  if (typeof manifest.sha256 !== "string") {
+    throw new RemoteSourceError('Provenance field "sha256" must be a string.');
+  }
+  if (typeof manifest.publisher !== "string" || !manifest.publisher.trim()) {
+    throw new RemoteSourceError('Provenance field "publisher" must be a non-empty string.');
+  }
+  if (
+    !manifest.compatibility ||
+    typeof manifest.compatibility !== "object" ||
+    Array.isArray(manifest.compatibility) ||
+    typeof (manifest.compatibility as Record<string, unknown>).cliMajor !== "number"
+  ) {
+    throw new RemoteSourceError(
+      'Provenance field "compatibility.cliMajor" must be a number.',
+    );
+  }
+
+  const compatibility = manifest.compatibility as Record<string, unknown>;
+  if (compatibility.cliMajor !== 0) {
+    throw new RemoteSourceError(
+      `Provenance compatibility.cliMajor ${String(compatibility.cliMajor)} is not supported by this CLI major.`,
+    );
+  }
+
+  const result = await verifyRemoteSource(
+    manifest.sourceUrl as string,
+    manifest.sha256 as string,
+    timeoutMs,
+  );
+
+  let signed = false;
+  if (manifest.signature !== undefined) {
+    if (
+      !manifest.signature ||
+      typeof manifest.signature !== "object" ||
+      Array.isArray(manifest.signature)
+    ) {
+      throw new RemoteSourceError("Provenance signature must be a JSON object.");
+    }
+    const signature = manifest.signature as Record<string, unknown>;
+    if (
+      signature.algorithm !== "ed25519" ||
+      typeof signature.publicKeyPem !== "string" ||
+      typeof signature.signatureBase64 !== "string"
+    ) {
+      throw new RemoteSourceError(
+        "Provenance signature must use algorithm ed25519 with publicKeyPem and signatureBase64.",
+      );
+    }
+
+    const payload = JSON.stringify({
+      version: manifest.version,
+      sourceUrl: manifest.sourceUrl,
+      sha256: manifest.sha256,
+      publisher: manifest.publisher,
+      compatibility,
+    });
+    let publicKey;
+    let signatureBytes;
+    try {
+      publicKey = createPublicKey(signature.publicKeyPem);
+      signatureBytes = Buffer.from(signature.signatureBase64, "base64");
+    } catch (error) {
+      throw new RemoteSourceError(
+        `Invalid Ed25519 provenance key or signature: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    if (!verifySignature(null, Buffer.from(payload, "utf8"), publicKey, signatureBytes)) {
+      throw new RemoteSourceError("Ed25519 provenance signature verification failed.");
+    }
+    signed = true;
+  }
+
+  return {
+    ...result,
+    publisher: (manifest.publisher as string).trim(),
+    cliMajor: compatibility.cliMajor as number,
+    signed,
   };
 }

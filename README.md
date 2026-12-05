@@ -159,6 +159,12 @@ Verify a remote source without executing or installing it:
 whyi source verify https://example.com/recipe.json --sha256 <64-character-sha256>
 ```
 
+Verify a provenance manifest without executing or installing it:
+
+```bash
+whyi source provenance ./provenance.json
+```
+
 Lifecycle commands recognize blog, static, API, and web projects from native
 `package.json` structure and do not add whyi metadata to the project.
 

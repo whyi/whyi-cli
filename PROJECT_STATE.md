@@ -115,6 +115,11 @@ Milestone 28 is complete:
 - Team policy supports approved templates and target-directory roots.
 - Policy violations are rejected before launch mutation.
 
+Milestone 30 is complete:
+
+- Provenance manifests verify HTTPS, SHA-256, publisher, and CLI compatibility.
+- Optional Ed25519 provenance signatures are cryptographically verified.
+
 Milestone 29 is complete:
 
 - `whyi config policy` reports effective policy and violations in text or JSON.

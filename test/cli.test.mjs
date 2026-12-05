@@ -437,6 +437,32 @@ test("remote source verification rejects insecure URLs and invalid digests", asy
   );
 });
 
+test("provenance manifest validates compatibility before remote retrieval", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-provenance-"));
+  const manifestPath = path.join(tempDirectory, "provenance.json");
+  try {
+    await writeFile(
+      manifestPath,
+      JSON.stringify({
+        version: 1,
+        sourceUrl: "https://example.com/recipe.json",
+        sha256: "a".repeat(64),
+        publisher: "Example",
+        compatibility: { cliMajor: 1 },
+      }),
+    );
+    const { verifyRemoteProvenance } = await import(
+      `../dist/remote-source.js?test=${Date.now()}`
+    );
+    await assert.rejects(
+      verifyRemoteProvenance(manifestPath, 100),
+      /not supported/,
+    );
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("doctor reports environment, templates, build, and configuration", async () => {
   const doctor = runCli(["doctor"]);
   assert.equal(doctor.status, 0, doctor.stderr);

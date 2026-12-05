@@ -18,6 +18,8 @@ The supported public contract includes:
 - `LocalRecipeError`
 - `loadLocalRecipes`
 - `PARTIAL_STATE_FILE`
+- `verifyRemoteSource`
+- `verifyRemoteProvenance`
 
 ## Local Recipe Manifest
 
