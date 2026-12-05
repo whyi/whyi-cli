@@ -505,6 +505,84 @@ sourceRegistryCommand
   });
 
 sourceRegistryCommand
+  .command("import")
+  .description("Import a source registry snapshot")
+  .argument("<file>", "JSON registry snapshot")
+  .option("--merge", "Merge entries into the existing registry")
+  .action(async (file: string, options: { merge?: boolean }) => {
+    try {
+      const snapshotPath = path.resolve(file);
+      const snapshot = JSON.parse(await readFile(snapshotPath, "utf8")) as unknown;
+      if (
+        !snapshot ||
+        typeof snapshot !== "object" ||
+        Array.isArray(snapshot)
+      ) {
+        throw new SourceRegistryError("Registry snapshot must be a JSON object.");
+      }
+      const object = snapshot as Record<string, unknown>;
+      if (object.version !== 1 || !Array.isArray(object.sources)) {
+        throw new SourceRegistryError(
+          "Registry snapshot must use version 1 and contain a sources array.",
+        );
+      }
+      const entries = object.sources as unknown[];
+      if (entries.length > 100) {
+        throw new SourceRegistryError(
+          "Registry snapshot cannot contain more than 100 sources.",
+        );
+      }
+      const existing = await readSourceRegistry();
+      if (!options.merge && existing.sources.length > 0) {
+        throw new SourceRegistryError(
+          "Source registry already exists. Re-run with --merge.",
+        );
+      }
+      for (const entry of entries) {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+          throw new SourceRegistryError("Registry snapshot contains an invalid source entry.");
+        }
+        const value = entry as Record<string, unknown>;
+        if (
+          typeof value.name !== "string" ||
+          typeof value.sourceUrl !== "string" ||
+          typeof value.sha256 !== "string" ||
+          typeof value.publisher !== "string" ||
+          typeof value.signed !== "boolean"
+        ) {
+          throw new SourceRegistryError(
+            "Registry snapshot contains incomplete source metadata.",
+          );
+        }
+        await addSourceRegistryEntry({
+          name: value.name,
+          sourceUrl: value.sourceUrl,
+          sha256: value.sha256,
+          publisher: value.publisher,
+          signed: value.signed,
+        });
+      }
+      console.log(`Imported ${entries.length} remote source registry entries.`);
+    } catch (error) {
+      if (
+        error instanceof SourceRegistryError ||
+        error instanceof SyntaxError
+      ) {
+        console.error(
+          `Error: ${error instanceof SyntaxError ? "Invalid registry snapshot JSON." : error.message}`,
+        );
+        process.exitCode =
+          error instanceof SourceRegistryError &&
+          error.message.includes("Re-run with --merge")
+            ? EXIT_CODES.usage
+            : EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+sourceRegistryCommand
   .command("export")
   .description("Export registered remote source metadata as JSON")
   .action(async () => {

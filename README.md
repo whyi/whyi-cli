@@ -199,6 +199,13 @@ Export a shareable JSON registry snapshot:
 whyi source registry export
 ```
 
+Import a snapshot into an empty registry or merge it explicitly:
+
+```bash
+whyi source registry import ./sources.snapshot.json
+whyi source registry import ./sources.snapshot.json --merge
+```
+
 Lifecycle commands recognize blog, static, API, and web projects from native
 `package.json` structure and do not add whyi metadata to the project.
 

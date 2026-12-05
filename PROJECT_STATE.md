@@ -148,6 +148,14 @@ Milestone 36 is complete:
 
 - `source registry export` emits a shareable JSON snapshot.
 
+Milestone 37 is complete:
+
+- `source registry import` validates snapshots and refuses overwrite unless `--merge` is explicit.
+
+Milestone 37 is in progress:
+
+- Import remote source snapshots with strict JSON validation and overwrite protection.
+
 Milestone 36 is in progress:
 
 - Export remote source registry metadata as a JSON snapshot.
