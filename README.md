@@ -64,12 +64,7 @@ Teams can also enforce launch policy:
     "targetDirectoryRoot": "./projects",
     "requireSignedRemoteSources": true,
     "sourceLockFile": "./sources.lock.json",
-    "sourceBundleFile": "./plans.bundle.json",
-    "auditBundleFile": "./audits.bundle.json",
-    "requireSignedAuditBundles": true,
-    "auditPublicKeyPemFile": "./audit-public-key.pem",
-    "auditKeyringFile": "./audit-keyring.json",
-    "auditChainFile": "./audit.chain.json"
+    "sourceBundleFile": "./plans.bundle.json"
   }
 }
 ```
@@ -146,12 +141,6 @@ Bundle saved configuration audits:
 whyi config bundle-audits ./left.json ./right.json --output ./audits.bundle.json
 ```
 
-Compare saved audit bundles:
-
-```bash
-whyi config compare-audit-bundles ./left.bundle.json ./right.bundle.json
-```
-
 Compare two saved audit snapshots:
 
 ```bash
@@ -162,44 +151,6 @@ Verify a bundle of saved configuration audits:
 
 ```bash
 whyi config verify-audit-bundle ./audits.bundle.json
-```
-
-Sign a saved configuration audit bundle:
-
-```bash
-whyi config sign-audit-bundle ./audits.bundle.json --private-key ./audit-private-key.pem --output ./audits.signed.bundle.json
-```
-
-Verify a signed bundle against a trusted public key:
-
-```bash
-whyi config verify-audit-bundle ./audits.signed.bundle.json --public-key ./audit-public-key.pem
-```
-
-Create and verify a named Ed25519 key ring:
-
-```bash
-whyi config create-audit-keyring --public-key ./audit-public-key.pem --key-id release-2026 --output ./audit-keyring.json
-whyi config sign-audit-bundle ./audits.bundle.json --private-key ./audit-private-key.pem --key-id release-2026 --output ./audits.signed.bundle.json
-whyi config verify-audit-bundle ./audits.signed.bundle.json --keyring ./audit-keyring.json
-whyi config rotate-audit-keyring ./audit-keyring.json --public-key ./audit-public-key-next.pem --key-id release-2027 --output ./audit-keyring.rotated.json
-```
-
-Verify or compare audit key rings:
-
-```bash
-whyi config verify-audit-keyring ./audit-keyring.json
-whyi config compare-audit-keyrings ./audit-keyring.json ./audit-keyring.rotated.json
-whyi config retire-audit-key ./audit-keyring.rotated.json --key-id release-2025 --output ./audit-keyring.retired.json
-whyi config audit-keyring-status ./audit-keyring.retired.json
-```
-
-Create and verify append-only configuration audit chains:
-
-```bash
-whyi config create-audit-chain ./left.json --output ./audit.chain.json
-whyi config append-audit-chain ./audit.chain.json ./right.json --output ./audit.chain.appended.json
-whyi config verify-audit-chain ./audit.chain.appended.json
 ```
 
 Verify a saved configuration audit fingerprint:

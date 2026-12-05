@@ -288,10 +288,6 @@ Milestone 71 is complete:
 
 - `whyi config bundle-audits` bundles saved effective config audits with checksums.
 
-Milestone 72 is in progress:
-
-- Verify config audit bundles, referenced audit fingerprints, and bundle checksums.
-
 Milestone 72 is complete:
 
 - Verify bundled config audit files and reject missing or tampered entries.
@@ -300,49 +296,10 @@ Milestone 73 is complete:
 
 - Compare saved config audit bundles and reject checksum mismatches.
 
-Milestone 74 is complete:
+Scope reset:
 
-- Team policy supports `auditBundleFile`.
-- Launch, validation, diagnostics, and audits reject missing or tampered audit bundles.
-- Team bootstrap discovers an existing `audits.bundle.json`.
-
-Milestone 75 is complete:
-
-- Ed25519 signatures are added to configuration audit bundles.
-- `whyi config sign-audit-bundle` creates signed bundle outputs.
-- Signed bundle verification accepts a trusted public key.
-- Team policy requires signed bundles and rejects mismatched trusted keys.
-
-Milestone 76 is complete:
-
-- Named Ed25519 keys include stable `keyId` fields.
-- `whyi config create-audit-keyring` creates a no-overwrite active-key ring.
-- Bundle verification supports `--keyring` and rejects unknown or inactive keys.
-- Team policy supports `auditKeyringFile` and team bootstrap discovers existing key rings.
-
-Milestone 77 is complete:
-
-- `whyi config rotate-audit-keyring` creates a rotated no-overwrite key ring.
-- Previous active keys are preserved with `active: false`.
-- Duplicate key IDs, invalid key-ring entries, and non-Ed25519 keys are rejected.
-
-Milestone 78 is complete:
-
-- Created and rotated audit key rings include deterministic SHA-256 checksums.
-- `whyi config verify-audit-keyring` validates structure and exactly one active Ed25519 key.
-- `whyi config compare-audit-keyrings` compares key-ring history deterministically.
-
-Milestone 79 is complete:
-
-- Effective configuration and team policy audits expose `auditKeyringValid`.
-- `whyi doctor`, launch validation, and configuration validation enforce key-ring validity.
-- `whyi config retire-audit-key` and `audit-keyring-status` preserve and report key history.
-
-Milestone 80 is complete:
-
-- `create-audit-chain` and `append-audit-chain` create linked SHA-256 chain entries.
-- `verify-audit-chain` verifies sequence, continuity, entry hashes, and audit fingerprints.
-- Team policy and team bootstrap support `auditChainFile`.
+- The project is intentionally focused again on simple project template bootstrapping.
+- Enterprise team audit-chain, key-ring, signing, and retirement backlog entries are removed from the active roadmap.
 
 Milestone 69 is complete:
 

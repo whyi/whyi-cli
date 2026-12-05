@@ -24,11 +24,6 @@ export interface TeamPolicy {
   requireSignedRemoteSources?: boolean;
   sourceLockFile?: string;
   sourceBundleFile?: string;
-  auditBundleFile?: string;
-  requireSignedAuditBundles?: boolean;
-  auditPublicKeyPemFile?: string;
-  auditKeyringFile?: string;
-  auditChainFile?: string;
 }
 
 export async function loadEffectiveConfig(
@@ -189,11 +184,6 @@ async function mergeConfigFile(
       "requireSignedRemoteSources",
       "sourceLockFile",
       "sourceBundleFile",
-      "auditBundleFile",
-      "requireSignedAuditBundles",
-      "auditPublicKeyPemFile",
-      "auditKeyringFile",
-      "auditChainFile",
     ]);
     const unknownPolicyKey = Object.keys(policyObject).find(
       (key) => !allowedPolicyKeys.has(key),
@@ -266,63 +256,6 @@ async function mergeConfigFile(
         filePath,
       );
     }
-    if (
-      policyObject.auditBundleFile !== undefined &&
-      (
-        typeof policyObject.auditBundleFile !== "string" ||
-        policyObject.auditBundleFile.trim() === ""
-      )
-    ) {
-      throw new ConfigError(
-        `Configuration field "policy.auditBundleFile" at ${filePath} must be a non-empty string.`,
-        filePath,
-      );
-    }
-    if (
-      policyObject.requireSignedAuditBundles !== undefined &&
-      typeof policyObject.requireSignedAuditBundles !== "boolean"
-    ) {
-      throw new ConfigError(
-        `Configuration field "policy.requireSignedAuditBundles" at ${filePath} must be a boolean.`,
-        filePath,
-      );
-    }
-    if (
-      policyObject.auditPublicKeyPemFile !== undefined &&
-      (
-        typeof policyObject.auditPublicKeyPemFile !== "string" ||
-        policyObject.auditPublicKeyPemFile.trim() === ""
-      )
-    ) {
-      throw new ConfigError(
-        `Configuration field "policy.auditPublicKeyPemFile" at ${filePath} must be a non-empty string.`,
-        filePath,
-      );
-    }
-    if (
-      policyObject.auditKeyringFile !== undefined &&
-      (
-        typeof policyObject.auditKeyringFile !== "string" ||
-        policyObject.auditKeyringFile.trim() === ""
-      )
-    ) {
-      throw new ConfigError(
-        `Configuration field "policy.auditKeyringFile" at ${filePath} must be a non-empty string.`,
-        filePath,
-      );
-    }
-    if (
-      policyObject.auditChainFile !== undefined &&
-      (
-        typeof policyObject.auditChainFile !== "string" ||
-        policyObject.auditChainFile.trim() === ""
-      )
-    ) {
-      throw new ConfigError(
-        `Configuration field "policy.auditChainFile" at ${filePath} must be a non-empty string.`,
-        filePath,
-      );
-    }
 
     policy = {
       approvedTemplates:
@@ -343,24 +276,6 @@ async function mergeConfigFile(
       sourceBundleFile:
         policyObject.sourceBundleFile !== undefined
           ? path.resolve(baseDirectory, policyObject.sourceBundleFile as string)
-          : undefined,
-      auditBundleFile:
-        policyObject.auditBundleFile !== undefined
-          ? path.resolve(baseDirectory, policyObject.auditBundleFile as string)
-          : undefined,
-      requireSignedAuditBundles:
-        policyObject.requireSignedAuditBundles as boolean | undefined,
-      auditPublicKeyPemFile:
-        policyObject.auditPublicKeyPemFile !== undefined
-          ? path.resolve(baseDirectory, policyObject.auditPublicKeyPemFile as string)
-          : undefined,
-      auditKeyringFile:
-        policyObject.auditKeyringFile !== undefined
-          ? path.resolve(baseDirectory, policyObject.auditKeyringFile as string)
-          : undefined,
-      auditChainFile:
-        policyObject.auditChainFile !== undefined
-          ? path.resolve(baseDirectory, policyObject.auditChainFile as string)
           : undefined,
     };
   }
