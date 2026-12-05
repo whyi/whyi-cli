@@ -673,6 +673,42 @@ test("config validate rejects an unknown effective template", async () => {
   }
 });
 
+test("config migrate preview identifies legacy keys without changing files", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-migrate-"));
+  const configPath = path.join(tempDirectory, ".whyi.json");
+
+  try {
+    await writeFile(
+      configPath,
+      JSON.stringify({
+        template: "web",
+        directory: "./site",
+        launch: { defaultTemplate: "static" },
+      }),
+    );
+
+    const refused = runCli(["config", "migrate"], process.env, tempDirectory);
+    assert.equal(refused.status, 2);
+    assert.match(refused.stderr, /Re-run with --dry-run/);
+
+    const preview = runCli(
+      ["config", "migrate", "--dry-run"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(preview.status, 0, preview.stderr);
+    assert.match(preview.stdout, /replace alias "template"/);
+    assert.match(preview.stdout, /replace alias "directory"/);
+    assert.match(preview.stdout, /flatten supported "launch" fields/);
+    assert.match(preview.stdout, /no files changed/);
+
+    const unchanged = JSON.parse(await readFile(configPath, "utf8"));
+    assert.equal(unchanged.template, "web");
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("governed local recipe loads without discovery-time code execution", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-local-recipe-"));
   const recipeDirectory = path.join(tempDirectory, ".whyi", "recipes");

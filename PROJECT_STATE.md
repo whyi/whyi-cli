@@ -105,6 +105,11 @@ Milestone 26 is complete:
 - `whyi config validate` checks effective configuration and registered template defaults.
 - `whyi config init --team` creates `.whyi/team.json` safely without overwriting existing configuration.
 
+Milestone 27 is complete:
+
+- `whyi config migrate --dry-run` previews legacy aliases and missing version fields.
+- Migration preview never edits configuration files.
+
 ### Milestone 27: Configuration Migration Preview
 
 - Detect legacy configuration keys and missing version fields.
@@ -462,3 +467,27 @@ The MVP is complete. The following milestones extend whyi only after each previo
 - Verify the published page loads its GIF and stylesheet correctly.
 - **Depends on:** Milestone 14.
 - **Exit criteria:** `https://www.whyi.net/cli` is publicly reachable and links to the source and release.
+
+### Milestone 26: Team Configuration Integrity
+
+- Add effective configuration validation and safe team bootstrap.
+- Prevent overwriting existing team configuration.
+- Report the source of effective defaults and unknown templates.
+- **Depends on:** Milestone 25.
+- **Exit criteria:** Teams can validate or initialize configuration without unsafe mutation.
+
+### Milestone 27: Configuration Migration Preview
+
+- Detect legacy aliases, missing version fields, and nested launch settings.
+- Provide a read-only migration preview.
+- Preserve team, personal, environment, and explicit-command precedence.
+- **Depends on:** Milestone 26.
+- **Exit criteria:** Migration plans are explicit and do not change configuration files.
+
+### Milestone 28: Team Policy Enforcement
+
+- Add optional team policy fields for approved templates and target constraints.
+- Reject personal overrides that violate team policy before launch.
+- Report the effective policy source and remediation.
+- **Depends on:** Milestone 27.
+- **Exit criteria:** Team policy is checked before mutation and personal overrides remain explicit.

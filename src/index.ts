@@ -361,6 +361,93 @@ configCommand
     console.log(`Initialized team configuration: ${teamConfigPath}`);
   });
 
+configCommand
+  .command("migrate")
+  .description("Preview configuration migration without changing files")
+  .option("--dry-run", "Print the migration plan only")
+  .action(async (options: { dryRun?: boolean }) => {
+    if (!options.dryRun) {
+      console.error(
+        "Error: Configuration migration is read-only. Re-run with --dry-run.",
+      );
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
+
+    const candidates = [
+      path.join(process.cwd(), ".whyi.json"),
+      path.join(process.cwd(), ".whyi", "team.json"),
+    ];
+    let findings = 0;
+    for (const configPath of candidates) {
+      let contents: string;
+      try {
+        contents = await readFile(configPath, "utf8");
+      } catch (error) {
+        if (isFileSystemError(error) && error.code === "ENOENT") {
+          continue;
+        }
+        throw error;
+      }
+
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(contents);
+      } catch (error) {
+        console.log(
+          `- ${configPath}: invalid JSON; manual review required`,
+        );
+        findings += 1;
+        continue;
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        console.log(
+          `- ${configPath}: expected a JSON object; manual review required`,
+        );
+        findings += 1;
+        continue;
+      }
+
+      const object = parsed as Record<string, unknown>;
+      const changes: string[] = [];
+      if (object.version !== 1) {
+        changes.push(
+          object.version === undefined
+            ? 'add "version": 1'
+            : `replace unsupported version ${String(object.version)} with 1`,
+        );
+      }
+      if (typeof object.template === "string") {
+        changes.push('replace alias "template" with "defaultTemplate"');
+      }
+      if (typeof object.directory === "string") {
+        changes.push('replace alias "directory" with "targetDirectory"');
+      }
+      if (
+        object.launch &&
+        typeof object.launch === "object" &&
+        !Array.isArray(object.launch)
+      ) {
+        changes.push('flatten supported "launch" fields to top level');
+      }
+      if (changes.length === 0) {
+        console.log(`- ${configPath}: no migration needed`);
+      } else {
+        findings += changes.length;
+        console.log(`- ${configPath}:`);
+        for (const change of changes) {
+          console.log(`  - ${change}`);
+        }
+      }
+    }
+
+    console.log(
+      findings === 0
+        ? "Migration preview: no configuration migration needed."
+        : "Migration preview: no files changed; apply changes explicitly in a future migration.",
+    );
+  });
+
 startCommand
   .command("blog")
   .description("Create and validate a static Astro blog")

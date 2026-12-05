@@ -91,6 +91,12 @@ whyi config validate
 whyi config init --team
 ```
 
+Preview legacy configuration migration without editing files:
+
+```bash
+whyi config migrate --dry-run
+```
+
 ## Local recipes
 
 Add governed local recipes under `.whyi/recipes.json`:
