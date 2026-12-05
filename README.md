@@ -68,7 +68,8 @@ Teams can also enforce launch policy:
     "auditBundleFile": "./audits.bundle.json",
     "requireSignedAuditBundles": true,
     "auditPublicKeyPemFile": "./audit-public-key.pem",
-    "auditKeyringFile": "./audit-keyring.json"
+    "auditKeyringFile": "./audit-keyring.json",
+    "auditChainFile": "./audit.chain.json"
   }
 }
 ```
@@ -191,6 +192,14 @@ whyi config verify-audit-keyring ./audit-keyring.json
 whyi config compare-audit-keyrings ./audit-keyring.json ./audit-keyring.rotated.json
 whyi config retire-audit-key ./audit-keyring.rotated.json --key-id release-2025 --output ./audit-keyring.retired.json
 whyi config audit-keyring-status ./audit-keyring.retired.json
+```
+
+Create and verify append-only configuration audit chains:
+
+```bash
+whyi config create-audit-chain ./left.json --output ./audit.chain.json
+whyi config append-audit-chain ./audit.chain.json ./right.json --output ./audit.chain.appended.json
+whyi config verify-audit-chain ./audit.chain.appended.json
 ```
 
 Verify a saved configuration audit fingerprint:

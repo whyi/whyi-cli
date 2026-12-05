@@ -1963,6 +1963,41 @@ test("config audit key retirement preserves history and reports status", async (
   }
 });
 
+test("config audit chains verify continuity and referenced fingerprints", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-chain-"));
+  try {
+    const { createHash } = await import("node:crypto");
+    const makeAudit = async (file, template) => {
+      const payload = { defaultTemplate: template };
+      const fingerprint = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+      await writeFile(path.join(tempDirectory, file), JSON.stringify({ ...payload, fingerprint }));
+    };
+    await makeAudit("left.json", "blog");
+    await makeAudit("right.json", "static");
+    const created = runCli(
+      ["config", "create-audit-chain", "left.json", "--output", "audit.chain.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(created.status, 0, created.stderr);
+    const appended = runCli(
+      ["config", "append-audit-chain", "audit.chain.json", "right.json", "--output", "audit.chain.appended.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(appended.status, 0, appended.stderr);
+    const verified = runCli(
+      ["config", "verify-audit-chain", "audit.chain.appended.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.match(verified.stdout, /audit chain verified/i);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("config audit key rings verify checksums and compare deterministically", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-audit-keyring-verify-"));
   try {

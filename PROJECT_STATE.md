@@ -338,6 +338,12 @@ Milestone 79 is complete:
 - `whyi doctor`, launch validation, and configuration validation enforce key-ring validity.
 - `whyi config retire-audit-key` and `audit-keyring-status` preserve and report key history.
 
+Milestone 80 is complete:
+
+- `create-audit-chain` and `append-audit-chain` create linked SHA-256 chain entries.
+- `verify-audit-chain` verifies sequence, continuity, entry hashes, and audit fingerprints.
+- Team policy and team bootstrap support `auditChainFile`.
+
 Milestone 69 is complete:
 
 - `whyi config verify-audit <file>` verifies saved audit fingerprints and rejects tampering.

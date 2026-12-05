@@ -163,15 +163,27 @@ async function diagnoseEnvironment(): Promise<void> {
         process.exitCode = EXIT_CODES.conflict;
         return;
       }
-      if (!(await validateAuditKeyring(effective.teamPolicy))) {
+      if (!(await validateAuditChain(effective.teamPolicy))) {
         process.exitCode = EXIT_CODES.conflict;
         return;
       }
       if (!(await validateAuditKeyring(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (!(await validateAuditChain(effective.teamPolicy))) {
         process.exitCode = EXIT_CODES.conflict;
         return;
       }
       if (!(await validateConfigAuditBundle(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (!(await validateAuditKeyring(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (!(await validateAuditChain(effective.teamPolicy))) {
         process.exitCode = EXIT_CODES.conflict;
         return;
       }
@@ -1417,6 +1429,7 @@ configCommand
     const auditBundlePath = path.join(process.cwd(), "audits.bundle.json");
     const auditPublicKeyPath = path.join(process.cwd(), "audit-public-key.pem");
     const auditKeyringPath = path.join(process.cwd(), "audit-keyring.json");
+    const auditChainPath = path.join(process.cwd(), "audit.chain.json");
     await mkdir(teamDirectory, { recursive: true });
     try {
       let lockConfigured = false;
@@ -1454,6 +1467,13 @@ configCommand
       } catch {
         auditKeyringConfigured = false;
       }
+      let auditChainConfigured = false;
+      try {
+        await lstat(auditChainPath);
+        auditChainConfigured = true;
+      } catch {
+        auditChainConfigured = false;
+      }
       const teamContent: Record<string, unknown> = {
         version: 1,
         defaultTemplate: "blog",
@@ -1487,6 +1507,12 @@ configCommand
           ...(teamContent.policy as Record<string, unknown> | undefined),
           auditKeyringFile: "audit-keyring.json",
           requireSignedAuditBundles: true,
+        };
+      }
+      if (auditChainConfigured) {
+        teamContent.policy = {
+          ...(teamContent.policy as Record<string, unknown> | undefined),
+          auditChainFile: "audit.chain.json",
         };
       }
       await writeFile(
@@ -2007,6 +2033,211 @@ configCommand
       if (isFileSystemError(error) && error.code === "EEXIST") {
         console.error("Error: Retired configuration audit key ring output already exists.");
         process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
+  .command("create-audit-chain")
+  .description("Create an append-only configuration audit chain")
+  .argument("<audit>", "Saved configuration audit JSON")
+  .requiredOption("--output <file>", "Audit chain JSON")
+  .action(async (auditFile: string, options: { output: string }) => {
+    try {
+      const auditPath = path.resolve(auditFile);
+      const audit = JSON.parse(await readFile(auditPath, "utf8")) as Record<string, unknown>;
+      if (typeof audit.fingerprint !== "string") {
+        throw new ConfigError("Configuration audit does not contain a fingerprint.", auditPath);
+      }
+      const previousSha256 = "0".repeat(64);
+      const entry = {
+        sequence: 1,
+        file: path.basename(auditPath),
+        fingerprint: audit.fingerprint,
+        previousSha256,
+        sha256: "",
+      };
+      entry.sha256 = createHash("sha256")
+        .update(JSON.stringify({
+          sequence: entry.sequence,
+          file: entry.file,
+          fingerprint: entry.fingerprint,
+          previousSha256: entry.previousSha256,
+        }))
+        .digest("hex");
+      const chain = { version: 1, sha256: entry.sha256, entries: [entry] };
+      await writeFile(
+        path.resolve(options.output),
+        `${JSON.stringify(chain, null, 2)}\n`,
+        { encoding: "utf8", flag: "wx" },
+      );
+      console.log(`Created configuration audit chain: ${path.resolve(options.output)}`);
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        console.error("Error: Invalid configuration audit JSON.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (isFileSystemError(error) && error.code === "EEXIST") {
+        console.error("Error: Configuration audit chain output already exists.");
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
+  .command("append-audit-chain")
+  .description("Append a saved configuration audit to an audit chain")
+  .argument("<chain>", "Existing audit chain JSON")
+  .argument("<audit>", "Saved configuration audit JSON")
+  .requiredOption("--output <file>", "Appended chain JSON")
+  .action(async (chainFile: string, auditFile: string, options: { output: string }) => {
+    try {
+      const chainPath = path.resolve(chainFile);
+      const chain = JSON.parse(await readFile(chainPath, "utf8")) as Record<string, unknown>;
+      if (chain.version !== 1 || !Array.isArray(chain.entries)) {
+        throw new ConfigError("Configuration audit chain must contain version 1 and entries.", chainPath);
+      }
+      const auditPath = path.resolve(auditFile);
+      const audit = JSON.parse(await readFile(auditPath, "utf8")) as Record<string, unknown>;
+      if (typeof audit.fingerprint !== "string") {
+        throw new ConfigError("Configuration audit does not contain a fingerprint.", auditPath);
+      }
+      const entries = chain.entries as Record<string, unknown>[];
+      const previous = entries.at(-1);
+      if (!previous || typeof previous.sha256 !== "string") {
+        throw new ConfigError("Configuration audit chain has no valid chain tip.", chainPath);
+      }
+      const entry = {
+        sequence: entries.length + 1,
+        file: path.basename(auditPath),
+        fingerprint: audit.fingerprint,
+        previousSha256: previous.sha256,
+        sha256: "",
+      };
+      entry.sha256 = createHash("sha256")
+        .update(JSON.stringify({
+          sequence: entry.sequence,
+          file: entry.file,
+          fingerprint: entry.fingerprint,
+          previousSha256: entry.previousSha256,
+        }))
+        .digest("hex");
+      const appended = {
+        version: 1,
+        sha256: entry.sha256,
+        entries: [...entries, entry],
+      };
+      await writeFile(
+        path.resolve(options.output),
+        `${JSON.stringify(appended, null, 2)}\n`,
+        { encoding: "utf8", flag: "wx" },
+      );
+      console.log(`Appended configuration audit chain: ${path.resolve(options.output)}`);
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        console.error("Error: Invalid audit chain or audit JSON.");
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (isFileSystemError(error) && error.code === "EEXIST") {
+        console.error("Error: Appended configuration audit chain output already exists.");
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      if (error instanceof ConfigError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      throw error;
+    }
+  });
+
+configCommand
+  .command("verify-audit-chain")
+  .description("Verify an append-only configuration audit chain")
+  .argument("<chain>", "Audit chain JSON")
+  .action(async (chainFile: string) => {
+    try {
+      const chainPath = path.resolve(chainFile);
+      const chain = JSON.parse(await readFile(chainPath, "utf8")) as Record<string, unknown>;
+      if (
+        chain.version !== 1 ||
+        typeof chain.sha256 !== "string" ||
+        !Array.isArray(chain.entries) ||
+        chain.entries.length === 0
+      ) {
+        throw new ConfigError("Configuration audit chain must contain version 1, sha256, and entries.", chainPath);
+      }
+      let previousSha256 = "0".repeat(64);
+      for (let index = 0; index < chain.entries.length; index += 1) {
+        const entry = chain.entries[index];
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+          throw new ConfigError("Configuration audit chain contains an invalid entry.", chainPath);
+        }
+        const value = entry as Record<string, unknown>;
+        if (
+          value.sequence !== index + 1 ||
+          typeof value.file !== "string" ||
+          typeof value.fingerprint !== "string" ||
+          typeof value.previousSha256 !== "string" ||
+          typeof value.sha256 !== "string"
+        ) {
+          throw new ConfigError("Configuration audit chain contains an invalid entry.", chainPath);
+        }
+        if (value.previousSha256 !== previousSha256) {
+          throw new ConfigError("Configuration audit chain continuity mismatch.", chainPath);
+        }
+        const payload = JSON.stringify({
+          sequence: value.sequence,
+          file: value.file,
+          fingerprint: value.fingerprint,
+          previousSha256: value.previousSha256,
+        });
+        const sha256 = createHash("sha256").update(payload).digest("hex");
+        if (value.sha256 !== sha256) {
+          throw new ConfigError("Configuration audit chain entry checksum mismatch.", chainPath);
+        }
+        const auditPath = path.resolve(path.dirname(chainPath), value.file as string);
+        const audit = JSON.parse(await readFile(auditPath, "utf8")) as Record<string, unknown>;
+        if (typeof audit.fingerprint !== "string") {
+          throw new ConfigError("Configuration audit chain audit lacks a fingerprint.", chainPath);
+        }
+        const { fingerprint, ...auditPayload } = audit;
+        const auditFingerprint = createHash("sha256")
+          .update(JSON.stringify(auditPayload))
+          .digest("hex");
+        if (
+          fingerprint !== auditFingerprint ||
+          fingerprint !== value.fingerprint
+        ) {
+          throw new ConfigError("Configuration audit chain audit fingerprint mismatch.", chainPath);
+        }
+        previousSha256 = sha256;
+      }
+      if (chain.sha256 !== previousSha256) {
+        throw new ConfigError("Configuration audit chain tip mismatch.", chainPath);
+      }
+      console.log("Configuration audit chain verified.");
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        console.error("Error: Invalid audit chain or audit JSON.");
+        process.exitCode = EXIT_CODES.validation;
         return;
       }
       if (error instanceof ConfigError) {
@@ -2543,6 +2774,11 @@ configCommand
       if (!auditKeyringValid) {
         violations.push("audit-keyring");
       }
+      const auditChainValid =
+        await validateAuditChain(effective.teamPolicy);
+      if (!auditChainValid) {
+        violations.push("audit-chain");
+      }
       let sourceBundleSha256: string | null = null;
       if (effective.teamPolicy?.sourceBundleFile) {
         try {
@@ -2565,6 +2801,7 @@ configCommand
         sourceBundleValid: bundleValid,
         auditBundleValid,
         auditKeyringValid,
+        auditChainValid,
         sourceBundleSha256,
         violations,
       };
@@ -2601,6 +2838,7 @@ configCommand
         console.log(`Source bundle valid: ${bundleValid ? "yes" : "no"}`);
         console.log(`Audit bundle valid: ${auditBundleValid ? "yes" : "no"}`);
         console.log(`Audit key ring valid: ${auditKeyringValid ? "yes" : "no"}`);
+        console.log(`Audit chain valid: ${auditChainValid ? "yes" : "no"}`);
         if (sourceBundleSha256) {
           console.log(`Source bundle SHA-256: ${sourceBundleSha256}`);
         }
@@ -2670,6 +2908,10 @@ configCommand
       if (!auditKeyringValid) {
         violations.push("audit-keyring");
       }
+      const auditChainValid = await validateAuditChain(policy);
+      if (!auditChainValid) {
+        violations.push("audit-chain");
+      }
       let sourceBundleSha256: string | null = null;
       if (policy?.sourceBundleFile) {
         try {
@@ -2695,6 +2937,7 @@ configCommand
         sourceBundleValid: bundleValid,
         auditBundleValid,
         auditKeyringValid,
+        auditChainValid,
         sourceBundleSha256,
         effectiveTemplate: template,
         effectiveTargetDirectory: targetDirectory ?? null,
@@ -3516,6 +3759,60 @@ function validateTeamPolicy(
   }
 
   return true;
+}
+
+async function validateAuditChain(
+  policy: TeamPolicy | null,
+): Promise<boolean> {
+  if (!policy?.auditChainFile) {
+    return true;
+  }
+  try {
+    const chainPath = policy.auditChainFile;
+    const chain = JSON.parse(
+      await readFile(chainPath, "utf8"),
+    ) as Record<string, unknown>;
+    if (
+      chain.version !== 1 ||
+      typeof chain.sha256 !== "string" ||
+      !Array.isArray(chain.entries) ||
+      chain.entries.length === 0
+    ) {
+      return false;
+    }
+    let previousSha256 = "0".repeat(64);
+    for (let index = 0; index < chain.entries.length; index += 1) {
+      const entry = chain.entries[index];
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        return false;
+      }
+      const value = entry as Record<string, unknown>;
+      if (
+        value.sequence !== index + 1 ||
+        typeof value.file !== "string" ||
+        typeof value.fingerprint !== "string" ||
+        typeof value.previousSha256 !== "string" ||
+        typeof value.sha256 !== "string" ||
+        value.previousSha256 !== previousSha256
+      ) {
+        return false;
+      }
+      const payload = JSON.stringify({
+        sequence: value.sequence,
+        file: value.file,
+        fingerprint: value.fingerprint,
+        previousSha256: value.previousSha256,
+      });
+      const sha256 = createHash("sha256").update(payload).digest("hex");
+      if (value.sha256 !== sha256) {
+        return false;
+      }
+      previousSha256 = sha256;
+    }
+    return chain.sha256 === previousSha256;
+  } catch {
+    return false;
+  }
 }
 
 async function validateAuditKeyring(
