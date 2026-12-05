@@ -1378,6 +1378,7 @@ configCommand
     const teamDirectory = path.join(process.cwd(), ".whyi");
     const teamConfigPath = path.join(teamDirectory, "team.json");
     const lockPath = path.join(process.cwd(), "sources.lock.json");
+    const bundlePath = path.join(process.cwd(), "plans.bundle.json");
     await mkdir(teamDirectory, { recursive: true });
     try {
       let lockConfigured = false;
@@ -1387,6 +1388,13 @@ configCommand
       } catch {
         lockConfigured = false;
       }
+      let bundleConfigured = false;
+      try {
+        await lstat(bundlePath);
+        bundleConfigured = true;
+      } catch {
+        bundleConfigured = false;
+      }
       const teamContent: Record<string, unknown> = {
         version: 1,
         defaultTemplate: "blog",
@@ -1394,6 +1402,12 @@ configCommand
       if (lockConfigured) {
         teamContent.policy = {
           sourceLockFile: "sources.lock.json",
+        };
+      }
+      if (bundleConfigured) {
+        teamContent.policy = {
+          ...(teamContent.policy as Record<string, unknown> | undefined),
+          sourceBundleFile: "plans.bundle.json",
         };
       }
       await writeFile(

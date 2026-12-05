@@ -107,6 +107,7 @@ whyi config init --team
 ```
 
 If `sources.lock.json` already exists, team bootstrap adds it as `policy.sourceLockFile`.
+If `plans.bundle.json` also exists, team bootstrap adds `policy.sourceBundleFile`.
 
 Audit effective team policy:
 

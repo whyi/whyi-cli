@@ -248,6 +248,14 @@ Milestone 61 is complete:
 
 - `whyi config audit` reports source bundle validity and violations.
 
+Milestone 62 is complete:
+
+- Team bootstrap detects existing source lock and source bundle files.
+
+Milestone 62 is in progress:
+
+- Team bootstrap detects existing source lock and source bundle files.
+
 Milestone 61 is in progress:
 
 - Include source bundle validity in `whyi config audit`.
