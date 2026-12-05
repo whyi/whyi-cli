@@ -481,6 +481,45 @@ test("local configuration supplies defaults and effective configuration is repor
   }
 });
 
+test("team configuration provides repository defaults below personal configuration", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-team-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "team.json"),
+      JSON.stringify({
+        version: 1,
+        defaultTemplate: "static",
+        targetDirectory: "team-site",
+      }),
+    );
+    const team = runCli(["config", "--json"], process.env, tempDirectory);
+    assert.equal(team.status, 0, team.stderr);
+    const effective = JSON.parse(team.stdout);
+    assert.equal(effective.defaultTemplate, "static");
+    assert.equal(effective.targetDirectory, path.join(tempDirectory, "team-site"));
+    assert.equal(effective.sources.defaultTemplate.kind, "team");
+    assert.equal(effective.sources.targetDirectory.kind, "team");
+
+    await writeFile(
+      path.join(tempDirectory, ".whyi.json"),
+      JSON.stringify({
+        version: 1,
+        defaultTemplate: "api",
+        targetDirectory: "personal-api",
+      }),
+    );
+    const personal = runCli(["config", "--json"], process.env, tempDirectory);
+    assert.equal(personal.status, 0, personal.stderr);
+    const overridden = JSON.parse(personal.stdout);
+    assert.equal(overridden.defaultTemplate, "api");
+    assert.equal(overridden.targetDirectory, path.join(tempDirectory, "personal-api"));
+    assert.equal(overridden.sources.defaultTemplate.kind, "local");
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("explicit directory overrides local configuration and invalid JSON fails safely", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-config-"));
   const explicitDirectory = path.join(tempDirectory, "explicit-site");

@@ -8,7 +8,7 @@ export interface WhyiConfig {
 }
 
 export interface ConfigSource {
-  kind: "built-in" | "user" | "local" | "environment";
+  kind: "built-in" | "user" | "team" | "local" | "environment";
   path?: string;
 }
 
@@ -38,6 +38,9 @@ export async function loadEffectiveConfig(
     result,
     sources,
   );
+
+  const teamConfigPath = path.join(cwd, ".whyi", "team.json");
+  await mergeConfigFile(teamConfigPath, "team", cwd, result, sources);
 
   const localConfigPath = path.join(cwd, ".whyi.json");
   await mergeConfigFile(localConfigPath, "local", cwd, result, sources);

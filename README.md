@@ -51,6 +51,9 @@ Project-local values override user values. `WHYI_CONFIG_PATH` or `WHYI_CONFIG` c
 select another JSON file for the current process. An explicit command directory
 always overrides the configured target directory.
 
+Teams can commit `.whyi/team.json`. Precedence is built-in, user, team, project-local,
+environment, then explicit command options. Generated projects do not require whyi metadata.
+
 View the effective configuration:
 
 ```bash

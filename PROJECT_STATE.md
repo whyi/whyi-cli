@@ -210,6 +210,11 @@ Milestone 22 is complete:
 
 - HTTPS remote source verification requires an exact SHA-256 digest and performs no execution.
 
+Milestone 23 is complete:
+
+- Repository `.whyi/team.json` supplies team defaults.
+- Personal `.whyi.json` overrides team values, and generated projects remain metadata-free.
+
 Milestone 19 is complete:
 
 - `whyi build [directory]` runs a recognized project's native build script.
