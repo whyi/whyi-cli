@@ -758,13 +758,14 @@ sourceRegistryCommand
   .argument("[directory]", "Target directory")
   .option("--dry-run", "Print the resolved launch plan only")
   .option("--plan-json", "Print the resolved launch plan as JSON")
+  .option("--save-plan <file>", "Save the launch plan JSON")
   .action(async (
     name: string,
     directory: string | undefined,
-    options: { dryRun?: boolean; planJson?: boolean },
+    options: { dryRun?: boolean; planJson?: boolean; savePlan?: string },
   ) => {
     const planJson = options.planJson || process.argv.includes("--plan-json");
-    if (!options.dryRun && !planJson) {
+    if (!options.dryRun && !planJson && !options.savePlan) {
       console.error(
         "Error: Remote source launch planning requires --dry-run.",
       );
@@ -823,20 +824,29 @@ sourceRegistryCommand
       const fingerprint = createHash("sha256")
         .update(fingerprintPayload)
         .digest("hex");
+      const plan = {
+        source: source.name,
+        recipeName: source.recipeName ?? null,
+        targetDirectory,
+        targetState,
+        publisher: source.publisher,
+        url: source.sourceUrl,
+        sha256: source.sha256,
+        signed: source.signed,
+        fingerprint,
+        dryRun: true,
+        mutation: false,
+      };
+      if (options.savePlan) {
+        await writeFile(
+          path.resolve(options.savePlan),
+          `${JSON.stringify(plan, null, 2)}\n`,
+          { encoding: "utf8", flag: "wx" },
+        );
+        console.log(`Saved source launch plan: ${path.resolve(options.savePlan)}`);
+      }
       if (planJson) {
-        console.log(JSON.stringify({
-          source: source.name,
-          recipeName: source.recipeName ?? null,
-          targetDirectory,
-          targetState,
-          publisher: source.publisher,
-          url: source.sourceUrl,
-          sha256: source.sha256,
-          signed: source.signed,
-          fingerprint,
-          dryRun: true,
-          mutation: false,
-        }, null, 2));
+        console.log(JSON.stringify(plan, null, 2));
         return;
       }
       console.log(`Remote launch plan: ${source.name}`);
@@ -849,6 +859,11 @@ sourceRegistryCommand
       console.log(`Signed: ${source.signed ? "yes" : "no"}`);
       console.log("Dry run: no files or dependencies were changed.");
     } catch (error) {
+      if (isFileSystemError(error) && error.code === "EEXIST") {
+        console.error("Error: Saved source launch plan already exists.");
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
       if (error instanceof SourceRegistryError) {
         console.error(`Error: ${error.message}`);
         process.exitCode = EXIT_CODES.validation;

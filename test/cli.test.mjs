@@ -707,6 +707,13 @@ test("source registry launch produces a lock-safe dry-run plan", async () => {
     assert.equal(plan.targetState, "missing");
     assert.equal(plan.dryRun, true);
     assert.equal(plan.mutation, false);
+    const saved = runCli(
+      ["source", "registry", "launch", "trusted", "project-output", "--save-plan", "launch-plan.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(saved.status, 0, saved.stderr);
+    assert.match(saved.stdout, /Saved source launch plan/);
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }

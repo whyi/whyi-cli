@@ -252,6 +252,12 @@ Add an explicit target directory to the source launch plan:
 whyi source registry launch trusted ./my-project --plan-json
 ```
 
+Save a launch plan JSON without overwriting existing files:
+
+```bash
+whyi source registry launch trusted ./my-project --save-plan ./launch-plan.json
+```
+
 Source resolution is blocked when a team source lock differs from the current registry.
 
 Resolve a registered source:
