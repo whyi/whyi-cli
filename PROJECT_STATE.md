@@ -204,9 +204,13 @@ Milestone 50 is complete:
 
 - Registered source launch plans include optional recipe names and target state.
 
-Milestone 51 is in progress:
+Milestone 51 is complete:
 
-- Add a source launch manifest fingerprint to compare registry and team policy before execution.
+- Source launch plans include deterministic SHA-256 manifest fingerprints.
+
+Milestone 51 is complete:
+
+- Source launch plans include a deterministic SHA-256 manifest fingerprint.
 
 Milestone 49 is complete:
 

@@ -810,6 +810,19 @@ sourceRegistryCommand
           }
         }
       }
+      const fingerprintPayload = JSON.stringify({
+        source: source.name,
+        recipeName: source.recipeName ?? null,
+        targetDirectory,
+        targetState,
+        publisher: source.publisher,
+        url: source.sourceUrl,
+        sha256: source.sha256,
+        signed: source.signed,
+      });
+      const fingerprint = createHash("sha256")
+        .update(fingerprintPayload)
+        .digest("hex");
       if (planJson) {
         console.log(JSON.stringify({
           source: source.name,
@@ -820,6 +833,7 @@ sourceRegistryCommand
           url: source.sourceUrl,
           sha256: source.sha256,
           signed: source.signed,
+          fingerprint,
           dryRun: true,
           mutation: false,
         }, null, 2));
@@ -831,6 +845,7 @@ sourceRegistryCommand
       console.log(`Publisher: ${source.publisher}`);
       console.log(`URL: ${source.sourceUrl}`);
       console.log(`SHA-256: ${source.sha256}`);
+      console.log(`Fingerprint: ${fingerprint}`);
       console.log(`Signed: ${source.signed ? "yes" : "no"}`);
       console.log("Dry run: no files or dependencies were changed.");
     } catch (error) {
