@@ -165,6 +165,12 @@ Verify a provenance manifest without executing or installing it:
 whyi source provenance ./provenance.json
 ```
 
+Install a verified provenance source without executing its contents:
+
+```bash
+whyi source install ./provenance.json --yes
+```
+
 Lifecycle commands recognize blog, static, API, and web projects from native
 `package.json` structure and do not add whyi metadata to the project.
 

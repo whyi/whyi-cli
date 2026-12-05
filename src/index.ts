@@ -244,6 +244,70 @@ sourceCommand
     }
   });
 
+sourceCommand
+  .command("install")
+  .description("Install a verified remote recipe manifest without executing it")
+  .argument("<manifest>", "Path to a local provenance manifest")
+  .option("--yes", "Explicitly confirm installation")
+  .action(async (manifestPath: string, options: { yes?: boolean }) => {
+    if (!options.yes) {
+      console.error(
+        "Error: Refusing to install a remote recipe without --yes.",
+      );
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
+
+    try {
+      const result = await verifyRemoteProvenance(path.resolve(manifestPath));
+      let manifest: unknown;
+      try {
+        manifest = JSON.parse(result.bodyText);
+      } catch (error) {
+        throw new RemoteSourceError(
+          `Verified source is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+      if (
+        !manifest ||
+        typeof manifest !== "object" ||
+        Array.isArray(manifest) ||
+        (manifest as Record<string, unknown>).version !== 1
+      ) {
+        throw new RemoteSourceError(
+          "Verified source is not a supported local recipe manifest.",
+        );
+      }
+
+      const targetDirectory = path.join(process.cwd(), ".whyi");
+      const targetPath = path.join(targetDirectory, "recipes.json");
+      await mkdir(targetDirectory, { recursive: true });
+      await writeFile(
+        targetPath,
+        `${JSON.stringify(manifest, null, 2)}\n`,
+        { encoding: "utf8", flag: "wx" },
+      );
+      console.log(`Installed verified remote recipe manifest: ${targetPath}`);
+      console.log(`Publisher: ${result.publisher}`);
+      console.log(`SHA-256: ${result.sha256}`);
+      console.log(`Signed: ${result.signed ? "yes" : "no"}`);
+    } catch (error) {
+      if (error instanceof RemoteSourceError) {
+        console.error(`Error: ${error.message}`);
+        process.exitCode = EXIT_CODES.validation;
+        return;
+      }
+      if (isFileSystemError(error) && error.code === "EEXIST") {
+        console.error(
+          "Error: Local recipe manifest already exists. Remove or migrate it explicitly.",
+        );
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
+      throw error;
+    }
+  });
+
 program
   .command("doctor")
   .description("Diagnose launcher environment and configuration")

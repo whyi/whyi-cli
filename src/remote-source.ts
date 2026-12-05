@@ -6,6 +6,7 @@ export interface RemoteSourceResult {
   sha256: string;
   bytes: number;
   contentType: string | null;
+  bodyText: string;
 }
 
 export class RemoteSourceError extends Error {
@@ -69,6 +70,7 @@ export async function verifyRemoteSource(
     sha256,
     bytes: bytes.byteLength,
     contentType: response.headers.get("content-type"),
+    bodyText: new TextDecoder().decode(bytes),
   };
 }
 

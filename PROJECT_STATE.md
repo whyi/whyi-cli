@@ -120,6 +120,16 @@ Milestone 30 is complete:
 - Provenance manifests verify HTTPS, SHA-256, publisher, and CLI compatibility.
 - Optional Ed25519 provenance signatures are cryptographically verified.
 
+Milestone 31 is complete:
+
+- `whyi source install` requires explicit `--yes`.
+- Verified recipe manifests are written only to `.whyi/recipes.json` and existing manifests are protected.
+
+Milestone 31 is in progress:
+
+- Install a verified remote recipe manifest only with explicit `--yes`.
+- Refuse existing local recipe manifests instead of overwriting them.
+
 Milestone 29 is complete:
 
 - `whyi config policy` reports effective policy and violations in text or JSON.

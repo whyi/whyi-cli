@@ -483,6 +483,31 @@ test("doctor reports environment, templates, build, and configuration", async ()
   }
 });
 
+test("remote recipe install requires explicit confirmation", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-install-"));
+  try {
+    await writeFile(
+      path.join(tempDirectory, "provenance.json"),
+      JSON.stringify({
+        version: 1,
+        sourceUrl: "https://example.com/recipes.json",
+        sha256: "a".repeat(64),
+        publisher: "Example",
+        compatibility: { cliMajor: 0 },
+      }),
+    );
+    const refused = runCli(
+      ["source", "install", "provenance.json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(refused.status, 2);
+    assert.match(refused.stderr, /without --yes/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("usage reports a telemetry-free local summary", () => {
   const usage = runCli(["usage"]);
   assert.equal(usage.status, 0, usage.stderr);
