@@ -212,6 +212,10 @@ Milestone 52 is complete:
 
 - `source registry verify-fingerprint` validates serialized launch plan JSON fingerprints.
 
+Milestone 53 is complete:
+
+- Tampered launch plan JSON is rejected as a validation failure.
+
 Milestone 52 is in progress:
 
 - Verify source launch plan JSON fingerprints after serialization.

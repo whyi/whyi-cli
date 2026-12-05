@@ -712,6 +712,36 @@ test("source registry launch produces a lock-safe dry-run plan", async () => {
   }
 });
 
+test("source launch fingerprint rejects tampered plan JSON", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-fingerprint-tamper-"));
+  try {
+    const planPath = path.join(tempDirectory, "launch-plan.json");
+    await writeFile(
+      planPath,
+      JSON.stringify({
+        source: "trusted",
+        recipeName: "web",
+        targetDirectory: "/tmp/project",
+        targetState: "missing",
+        publisher: "Example",
+        url: "https://example.com/recipe.json",
+        sha256: "a".repeat(64),
+        signed: true,
+        fingerprint: "0".repeat(64),
+      }),
+    );
+    const verified = runCli(
+      ["source", "registry", "verify-fingerprint", planPath],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(verified.status, 6);
+    assert.match(verified.stderr, /fingerprint mismatch/i);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("source launch fingerprint verifies plan JSON", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-source-fingerprint-"));
   try {
