@@ -13,6 +13,17 @@ Before publishing whyi:
 `pnpm run release-check` verifies package metadata, executable permissions on
 non-Windows platforms, required distribution files, and the contents of `npm pack`.
 
+## Platform Smoke
+
+Run the reusable platform gate on each supported host:
+
+```bash
+pnpm run platform-smoke
+```
+
+The smoke check verifies Node.js and npm prerequisites, CLI discovery,
+the `whyi` executable mode, and required template files in `npm pack`.
+
 ## Installation
 
 Publish or install a generated package tarball:

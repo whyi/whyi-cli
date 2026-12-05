@@ -64,6 +64,63 @@ program
   .showHelpAfterError("(add -h for additional information)")
   .exitOverride();
 
+async function diagnoseEnvironment(): Promise<void> {
+  let failed = false;
+
+  if (isVersionAtLeast(process.versions.node, "22.19.0")) {
+    console.log(`PASS Node.js ${process.versions.node}`);
+  } else {
+    console.log(`FAIL Node.js 22.19.0 or newer (found ${process.versions.node})`);
+    failed = true;
+  }
+
+  const npmCheck = spawnSync(npmCommand(), ["--version"], {
+    encoding: "utf8",
+    shell: process.platform === "win32",
+    windowsHide: true,
+  });
+  if (
+    !npmCheck.error &&
+    npmCheck.status === 0 &&
+    isVersionAtLeast(npmCheck.stdout, "9.6.5")
+  ) {
+    console.log(`PASS npm ${npmCheck.stdout.trim()}`);
+  } else {
+    console.log("FAIL npm 9.6.5 or newer");
+    failed = true;
+  }
+
+  const templates = listTemplates();
+  if (templates.length >= 4) {
+    console.log(`PASS templates ${templates.map((template) => template.name).join(", ")}`);
+  } else {
+    console.log("FAIL built-in template registry");
+    failed = true;
+  }
+
+  try {
+    await lstat(path.join(process.cwd(), "dist", "index.js"));
+    console.log("PASS CLI build dist/index.js");
+  } catch {
+    console.log("FAIL CLI build dist/index.js");
+    failed = true;
+  }
+
+  try {
+    await loadEffectiveConfig();
+    console.log("PASS configuration");
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      console.log(`FAIL configuration ${error.message}`);
+    } else {
+      console.log("FAIL configuration could not be read");
+    }
+    failed = true;
+  }
+
+  process.exitCode = failed ? EXIT_CODES.prerequisite : EXIT_CODES.success;
+}
+
 const startCommand = program
   .command("start")
   .description("Create a new project from a built-in recipe")
@@ -102,6 +159,11 @@ program
       console.log(`${template.name}  ${template.description}`);
     }
   });
+
+program
+  .command("doctor")
+  .description("Diagnose launcher environment and configuration")
+  .action(async () => diagnoseEnvironment());
 
 program
   .command("status")

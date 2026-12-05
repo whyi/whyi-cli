@@ -59,6 +59,12 @@ Milestone 16 is complete:
 - Launch validation verifies `dist/index.html`.
 - The web recipe is included in discovery, lifecycle recognition, package packing, and the public landing page.
 
+Milestone 17 is complete:
+
+- A reusable `platform-smoke` gate checks Node.js and npm prerequisites.
+- The gate verifies CLI help/discovery, executable mode, required templates, and npm package contents.
+- The gate passes in the Node.js 22.19 / npm 10.8.2 supported smoke environment.
+
 ## Completed Milestones
 
 Milestone 1:
@@ -150,6 +156,19 @@ Milestone 16:
 
 - A Vite web application recipe is registered alongside blog, static, and API.
 - Web launch uses the shared engine and validates `dist/index.html`.
+
+Milestone 17:
+
+- A reusable platform smoke command validates runtime prerequisites, CLI discovery, executable mode, and package contents.
+
+Milestone 18:
+
+- `whyi doctor` provides read-only environment and configuration diagnostics.
+
+Milestone 18 is complete:
+
+- `whyi doctor` reports Node.js, npm, template registry, CLI build, and configuration status.
+- Diagnostics are read-only and return prerequisite or usage exits for detected failures.
 
 ## Repository State
 

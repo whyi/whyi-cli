@@ -52,6 +52,12 @@ whyi config
 whyi config --json
 ```
 
+Diagnose the local environment and configuration without changing project files:
+
+```bash
+whyi doctor
+```
+
 The supported configuration format is JSON version `1`. Unknown keys, unknown
 launch keys, unsupported values, and unknown template defaults fail before launch.
 Reset only project-local configuration explicitly:

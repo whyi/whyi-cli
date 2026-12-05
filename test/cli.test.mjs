@@ -396,6 +396,26 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.equal(unknownTemplate.status, 2);
 });
 
+test("doctor reports environment, templates, build, and configuration", async () => {
+  const doctor = runCli(["doctor"]);
+  assert.equal(doctor.status, 0, doctor.stderr);
+  assert.match(doctor.stdout, /PASS Node\.js/);
+  assert.match(doctor.stdout, /PASS npm/);
+  assert.match(doctor.stdout, /PASS templates blog, static, api, web/);
+  assert.match(doctor.stdout, /PASS CLI build dist\/index\.js/);
+  assert.match(doctor.stdout, /PASS configuration/);
+
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-doctor-"));
+  try {
+    await writeFile(path.join(tempDirectory, ".whyi.json"), "{invalid");
+    const invalid = runCli(["doctor"], process.env, tempDirectory);
+    assert.equal(invalid.status, 3);
+    assert.match(invalid.stdout, /FAIL configuration/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("local configuration supplies defaults and effective configuration is reported", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-config-"));
   const targetDirectory = path.join(tempDirectory, "configured-api");
