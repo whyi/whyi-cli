@@ -88,6 +88,18 @@ Milestone 22 is complete:
 - HTTPS remote sources can be verified by exact SHA-256 digest.
 - Remote verification does not execute or install fetched content.
 
+Milestone 23 is complete:
+
+- Repository `.whyi/team.json` provides team defaults below personal project configuration.
+
+Milestone 24 is complete:
+
+- `whyi usage` provides a telemetry-free local summary and JSON export.
+
+Milestone 25 is complete:
+
+- `whyi/extension-api` exports the stable recipe, config, and local-loader contract.
+
 ## Completed Milestones
 
 Milestone 1:
@@ -208,6 +220,22 @@ Milestone 21 is complete:
 
 Milestone 22 is complete:
 
+- Remote source verification requires HTTPS and an exact SHA-256 digest.
+
+Milestone 23 is complete:
+
+- Repository team configuration precedence is implemented.
+
+Milestone 24 is complete:
+
+- Telemetry-free local usage summaries are available.
+
+Milestone 25 is complete:
+
+- The stable extension API is exported and documented.
+
+Milestone 22 is complete:
+
 - HTTPS remote source verification requires an exact SHA-256 digest and performs no execution.
 
 Milestone 23 is complete:
@@ -217,6 +245,10 @@ Milestone 23 is complete:
 Milestone 24 is complete:
 
 - `whyi usage` exposes only local, telemetry-free product facts.
+
+Milestone 25 is in progress:
+
+- Publish a stable `whyi/extension-api` package export and document the versioned local extension contract.
 - Personal `.whyi.json` overrides team values, and generated projects remain metadata-free.
 
 Milestone 24 is complete:

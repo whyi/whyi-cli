@@ -74,6 +74,8 @@ whyi usage
 whyi usage --json
 ```
 
+For a stable local extension contract, see [Extending whyi](docs/extending.md).
+
 The supported configuration format is JSON version `1`. Unknown keys, unknown
 launch keys, unsupported values, and unknown template defaults fail before launch.
 Reset only project-local configuration explicitly:

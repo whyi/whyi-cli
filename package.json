@@ -11,6 +11,10 @@
   "bin": {
     "whyi": "./dist/index.js"
   },
+  "exports": {
+    ".": "./dist/index.js",
+    "./extension-api": "./dist/extension-api.js"
+  },
   "files": [
     "dist",
     "templates",

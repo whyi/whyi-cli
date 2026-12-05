@@ -49,6 +49,17 @@ test("template registry exposes built-in blog, static, API, and web templates", 
   assert.deepEqual(webTemplate.buildOutputs, ["dist/index.html"]);
 });
 
+test("stable extension API export is packaged and discoverable", async () => {
+  const packageJson = JSON.parse(await readFile("package.json", "utf8"));
+  assert.equal(packageJson.exports["./extension-api"], "./dist/extension-api.js");
+
+  const extensionApi = await import(
+    `../dist/extension-api.js?test=${Date.now()}`
+  );
+  assert.equal(typeof extensionApi.loadLocalRecipes, "function");
+  assert.equal(extensionApi.PARTIAL_STATE_FILE, ".whyi-partial.json");
+});
+
 test("package metadata and packed files expose an installable whyi command", async () => {
   const packageJson = JSON.parse(await readFile("package.json", "utf8"));
   assert.equal(packageJson.private, undefined);
