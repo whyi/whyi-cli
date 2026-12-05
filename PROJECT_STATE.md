@@ -240,6 +240,10 @@ Milestone 59 is complete:
 
 - Bundle plan entries are verified against referenced launch plan files.
 
+Milestone 60 is complete:
+
+- Team policy supports required source bundle files before launch and validation.
+
 Milestone 60 is in progress:
 
 - Add launch plan bundle export to team policy snapshots.

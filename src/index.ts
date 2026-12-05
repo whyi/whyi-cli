@@ -149,6 +149,10 @@ async function diagnoseEnvironment(): Promise<void> {
         process.exitCode = EXIT_CODES.conflict;
         return;
       }
+      if (!(await validateSourceBundle(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
       if (violated) {
         console.log("FAIL team policy effective configuration violates team policy");
         failed = true;
@@ -1344,6 +1348,10 @@ configCommand
         process.exitCode = EXIT_CODES.conflict;
         return;
       }
+      if (!(await validateSourceBundle(effective.teamPolicy))) {
+        process.exitCode = EXIT_CODES.conflict;
+        return;
+      }
     } catch (error) {
       if (error instanceof ConfigError) {
         console.error(`Error: ${error.message}`);
@@ -2015,6 +2023,10 @@ async function launchTemplate(
     process.exitCode = EXIT_CODES.conflict;
     return;
   }
+  if (!(await validateSourceBundle(effective.teamPolicy))) {
+    process.exitCode = EXIT_CODES.conflict;
+    return;
+  }
   if (!validateTeamPolicy(effective.teamPolicy, templateName, targetDirectory)) {
     process.exitCode = EXIT_CODES.usage;
     return;
@@ -2402,6 +2414,47 @@ function validateTeamPolicy(
     }
   }
 
+  return true;
+}
+
+async function validateSourceBundle(
+  policy: TeamPolicy | null,
+): Promise<boolean> {
+  if (!policy?.sourceBundleFile) {
+    return true;
+  }
+  let bundle: Record<string, unknown>;
+  try {
+    bundle = JSON.parse(
+      await readFile(policy.sourceBundleFile, "utf8"),
+    ) as Record<string, unknown>;
+  } catch (error) {
+    console.error(
+      `Error: Could not read required source bundle ${policy.sourceBundleFile}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return false;
+  }
+  if (
+    bundle.version !== 1 ||
+    typeof bundle.sha256 !== "string" ||
+    !Array.isArray(bundle.plans)
+  ) {
+    console.error(
+      `Error: Source bundle ${policy.sourceBundleFile} is invalid.`,
+    );
+    return false;
+  }
+  const payload = JSON.stringify({
+    version: 1,
+    plans: bundle.plans,
+  });
+  const sha256 = createHash("sha256").update(payload).digest("hex");
+  if (bundle.sha256 !== sha256) {
+    console.error(
+      `Error: Source bundle checksum mismatch at ${policy.sourceBundleFile}.`,
+    );
+    return false;
+  }
   return true;
 }
 

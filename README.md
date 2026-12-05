@@ -63,7 +63,8 @@ Teams can also enforce launch policy:
     "approvedTemplates": ["blog", "static"],
     "targetDirectoryRoot": "./projects",
     "requireSignedRemoteSources": true,
-    "sourceLockFile": "./sources.lock.json"
+    "sourceLockFile": "./sources.lock.json",
+    "sourceBundleFile": "./plans.bundle.json"
   }
 }
 ```
