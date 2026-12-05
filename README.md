@@ -351,6 +351,7 @@ Create a project directly with the template alias:
 ```bash
 whyi init docs ./my-docs
 whyi init static ./my-site --dry-run
+whyi init docs ./output-directory --name "Developer Guide"
 ```
 
 For development from a repository checkout:

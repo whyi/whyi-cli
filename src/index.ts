@@ -245,10 +245,11 @@ program
   .argument("<template>", "Built-in template name")
   .argument("[directory]", "Directory for the new project")
   .option("--dry-run", "Show the launch plan without creating files")
+  .option("--name <name>", "Explicit project name")
   .action(async (
     templateName: string,
     directory: string | undefined,
-    options: { dryRun?: boolean },
+    options: { dryRun?: boolean; name?: string },
   ) => {
     const template = getTemplate(templateName);
     if (!template) {
@@ -269,7 +270,14 @@ program
       process.exitCode = EXIT_CODES.usage;
       return;
     }
-    await launchTemplate(templateName, directory, undefined, "command", options.dryRun);
+    await launchTemplate(
+      templateName,
+      directory,
+      undefined,
+      "command",
+      options.dryRun,
+      options.name,
+    );
   });
 
 const sourceCommand = program
@@ -2042,9 +2050,10 @@ startCommand
     "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
   )
   .option("--dry-run", "Show the launch plan without creating files")
+  .option("--name <name>", "Explicit project name")
   .argument("[directory]", "Directory for the new blog")
-  .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
-    launchTemplate("blog", directory, undefined, "command", options.dryRun),
+  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string }) =>
+    launchTemplate("blog", directory, undefined, "command", options.dryRun, options.name),
   );
 
 startCommand
@@ -2055,9 +2064,10 @@ startCommand
     "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
   )
   .option("--dry-run", "Show the launch plan without creating files")
+  .option("--name <name>", "Explicit project name")
   .argument("[directory]", "Directory for the new static site")
-  .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
-    launchTemplate("static", directory, undefined, "command", options.dryRun),
+  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string }) =>
+    launchTemplate("static", directory, undefined, "command", options.dryRun, options.name),
   );
 
 startCommand
@@ -2068,9 +2078,10 @@ startCommand
     "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
   )
   .option("--dry-run", "Show the launch plan without creating files")
+  .option("--name <name>", "Explicit project name")
   .argument("[directory]", "Directory for the new API")
-  .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
-    launchTemplate("api", directory, undefined, "command", options.dryRun),
+  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string }) =>
+    launchTemplate("api", directory, undefined, "command", options.dryRun, options.name),
   );
 
 startCommand
@@ -2081,9 +2092,10 @@ startCommand
     "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
   )
   .option("--dry-run", "Show the launch plan without creating files")
+  .option("--name <name>", "Explicit project name")
   .argument("[directory]", "Directory for the new web application")
-  .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
-    launchTemplate("web", directory, undefined, "command", options.dryRun),
+  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string }) =>
+    launchTemplate("web", directory, undefined, "command", options.dryRun, options.name),
   );
 
 startCommand
@@ -2094,9 +2106,10 @@ startCommand
     "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
   )
   .option("--dry-run", "Show the launch plan without creating files")
+  .option("--name <name>", "Explicit project name")
   .argument("[directory]", "Directory for the new documentation site")
-  .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
-    launchTemplate("docs", directory, undefined, "command", options.dryRun),
+  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string }) =>
+    launchTemplate("docs", directory, undefined, "command", options.dryRun, options.name),
   );
 
 for (const recipe of localRecipes) {
@@ -2108,9 +2121,10 @@ for (const recipe of localRecipes) {
       `\nRequirements: Node.js ${recipe.nodeMinimum.replace(/\.0$/, "")}+ and npm ${recipe.npmMinimum}+.\nThe target must be empty or not exist; dependencies are installed and the local build is verified.`,
     )
     .option("--dry-run", "Show the launch plan without creating files")
+    .option("--name <name>", "Explicit project name")
     .argument("[directory]", `Directory for the ${recipe.name} project`)
-    .action(async (directory: string | undefined, options: { dryRun?: boolean }) =>
-      launchTemplate(recipe.name, directory, undefined, "command", options.dryRun),
+    .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string }) =>
+      launchTemplate(recipe.name, directory, undefined, "command", options.dryRun, options.name),
     );
 }
 
@@ -2401,11 +2415,22 @@ async function launchTemplate(
   providedEffective?: Awaited<ReturnType<typeof loadEffectiveConfig>>,
   templateSource: "command" | "config" = "command",
   dryRun = false,
+  projectNameOverride?: string,
 ): Promise<void> {
   const template = getTemplate(templateName);
   if (!template) {
     console.error(`Error: The ${templateName} template is not registered.`);
     process.exitCode = EXIT_CODES.execution;
+    return;
+  }
+  if (
+    projectNameOverride !== undefined &&
+    !isValidProjectName(projectNameOverride)
+  ) {
+    console.error(
+      "Error: Project name must be 1-214 characters and contain no control characters.",
+    );
+    process.exitCode = EXIT_CODES.usage;
     return;
   }
 
@@ -2490,8 +2515,13 @@ async function launchTemplate(
         ? "my-site"
         : templateName === "api"
           ? "my-api"
-          : "my-web";
-  const projectName = path.basename(targetDirectory) || fallbackName;
+          : templateName === "docs"
+            ? "my-docs"
+            : "my-web";
+  const projectName = projectNameOverride
+    ?.trim()
+    || path.basename(targetDirectory)
+    || fallbackName;
   const packageName = toPackageName(projectName, fallbackName);
   const recipeFiles = template.createFiles(projectName, packageName);
 
@@ -2906,6 +2936,15 @@ async function validateSourceRegistryLock(
     return false;
   }
   return true;
+}
+
+function isValidProjectName(projectName: string): boolean {
+  const trimmed = projectName.trim();
+  return (
+    trimmed.length >= 1 &&
+    trimmed.length <= 214 &&
+    !/[\u0000-\u001f\u007f]/.test(trimmed)
+  );
 }
 
 function toPackageName(projectName: string, fallback = "my-blog"): string {

@@ -233,13 +233,20 @@ test("init creates a template project through the same launch engine", async () 
   const targetDirectory = path.join(tempDirectory, "my-docs");
   try {
     const fakeNpm = await createFakeNpm(tempDirectory);
-    const result = runCli(["init", "docs", targetDirectory], fakeNpm.env);
+    const result = runCli(
+      ["init", "docs", targetDirectory, "--name", "Developer Guide"],
+      fakeNpm.env,
+    );
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /Astro documentation build/);
     assert.match(result.stdout, /Created and validated/);
     assert.equal(
       JSON.parse(await readFile(path.join(targetDirectory, "package.json"), "utf8")).name,
-      "my-docs",
+      "developer-guide",
+    );
+    assert.match(
+      await readFile(path.join(targetDirectory, "README.md"), "utf8"),
+      /^# Developer Guide/,
     );
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
@@ -253,6 +260,11 @@ test("init rejects unknown templates and supports dry-run", async () => {
     const unknown = runCli(["init", "unknown", targetDirectory]);
     assert.equal(unknown.status, 2, unknown.stderr);
     assert.match(unknown.stderr, /Unknown template/);
+    const invalidName = runCli(
+      ["init", "blog", targetDirectory, "--name", "Bad\nName"],
+    );
+    assert.equal(invalidName.status, 2, invalidName.stderr);
+    assert.match(invalidName.stderr, /Project name must be/);
     const dryRun = runCli(["init", "static", targetDirectory, "--dry-run"]);
     assert.equal(dryRun.status, 0, dryRun.stderr);
     assert.match(dryRun.stdout, /Dry run: no files or dependencies were changed/);

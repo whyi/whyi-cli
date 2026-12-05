@@ -313,6 +313,12 @@ Milestone 75 is complete:
 - Unknown template names fail with template discovery guidance.
 - Init supports the same `--dry-run` behavior and documentation.
 
+Milestone 76 is complete:
+
+- `start` and `init` accept `--name` for explicit project metadata.
+- Explicit names are used for README substitution and normalized npm package names.
+- Invalid control-character names fail before target mutation; directory-derived defaults remain unchanged.
+
 Milestone 69 is complete:
 
 - `whyi config verify-audit <file>` verifies saved audit fingerprints and rejects tampering.
