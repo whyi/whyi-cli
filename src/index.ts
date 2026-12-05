@@ -375,7 +375,8 @@ sourceRegistryCommand
   .description("Verify and register a remote provenance source")
   .argument("<name>", "Stable local source name")
   .argument("<manifest>", "Path to a local provenance manifest")
-  .action(async (name: string, manifestPath: string) => {
+  .option("--recipe <name>", "Optional registered recipe name")
+  .action(async (name: string, manifestPath: string, options: { recipe?: string }) => {
     try {
       const result = await verifyRemoteProvenance(path.resolve(manifestPath));
       const effective = await loadEffectiveConfig();
@@ -389,6 +390,7 @@ sourceRegistryCommand
       }
       await addSourceRegistryEntry({
         name,
+        recipeName: options.recipe,
         sourceUrl: result.url,
         sha256: result.sha256,
         publisher: result.publisher,
@@ -571,6 +573,10 @@ sourceRegistryCommand
         }
         await addSourceRegistryEntry({
           name: value.name,
+          recipeName:
+            typeof value.recipeName === "string"
+              ? value.recipeName
+              : undefined,
           sourceUrl: value.sourceUrl,
           sha256: value.sha256,
           publisher: value.publisher,
@@ -607,6 +613,7 @@ sourceRegistryCommand
         version: registry.version,
         sources: registry.sources.map((source) => ({
           name: source.name,
+          recipeName: source.recipeName,
           publisher: source.publisher,
           sourceUrl: source.sourceUrl,
           sha256: source.sha256,
@@ -729,6 +736,7 @@ sourceRegistryCommand
         return;
       }
       console.log(`Resolved source: ${source.name}`);
+      console.log(`Recipe: ${source.recipeName ?? "(not specified)"}`);
       console.log(`Publisher: ${source.publisher}`);
       console.log(`URL: ${source.sourceUrl}`);
       console.log(`SHA-256: ${source.sha256}`);
@@ -805,6 +813,7 @@ sourceRegistryCommand
       if (planJson) {
         console.log(JSON.stringify({
           source: source.name,
+          recipeName: source.recipeName ?? null,
           targetDirectory,
           targetState,
           publisher: source.publisher,

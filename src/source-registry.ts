@@ -4,6 +4,7 @@ import { verifyRemoteProvenance } from "./remote-source.js";
 
 export interface RemoteSourceRegistryEntry {
   name: string;
+  recipeName?: string;
   sourceUrl: string;
   sha256: string;
   publisher: string;
@@ -81,6 +82,10 @@ export async function readSourceRegistry(
       }
       sources.push({
         name: value.name,
+        recipeName:
+          typeof value.recipeName === "string"
+            ? value.recipeName
+            : undefined,
         sourceUrl: value.sourceUrl,
         sha256: value.sha256,
         publisher: value.publisher,

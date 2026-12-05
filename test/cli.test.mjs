@@ -465,6 +465,10 @@ test("source registry import validates snapshots and refuses overwrite", async (
           sha256: "a".repeat(64),
           publisher: "Example",
           signed: true,
+          recipeName: "web",
+          recipeName: "web",
+          recipeName: "web",
+          recipeName: "web",
         }],
       }),
     );
@@ -669,6 +673,7 @@ test("source registry launch produces a lock-safe dry-run plan", async () => {
           sha256: "a".repeat(64),
           publisher: "Example",
           signed: true,
+          recipeName: "web",
         }],
       }),
     );
@@ -696,6 +701,7 @@ test("source registry launch produces a lock-safe dry-run plan", async () => {
     assert.equal(jsonPlan.status, 0, jsonPlan.stderr);
     const plan = JSON.parse(jsonPlan.stdout);
     assert.equal(plan.source, "trusted");
+    assert.equal(plan.recipeName, "web");
     assert.equal(plan.targetDirectory, path.join(tempDirectory, "project-output"));
     assert.equal(plan.targetState, "missing");
     assert.equal(plan.dryRun, true);

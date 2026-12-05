@@ -200,9 +200,21 @@ Milestone 49 is complete:
 
 - Source launch plans report target state: missing, empty, conflict, or partial.
 
-Milestone 49 is in progress:
+Milestone 50 is complete:
 
-- Include target state in source launch plans.
+- Registered source launch plans include optional recipe names and target state.
+
+Milestone 51 is in progress:
+
+- Add a source launch manifest fingerprint to compare registry and team policy before execution.
+
+Milestone 49 is complete:
+
+- Source launch plans report target state: missing, empty, conflict, or partial.
+
+Milestone 50 is in progress:
+
+- Include optional recipe names in remote source registry and launch plans.
 
 Milestone 48 is complete:
 
