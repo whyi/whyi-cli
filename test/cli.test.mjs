@@ -719,6 +719,30 @@ test("source registry launch produces a lock-safe dry-run plan", async () => {
   }
 });
 
+test("source launch plan bundle rejects invalid plan entries", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-plan-bundle-entry-"));
+  try {
+    const bundlePath = path.join(tempDirectory, "plans.bundle.json");
+    await writeFile(
+      bundlePath,
+      JSON.stringify({
+        version: 1,
+        sha256: "0".repeat(64),
+        plans: [{ file: "left.json", fingerprint: "short" }],
+      }),
+    );
+    const verified = runCli(
+      ["source", "registry", "verify-bundle", bundlePath],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(verified.status, 6);
+    assert.match(verified.stderr, /64-character fingerprint/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("source launch plan bundle verification detects mismatch", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-plan-bundle-verify-"));
   try {

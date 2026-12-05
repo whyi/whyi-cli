@@ -232,9 +232,13 @@ Milestone 57 is complete:
 
 - Launch plan bundle checksums are verified and tampered bundles are rejected.
 
-Milestone 58 is in progress:
+Milestone 58 is complete:
 
-- Validate every bundle plan entry fingerprint before bundle verification succeeds.
+- Bundle plan entries require file names and 64-character fingerprints.
+
+Milestone 59 is in progress:
+
+- Validate launch plan bundle entries against the source files they reference.
 
 Milestone 51 is complete:
 

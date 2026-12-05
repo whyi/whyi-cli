@@ -999,6 +999,23 @@ sourceRegistryCommand
           "Launch plan bundle must contain version 1, sha256, and plans.",
         );
       }
+      for (const plan of bundle.plans as unknown[]) {
+        if (!plan || typeof plan !== "object" || Array.isArray(plan)) {
+          throw new SourceRegistryError(
+            "Launch plan bundle contains an invalid plan entry.",
+          );
+        }
+        const entry = plan as Record<string, unknown>;
+        if (
+          typeof entry.file !== "string" ||
+          typeof entry.fingerprint !== "string" ||
+          !/^[a-f0-9]{64}$/i.test(entry.fingerprint)
+        ) {
+          throw new SourceRegistryError(
+            "Launch plan bundle entries require file and 64-character fingerprint fields.",
+          );
+        }
+      }
       const payload = JSON.stringify({
         version: 1,
         plans: bundle.plans,
