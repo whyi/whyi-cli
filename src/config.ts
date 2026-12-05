@@ -21,6 +21,7 @@ export interface EffectiveConfig {
 export interface TeamPolicy {
   approvedTemplates?: string[];
   targetDirectoryRoot?: string;
+  requireSignedRemoteSources?: boolean;
 }
 
 export async function loadEffectiveConfig(
@@ -178,6 +179,7 @@ async function mergeConfigFile(
     const allowedPolicyKeys = new Set([
       "approvedTemplates",
       "targetDirectoryRoot",
+      "requireSignedRemoteSources",
     ]);
     const unknownPolicyKey = Object.keys(policyObject).find(
       (key) => !allowedPolicyKeys.has(key),
@@ -217,6 +219,15 @@ async function mergeConfigFile(
         filePath,
       );
     }
+    if (
+      policyObject.requireSignedRemoteSources !== undefined &&
+      typeof policyObject.requireSignedRemoteSources !== "boolean"
+    ) {
+      throw new ConfigError(
+        `Configuration field "policy.requireSignedRemoteSources" at ${filePath} must be a boolean.`,
+        filePath,
+      );
+    }
 
     policy = {
       approvedTemplates:
@@ -228,6 +239,8 @@ async function mergeConfigFile(
               policyObject.targetDirectoryRoot as string,
             )
           : undefined,
+      requireSignedRemoteSources:
+        policyObject.requireSignedRemoteSources as boolean | undefined,
     };
   }
 

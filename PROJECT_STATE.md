@@ -130,9 +130,18 @@ Milestone 32 is complete:
 - Verified remote sources are registered under `.whyi/sources.json`.
 - Source registry entries are HTTPS-only and reject duplicate names.
 
-Milestone 33 is in progress:
+Milestone 33 is complete:
 
-- Preview provenance drift for registered sources with `source registry refresh --dry-run`.
+- Provenance drift can be previewed with `source registry refresh --dry-run`.
+
+Milestone 34 is complete:
+
+- Team policy can require signed remote source registration.
+- Policy audit exposes signed-source requirements.
+
+Milestone 34 is in progress:
+
+- Require signed remote source registration through team policy.
 
 Milestone 33 is complete:
 

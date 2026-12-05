@@ -679,6 +679,33 @@ test("team policy audit reports effective policy and violations", async () => {
   }
 });
 
+test("team policy validates signed remote source requirement", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-signed-policy-"));
+  try {
+    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
+    await writeFile(
+      path.join(tempDirectory, ".whyi", "team.json"),
+      JSON.stringify({
+        version: 1,
+        policy: {
+          approvedTemplates: ["blog"],
+          requireSignedRemoteSources: true,
+        },
+      }),
+    );
+    const audit = runCli(
+      ["config", "policy", "--json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(audit.status, 0);
+    const parsed = JSON.parse(audit.stdout);
+    assert.equal(parsed.requireSignedRemoteSources, true);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("team policy rejects unapproved templates and targets outside the policy root", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-policy-"));
   try {

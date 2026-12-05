@@ -352,6 +352,15 @@ sourceRegistryCommand
   .action(async (name: string, manifestPath: string) => {
     try {
       const result = await verifyRemoteProvenance(path.resolve(manifestPath));
+      const effective = await loadEffectiveConfig();
+      if (
+        effective.teamPolicy?.requireSignedRemoteSources &&
+        !result.signed
+      ) {
+        throw new SourceRegistryError(
+          "Team policy requires signed remote provenance.",
+        );
+      }
       await addSourceRegistryEntry({
         name,
         sourceUrl: result.url,
@@ -752,6 +761,8 @@ configCommand
           ? path.join(process.cwd(), ".whyi", "team.json")
           : null,
         policy,
+        requireSignedRemoteSources:
+          policy?.requireSignedRemoteSources ?? false,
         effectiveTemplate: template,
         effectiveTargetDirectory: targetDirectory ?? null,
         violations,
@@ -764,6 +775,9 @@ configCommand
       } else {
         console.log(
           `Approved templates: ${policy.approvedTemplates?.join(", ") ?? "(all)"}`,
+        );
+        console.log(
+          `Require signed remote sources: ${policy.requireSignedRemoteSources ? "yes" : "no"}`,
         );
         console.log(
           `Target directory root: ${policy.targetDirectoryRoot ?? "(none)"}`,
