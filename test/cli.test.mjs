@@ -13,7 +13,7 @@ test("template registry exposes only curated templates", async () => {
   );
   assert.deepEqual(
     listTemplates().map((template) => template.name),
-    ["blog", "static", "api", "web", "docs", "cli", "resume", "portfolio"],
+    ["blog", "static", "api", "web", "docs", "cli", "resume", "portfolio", "landing"],
   );
   const resume = getTemplate("resume");
   assert.ok(resume);
@@ -38,7 +38,7 @@ test("package metadata and packed files expose the curated templates", async () 
     const files = new Set(
       JSON.parse(packed.stdout)[0].files.map((file) => file.path),
     );
-    for (const template of ["blog", "static", "api", "web", "docs", "cli", "resume", "portfolio"]) {
+    for (const template of ["blog", "static", "api", "web", "docs", "cli", "resume", "portfolio", "landing"]) {
       assert.ok(files.has(`dist/templates/${template}/package.json`));
       assert.ok(files.has(`dist/templates/${template}/README.md`));
     }
@@ -57,6 +57,7 @@ test("built-in templates create native projects", async () => {
     ["cli", "my-cli", "Native Node.js CLI build"],
     ["resume", "my-resume", "Astro resume build"],
     ["portfolio", "my-portfolio", "Astro portfolio build"],
+    ["landing", "my-landing", "Astro landing page build"],
   ];
   for (const [template, directoryName, buildDescription] of cases) {
     const tempDirectory = await mkdtemp(path.join(tmpdir(), `whyi-${template}-`));
@@ -163,6 +164,7 @@ if (args[0] === "run" && args[1] === "build") {
     "dist/guides/getting-started/index.html",
     "dist/server.mjs",
     "dist/cli.mjs",
+    "dist/index.html",
     "dist/index.html",
   ]) {
     const output = path.join(process.cwd(), file);

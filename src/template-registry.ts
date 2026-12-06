@@ -6,6 +6,7 @@ import { createDocsRecipe, docsBuildOutputs } from "./docs-recipe.js";
 import { createCliRecipe, cliBuildOutputs } from "./cli-recipe.js";
 import { createResumeRecipe, resumeBuildOutputs } from "./resume-recipe.js";
 import { createPortfolioRecipe, portfolioBuildOutputs } from "./portfolio-recipe.js";
+import { createLandingRecipe, landingBuildOutputs } from "./landing-recipe.js";
 
 export interface TemplateDefinition {
   name: string;
@@ -173,5 +174,20 @@ registerTemplate({
   createFiles: createPortfolioRecipe,
   buildOutputs: portfolioBuildOutputs,
   buildDescription: "Astro portfolio build",
+  nextSteps: ["npm run dev"],
+});
+
+registerTemplate({
+  name: "landing",
+  description: "Create and validate a minimal landing page",
+  directory: "templates/landing",
+  maintenance: [
+    "Keep the hero page and dist/index.html build output smoke-tested.",
+  ],
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createLandingRecipe,
+  buildOutputs: landingBuildOutputs,
+  buildDescription: "Astro landing page build",
   nextSteps: ["npm run dev"],
 });
