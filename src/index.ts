@@ -60,7 +60,7 @@ const program = new Command();
 program
   .name("whyi")
   .description("An opinionated project launcher")
-  .version("0.1.0")
+  .version("0.3.0")
   .showHelpAfterError("(add -h for additional information)")
   .exitOverride();
 

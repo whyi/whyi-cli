@@ -1,5 +1,12 @@
 # Release Process
 
+## Current release
+
+- Package version: `0.3.0`
+- GitHub tag: `v0.3.0`
+- Package: `whyi-0.3.0.tgz`
+- Public page: https://www.whyi.net/cli
+
 ## Acceptance Gate
 
 Before publishing whyi:
@@ -29,7 +36,7 @@ the `whyi` executable mode, and required template files in `npm pack`.
 Publish or install a generated package tarball:
 
 ```bash
-npm install --global ./whyi-0.2.0.tgz
+npm install --global ./whyi-0.3.0.tgz
 whyi --help
 ```
 
@@ -44,7 +51,7 @@ whyi --help
 ## Known Limitations
 
 - A target directory is required unless target configuration supplies one.
-- Blog, static, web, and API are the curated built-in recipes.
+- The curated built-in templates are blog, static, API, web, docs, CLI, resume, portfolio, landing, and contact.
 - Lifecycle support is limited to native project status, dev, build, and preview commands.
 - Remote and signed third-party recipes are outside the MVP.
 - Partial launch state requires deliberate cleanup or a fresh target directory.

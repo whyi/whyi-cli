@@ -8,6 +8,14 @@ whyi templates
 whyi start blog ./my-blog
 ```
 
+Install v0.3.0 directly:
+
+```bash
+npm install --global https://github.com/whyi/whyi-cli/releases/download/v0.3.0/whyi-0.3.0.tgz
+```
+
+[View the landing page](https://www.whyi.net/cli)
+
 Templates: `blog`, `static`, `api`, `web`, `docs`, `cli`, `resume`, `portfolio`, `landing`, `contact`.
 
 ```bash
