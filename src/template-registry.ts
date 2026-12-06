@@ -5,6 +5,7 @@ import { createWebRecipe, webBuildOutputs } from "./web-recipe.js";
 import { createDocsRecipe, docsBuildOutputs } from "./docs-recipe.js";
 import { createCliRecipe, cliBuildOutputs } from "./cli-recipe.js";
 import { createLibraryRecipe, libraryBuildOutputs } from "./library-recipe.js";
+import { createWorkerRecipe, workerBuildOutputs } from "./worker-recipe.js";
 
 export interface TemplateDefinition {
   name: string;
@@ -158,4 +159,19 @@ registerTemplate({
   buildOutputs: libraryBuildOutputs,
   buildDescription: "Native Node.js library build",
   nextSteps: ["npm test", "npm run build"],
+});
+
+registerTemplate({
+  name: "worker",
+  description: "Create and validate a native Node.js worker",
+  directory: "templates/worker",
+  maintenance: [
+    "Keep the worker entry point and dist/worker.js build output smoke-tested.",
+  ],
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createWorkerRecipe,
+  buildOutputs: workerBuildOutputs,
+  buildDescription: "Native Node.js worker build",
+  nextSteps: ["npm start", "npm test"],
 });
