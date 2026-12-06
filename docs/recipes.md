@@ -54,6 +54,16 @@ Use `whyi templates` to list built-in recipes or `whyi start --help` to view pro
 - **Maintenance:** Keep the Astro scripts and generated guide output paths smoke-tested.
 - **Removal:** Archive the recipe migration, remove its template and registry entry, and update discovery and packed-package tests.
 
+## CLI
+
+- **Command:** `whyi start cli <directory>`
+- **Stack:** Dependency-free Node.js command-line program
+- **Purpose:** A small executable with native build and test scripts.
+- **Requirements:** Node.js 22.19 or newer and npm 9.6.5 or newer.
+- **Validation:** Builds the generated project and verifies `dist/cli.mjs`.
+- **Maintenance:** Keep the entry point and executable build output smoke-tested.
+- **Removal:** Archive the recipe migration, remove its template and registry entry, and update discovery and packed-package tests.
+
 Both recipes generate native projects with no whyi runtime dependency. Existing files and partial launch state are protected by the shared launch engine.
 
 ## Local Recipe Governance

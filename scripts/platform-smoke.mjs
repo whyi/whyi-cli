@@ -59,6 +59,7 @@ const requiredFiles = [
   "dist/templates/api/README.md",
   "dist/templates/web/README.md",
   "dist/templates/docs/README.md",
+  "dist/templates/cli/README.md",
 ];
 for (const file of requiredFiles) {
   await stat(path.join(repositoryDirectory, file));
@@ -86,7 +87,7 @@ const templates = spawnSync(process.execPath, [cliPath, "templates"], {
   cwd: repositoryDirectory,
   encoding: "utf8",
 });
-for (const name of ["blog", "static", "api", "web", "docs"]) {
+for (const name of ["blog", "static", "api", "web", "docs", "cli"]) {
   if (!new RegExp(`^${name}\\s+`, "m").test(templates.stdout)) {
     fail(`Template discovery did not list "${name}".`);
   }

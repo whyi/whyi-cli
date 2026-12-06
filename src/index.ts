@@ -121,7 +121,7 @@ async function diagnoseEnvironment(): Promise<void> {
   }
 
   const templates = listTemplates();
-  if (templates.length >= 5) {
+  if (templates.length >= 6) {
     console.log(`PASS templates ${templates.map((template) => template.name).join(", ")}`);
   } else {
     console.log("FAIL built-in template registry");
@@ -249,7 +249,7 @@ async function diagnoseEnvironmentJson(): Promise<void> {
   }
 
   const templates = listTemplates();
-  const templateValid = templates.length >= 5;
+  const templateValid = templates.length >= 6;
   if (!templateValid) {
     failed = true;
   }
@@ -2640,6 +2640,21 @@ startCommand
     launchTemplate("docs", directory, undefined, "command", options.dryRun, options.name, options.json),
   );
 
+startCommand
+  .command("cli")
+  .description("Create and validate a native Node.js CLI")
+  .addHelpText(
+    "after",
+    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
+  )
+  .option("--dry-run", "Show the launch plan without creating files")
+  .option("--name <name>", "Explicit project name")
+  .option("--json", "Output a dry-run plan as JSON")
+  .argument("[directory]", "Directory for the new CLI")
+  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string; json?: boolean }) =>
+    launchTemplate("cli", directory, undefined, "command", options.dryRun, options.name, options.json),
+  );
+
 for (const recipe of localRecipes) {
   startCommand
     .command(recipe.name)
@@ -2750,7 +2765,7 @@ async function lifecycleDirectory(directory?: string): Promise<string> {
 }
 
 interface LifecycleProject {
-  kind: "blog" | "static" | "api" | "web" | "docs" | "unknown";
+  kind: "blog" | "static" | "api" | "web" | "docs" | "cli" | "unknown";
   packageName: string;
   devScript: string;
 }
@@ -2975,7 +2990,12 @@ async function recognizeLifecycleProject(
         await lstat(path.join(targetDirectory, "vite.config.js"));
         kind = "web";
       } catch {
-        kind = "unknown";
+        try {
+          await lstat(path.join(targetDirectory, "src/cli.mjs"));
+          kind = "cli";
+        } catch {
+          kind = "unknown";
+        }
       }
     }
   }
@@ -3135,7 +3155,9 @@ async function launchTemplate(
           ? "my-api"
           : templateName === "docs"
             ? "my-docs"
-            : "my-web";
+            : templateName === "cli"
+              ? "my-cli"
+              : "my-web";
   const projectName = projectNameOverride
     ?.trim()
     || path.basename(targetDirectory)

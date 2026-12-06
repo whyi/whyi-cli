@@ -349,6 +349,13 @@ Milestone 89 is complete:
 - JSON and text output include Node.js/npm readiness per template.
 - Aggregate not-ready status returns prerequisite exit code `3`.
 
+Milestone 90 is complete:
+
+- Added a built-in native CLI tool template.
+- CLI template launch uses the same simple lifecycle and build validation.
+- Complex launch-plan backlog is excluded from the active MVP scope.
+- Support text and JSON output with deterministic exit codes.
+
 Milestone 74 is complete:
 
 - The built-in `docs` template creates a static Astro documentation site.

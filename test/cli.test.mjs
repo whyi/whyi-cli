@@ -7,14 +7,14 @@ import test from "node:test";
 
 const cliPath = path.resolve("dist/index.js");
 
-test("template registry exposes built-in blog, static, API, web, and docs templates", async () => {
+test("template registry exposes built-in blog, static, API, web, docs, and CLI templates", async () => {
   const { getTemplate, listTemplates } = await import(
     `../dist/template-registry.js?test=${Date.now()}`
   );
 
   assert.deepEqual(
     listTemplates().map((template) => template.name),
-    ["blog", "static", "api", "web", "docs"],
+    ["blog", "static", "api", "web", "docs", "cli"],
   );
 
   const blog = getTemplate("blog");
@@ -53,6 +53,10 @@ test("template registry exposes built-in blog, static, API, web, and docs templa
     "dist/index.html",
     "dist/guides/getting-started/index.html",
   ]);
+  const cliTemplate = getTemplate("cli");
+  assert.ok(cliTemplate);
+  assert.equal(cliTemplate.name, "cli");
+  assert.deepEqual(cliTemplate.buildOutputs, ["dist/cli.mjs"]);
 });
 
 test("stable extension API export is packaged and discoverable", async () => {
@@ -98,6 +102,8 @@ test("package metadata and packed files expose an installable whyi command", asy
     assert.ok(packedFiles.has("dist/templates/web/package.json"));
     assert.ok(packedFiles.has("dist/templates/docs/README.md"));
     assert.ok(packedFiles.has("dist/templates/docs/package.json"));
+    assert.ok(packedFiles.has("dist/templates/cli/README.md"));
+    assert.ok(packedFiles.has("dist/templates/cli/package.json"));
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
@@ -374,6 +380,25 @@ test("start dry-run shows the launch plan without changing the target", async ()
   }
 });
 
+test("start cli creates, installs, builds, and validates a native CLI", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-cli-template-"));
+  const targetDirectory = path.join(tempDirectory, "nested", "my-cli");
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const result = runCli(["start", "cli", targetDirectory], fakeNpm.env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Native Node\.js CLI build/);
+    assert.match(result.stdout, /Created and validated/);
+    const packageJson = JSON.parse(
+      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+    );
+    assert.equal(packageJson.name, "my-cli");
+    assert.equal(packageJson.scripts.start, "node dist/cli.mjs");
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("start docs creates, installs, builds, and validates a documentation site", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-docs-"));
   const targetDirectory = path.join(tempDirectory, "nested", "my-docs");
@@ -642,6 +667,7 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.match(startHelp.stdout, /api\s+Create and validate a native Node\.js API/);
   assert.match(startHelp.stdout, /web\s+Create and validate a Vite web application/);
   assert.match(startHelp.stdout, /docs\s+Create and validate a static documentation site/);
+  assert.match(startHelp.stdout, /cli\s+Create and validate a native Node\.js CLI/);
 
   const templates = runCli(["templates"]);
   assert.equal(templates.status, 0);
@@ -650,13 +676,14 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.match(templates.stdout, /^api\s+Create and validate a native Node\.js API/m);
   assert.match(templates.stdout, /^web\s+Create and validate a Vite web application/m);
   assert.match(templates.stdout, /^docs\s+Create and validate a static documentation site/m);
+  assert.match(templates.stdout, /^cli\s+Create and validate a native Node\.js CLI/m);
 
   const json = runCli(["templates", "--json"]);
   assert.equal(json.status, 0, json.stderr);
   const metadata = JSON.parse(json.stdout);
   assert.deepEqual(
     metadata.map((template) => template.name),
-    ["blog", "static", "api", "web", "docs"],
+    ["blog", "static", "api", "web", "docs", "cli"],
   );
   const docs = metadata.find((template) => template.name === "docs");
   assert.equal(docs.directory, "templates/docs");
@@ -670,7 +697,7 @@ test("template discovery is available in help and a dedicated command", () => {
   assert.equal(checked.status, 0, checked.stderr);
   const readiness = JSON.parse(checked.stdout);
   assert.equal(readiness.ready, true);
-  assert.equal(readiness.templates.length, 5);
+  assert.equal(readiness.templates.length, 6);
   assert.equal(
     readiness.templates.every((template) => template.ready),
     true,
@@ -1389,7 +1416,7 @@ test("doctor reports environment, templates, build, and configuration", async ()
   assert.equal(doctor.status, 0, doctor.stderr);
   assert.match(doctor.stdout, /PASS Node\.js/);
   assert.match(doctor.stdout, /PASS npm/);
-  assert.match(doctor.stdout, /PASS templates blog, static, api, web, docs/);
+  assert.match(doctor.stdout, /PASS templates blog, static, api, web, docs, cli/);
   assert.match(doctor.stdout, /PASS CLI build dist\/index\.js/);
   assert.match(doctor.stdout, /PASS configuration/);
 
@@ -1401,7 +1428,7 @@ test("doctor reports environment, templates, build, and configuration", async ()
   assert.equal(diagnostics.npm.valid, true);
   assert.deepEqual(
     diagnostics.templates.names,
-    ["blog", "static", "api", "web", "docs"],
+    ["blog", "static", "api", "web", "docs", "cli"],
   );
   assert.equal(diagnostics.cliBuild.valid, true);
   assert.equal(diagnostics.configuration.valid, true);
@@ -1451,13 +1478,13 @@ test("usage reports a telemetry-free local summary", () => {
   const usage = runCli(["usage"]);
   assert.equal(usage.status, 0, usage.stderr);
   assert.match(usage.stdout, /Telemetry: disabled/);
-  assert.match(usage.stdout, /Templates: blog, static, api, web, docs/);
+  assert.match(usage.stdout, /Templates: blog, static, api, web, docs, cli/);
 
   const json = runCli(["usage", "--json"]);
   assert.equal(json.status, 0, json.stderr);
   const summary = JSON.parse(json.stdout);
   assert.equal(summary.telemetry, false);
-  assert.deepEqual(summary.templates, ["blog", "static", "api", "web", "docs"]);
+  assert.deepEqual(summary.templates, ["blog", "static", "api", "web", "docs", "cli"]);
 });
 
 test("local configuration supplies defaults and effective configuration is reported", async () => {
@@ -2496,6 +2523,7 @@ if (args[0] === "run" && args[1] === "build") {
     "dist/blog/first-post/index.html",
     "dist/about/index.html",
     "dist/guides/getting-started/index.html",
+    "dist/cli.mjs",
     "dist/server.mjs",
   ]) {
     const output = path.join(process.cwd(), file);

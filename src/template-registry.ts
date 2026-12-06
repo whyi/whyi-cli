@@ -3,6 +3,7 @@ import { createStaticRecipe, staticBuildOutputs } from "./static-recipe.js";
 import { apiBuildOutputs, createApiRecipe } from "./api-recipe.js";
 import { createWebRecipe, webBuildOutputs } from "./web-recipe.js";
 import { createDocsRecipe, docsBuildOutputs } from "./docs-recipe.js";
+import { createCliRecipe, cliBuildOutputs } from "./cli-recipe.js";
 
 export interface TemplateDefinition {
   name: string;
@@ -128,4 +129,20 @@ registerTemplate({
   buildOutputs: docsBuildOutputs,
   buildDescription: "Astro documentation build",
   nextSteps: ["npm run dev"],
+});
+
+registerTemplate({
+  name: "cli",
+  description: "Create and validate a native Node.js CLI",
+  directory: "templates/cli",
+  maintenance: [
+    "Keep the native command entry, build script, and executable smoke-tested.",
+    "Remove only after an archived migration and updated discovery tests.",
+  ],
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createCliRecipe,
+  buildOutputs: cliBuildOutputs,
+  buildDescription: "Native Node.js CLI build",
+  nextSteps: ["npm start"],
 });
