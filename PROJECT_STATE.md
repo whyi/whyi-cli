@@ -331,6 +331,12 @@ Milestone 86 is complete:
 - Text and JSON outputs report missing, empty, conflict, and partial states.
 - Usability and existing target conflicts are surfaced without mutation.
 
+Milestone 87 is complete:
+
+- `whyi template <name>` reports single-template details.
+- Text and JSON include prerequisites, build outputs, maintenance guidance, and next steps.
+- Unknown template names return explicit usage guidance.
+
 Milestone 74 is complete:
 
 - The built-in `docs` template creates a static Astro documentation site.

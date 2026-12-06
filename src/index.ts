@@ -511,6 +511,45 @@ program
   });
 
 program
+  .command("template")
+  .description("Inspect one built-in project template")
+  .argument("<name>", "Template name")
+  .option("--json", "Output template details as JSON")
+  .action((name: string, options: { json?: boolean }) => {
+    const template = getTemplate(name);
+    if (!template) {
+      console.error(
+        `Error: Unknown template "${name}". Run "whyi templates" to list built-in templates.`,
+      );
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
+    const details = {
+      name: template.name,
+      description: template.description,
+      directory: template.directory,
+      nodeMinimum: template.nodeMinimum,
+      npmMinimum: template.npmMinimum,
+      buildDescription: template.buildDescription,
+      buildOutputs: template.buildOutputs,
+      nextSteps: template.nextSteps,
+      maintenance: template.maintenance,
+    };
+    if (options.json) {
+      console.log(JSON.stringify(details, null, 2));
+      return;
+    }
+    console.log(`Name: ${template.name}`);
+    console.log(`Description: ${template.description}`);
+    console.log(`Directory: ${template.directory}`);
+    console.log(`Node.js minimum: ${template.nodeMinimum}`);
+    console.log(`npm minimum: ${template.npmMinimum}`);
+    console.log(`Build: ${template.buildDescription}`);
+    console.log(`Build outputs: ${template.buildOutputs.join(", ")}`);
+    console.log(`Next steps: ${template.nextSteps.join(", ")}`);
+  });
+
+program
   .command("init")
   .description("Create a project from a built-in template")
   .argument("[template]", "Built-in template name")

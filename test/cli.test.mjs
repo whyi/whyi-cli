@@ -605,6 +605,26 @@ test("check-target reports missing, empty, conflict, and partial states", async 
   }
 });
 
+test("single template details are available as text and JSON", () => {
+  const text = runCli(["template", "docs"]);
+  assert.equal(text.status, 0, text.stderr);
+  assert.match(text.stdout, /Name: docs/);
+  assert.match(text.stdout, /Node\.js minimum: 22\.19\.0/);
+  assert.match(text.stdout, /npm minimum: 9\.6\.5/);
+  assert.match(text.stdout, /dist\/guides\/getting-started\/index\.html/);
+
+  const json = runCli(["template", "docs", "--json"]);
+  assert.equal(json.status, 0, json.stderr);
+  const details = JSON.parse(json.stdout);
+  assert.equal(details.name, "docs");
+  assert.equal(details.directory, "templates/docs");
+  assert.deepEqual(details.nextSteps, ["npm run dev"]);
+
+  const unknown = runCli(["template", "unknown"]);
+  assert.equal(unknown.status, 2);
+  assert.match(unknown.stderr, /Unknown template/);
+});
+
 test("template discovery is available in help and a dedicated command", () => {
   const startHelp = runCli(["start", "--help"]);
   assert.equal(startHelp.status, 0);
