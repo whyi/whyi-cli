@@ -5,6 +5,7 @@ import { createWebRecipe, webBuildOutputs } from "./web-recipe.js";
 import { createDocsRecipe, docsBuildOutputs } from "./docs-recipe.js";
 import { createCliRecipe, cliBuildOutputs } from "./cli-recipe.js";
 import { createResumeRecipe, resumeBuildOutputs } from "./resume-recipe.js";
+import { createPortfolioRecipe, portfolioBuildOutputs } from "./portfolio-recipe.js";
 
 export interface TemplateDefinition {
   name: string;
@@ -157,5 +158,20 @@ registerTemplate({
   createFiles: createResumeRecipe,
   buildOutputs: resumeBuildOutputs,
   buildDescription: "Astro resume build",
+  nextSteps: ["npm run dev"],
+});
+
+registerTemplate({
+  name: "portfolio",
+  description: "Create and validate a static portfolio site",
+  directory: "templates/portfolio",
+  maintenance: [
+    "Keep the portfolio page and dist/index.html build output smoke-tested.",
+  ],
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createPortfolioRecipe,
+  buildOutputs: portfolioBuildOutputs,
+  buildDescription: "Astro portfolio build",
   nextSteps: ["npm run dev"],
 });

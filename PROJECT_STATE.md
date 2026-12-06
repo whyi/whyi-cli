@@ -13,6 +13,7 @@ Whyi is a simple project template launcher.
 - `docs`: Astro documentation site
 - `cli`: native Node.js CLI
 - `resume`: static resume site
+- `portfolio`: static portfolio site
 
 ## Behavior
 
@@ -28,4 +29,8 @@ Whyi is a simple project template launcher.
 - Shared launch engine and partial-state protection.
 - Native project lifecycle basics.
 - Personal and project-local configuration.
-- Built-in blog, static, API, web, docs, CLI, and resume templates.
+- Built-in blog, static, API, web, docs, CLI, resume, and portfolio templates.
+
+## Completed Milestone
+
+- Simple portfolio site with project cards and contact section.

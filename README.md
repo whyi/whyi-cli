@@ -8,12 +8,13 @@ whyi templates
 whyi start blog ./my-blog
 ```
 
-Templates: `blog`, `static`, `api`, `web`, `docs`, `cli`, `resume`.
+Templates: `blog`, `static`, `api`, `web`, `docs`, `cli`, `resume`, `portfolio`.
 
 ```bash
 whyi start docs ./my-docs
 whyi start cli ./my-cli
 whyi start resume ./my-resume
+whyi start portfolio ./my-portfolio
 ```
 
 The launcher creates files only in an empty or missing directory.

@@ -218,6 +218,16 @@ startCommand
   .argument("[directory]", "Directory for the new resume")
   .action(async (directory?: string) => launchTemplate("resume", directory));
 
+startCommand
+  .command("portfolio")
+  .description("Create and validate a static portfolio site")
+  .addHelpText(
+    "after",
+    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
+  )
+  .argument("[directory]", "Directory for the new portfolio")
+  .action(async (directory?: string) => launchTemplate("portfolio", directory));
+
 
 for (const recipe of localRecipes) {
   startCommand
