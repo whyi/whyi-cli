@@ -40,10 +40,9 @@ Whyi is a simple project template launcher.
 - Improved built-in static templates with responsive CSS and polished layouts.
 - Minimal contact page with name, email, and message fields.
 
-## Next Milestone
+## Visual QA Milestone
 
-- A minimal contact page with name, email, and message fields.
-
-## Next Milestone
-
-- A minimal static landing page with one hero section and one CTA.
+- Every curated static template contains styled HTML/CSS.
+- Landing, portfolio, resume, contact, static, docs, and web include responsive layout rules.
+- Real landing generation and Astro build complete successfully.
+- Regression tests verify visual section and CSS markers.

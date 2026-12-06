@@ -7,6 +7,29 @@ import test from "node:test";
 
 const cliPath = path.resolve("dist/index.js");
 
+test("styled static templates contain responsive CSS and visual sections", async () => {
+  const checks = [
+    ["landing", "templates/landing/src/pages/index.astro", ["<style>", "@media", "Get started", ".hero"]],
+    ["portfolio", "templates/portfolio/src/pages/index.astro", ["<style>", "@media", "Projects", ".grid"]],
+    ["resume", "templates/resume/src/pages/index.astro", ["<style>", "@media", "Experience", "Skills"]],
+    ["contact", "templates/contact/src/pages/index.astro", ["<style>", "@media", "Name", "Message"]],
+    ["static", "templates/static/src/pages/index.astro", ["<style>", "A clear place", "Learn more"]],
+    ["docs", "templates/docs/src/layouts/DocsLayout.astro", ["<style", "@media", "Documentation"]],
+  ];
+  for (const [name, file, markers] of checks) {
+    const source = await readFile(file, "utf8");
+    for (const marker of markers) {
+      assert.ok(
+        source.includes(marker),
+        `${name} template is missing visual marker "${marker}"`,
+      );
+    }
+  }
+
+  const webCss = await readFile("templates/web/src/style.css", "utf8");
+  assert.match(webCss, /@media|grid|flex|box-shadow/i);
+});
+
 test("template registry exposes only curated templates", async () => {
   const { getTemplate, listTemplates } = await import(
     `../dist/template-registry.js?test=${Date.now()}`,
