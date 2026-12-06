@@ -344,6 +344,7 @@ Use `whyi status [directory] --json` for machine-readable project and recovery m
 
 If a launch fails, `whyi status [directory]` reports the partial launch template and phase.
 `whyi doctor` reports the partial state in the current directory and provides recovery guidance.
+Use `whyi doctor --json` for machine-readable environment, configuration, and registry diagnostics.
 
 List the built-in project types with:
 

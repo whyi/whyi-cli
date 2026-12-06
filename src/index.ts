@@ -215,6 +215,171 @@ async function diagnoseEnvironment(): Promise<void> {
   process.exitCode = failed ? EXIT_CODES.prerequisite : EXIT_CODES.success;
 }
 
+async function diagnoseEnvironmentJson(): Promise<void> {
+  let failed = false;
+  let partial: { template: string; phase: string } | null = null;
+  let partialInvalid = false;
+  try {
+    partial = await readPartialState(process.cwd());
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      partialInvalid = true;
+    }
+  }
+
+  const nodeValid = isVersionAtLeast(process.versions.node, "22.19.0");
+  if (!nodeValid) {
+    failed = true;
+  }
+  const npmCheck = spawnSync(npmCommand(), ["--version"], {
+    encoding: "utf8",
+    shell: process.platform === "win32",
+    windowsHide: true,
+  });
+  const npmVersion =
+    !npmCheck.error && npmCheck.status === 0
+      ? npmCheck.stdout.trim()
+      : null;
+  const npmValid =
+    npmVersion !== null && isVersionAtLeast(npmVersion, "9.6.5");
+  if (!npmValid) {
+    failed = true;
+  }
+
+  const templates = listTemplates();
+  const templateValid = templates.length >= 5;
+  if (!templateValid) {
+    failed = true;
+  }
+
+  let cliBuildValid = true;
+  try {
+    await lstat(path.join(process.cwd(), "dist", "index.js"));
+  } catch {
+    cliBuildValid = false;
+    failed = true;
+  }
+
+  let configurationValid = true;
+  let effectiveConfig: Awaited<ReturnType<typeof loadEffectiveConfig>> | null = null;
+  let configurationError: string | null = null;
+  let teamPolicyValid = true;
+  let teamPolicyViolations: string[] = [];
+  let teamPolicy: TeamPolicy | null = null;
+  try {
+    effectiveConfig = await loadEffectiveConfig();
+    teamPolicy = effectiveConfig.teamPolicy;
+    if (effectiveConfig.teamPolicy) {
+      const template = effectiveConfig.config.defaultTemplate ?? "blog";
+      const targetDirectory = effectiveConfig.config.targetDirectory;
+      if (
+        effectiveConfig.teamPolicy.approvedTemplates &&
+        !effectiveConfig.teamPolicy.approvedTemplates.includes(template)
+      ) {
+        teamPolicyViolations.push(`template:${template}`);
+      }
+      if (effectiveConfig.teamPolicy.targetDirectoryRoot && targetDirectory) {
+        const relative = path.relative(
+          effectiveConfig.teamPolicy.targetDirectoryRoot,
+          targetDirectory,
+        );
+        if (
+          relative === ".." ||
+          relative.startsWith(`..${path.sep}`) ||
+          path.isAbsolute(relative)
+        ) {
+          teamPolicyViolations.push(`target:${targetDirectory}`);
+        }
+      }
+      if (
+        !(await validateSourceRegistryLock(effectiveConfig.teamPolicy)) ||
+        !(await validateSourceBundle(effectiveConfig.teamPolicy))
+      ) {
+        teamPolicyViolations.push("source-policy");
+      }
+      teamPolicyValid = teamPolicyViolations.length === 0;
+    }
+  } catch (error) {
+    configurationValid = false;
+    teamPolicyValid = false;
+    configurationError =
+      error instanceof Error ? error.message : "Configuration could not be read";
+    failed = true;
+  }
+
+  let remoteRegistryValid = true;
+  let remoteRegistryCount = 0;
+  let remoteRegistryError: string | null = null;
+  try {
+    const registry = await readSourceRegistry();
+    remoteRegistryCount = registry.sources.length;
+    if (
+      effectiveConfig?.teamPolicy?.requireSignedRemoteSources &&
+      registry.sources.some((source) => !source.signed)
+    ) {
+      remoteRegistryValid = false;
+      failed = true;
+    }
+  } catch (error) {
+    remoteRegistryValid = false;
+    remoteRegistryError =
+      error instanceof Error ? error.message : "Remote source registry could not be read";
+    failed = true;
+  }
+
+  if (!configurationValid || !teamPolicyValid) {
+    failed = true;
+  }
+
+  console.log(JSON.stringify({
+    ok: !failed,
+    node: {
+      version: process.versions.node,
+      valid: nodeValid,
+      minimum: "22.19.0",
+    },
+    npm: {
+      version: npmVersion,
+      valid: npmValid,
+      minimum: "9.6.5",
+    },
+    templates: {
+      valid: templateValid,
+      names: templates.map((template) => template.name),
+    },
+    cliBuild: {
+      valid: cliBuildValid,
+      path: "dist/index.js",
+    },
+    partialLaunch: partialInvalid
+      ? { valid: false, invalid: true, template: null, phase: null }
+      : partial
+        ? { valid: false, invalid: false, template: partial.template, phase: partial.phase }
+        : { valid: true, invalid: false, template: null, phase: null },
+    configuration: {
+      valid: configurationValid,
+      error: configurationError,
+      defaultTemplate:
+        effectiveConfig?.config.defaultTemplate ?? "blog",
+      targetDirectory:
+        effectiveConfig?.config.targetDirectory ?? null,
+    },
+    teamPolicy: {
+      configured: teamPolicy !== null,
+      valid: teamPolicyValid,
+      violations: teamPolicyViolations,
+      policy: teamPolicy,
+    },
+    remoteRegistry: {
+      valid: remoteRegistryValid,
+      count: remoteRegistryCount,
+      error: remoteRegistryError,
+    },
+  }, null, 2));
+
+  process.exitCode = failed ? EXIT_CODES.prerequisite : EXIT_CODES.success;
+}
+
 const startCommand = program
   .command("start")
   .description("Create a new project from a built-in recipe")
@@ -1281,7 +1446,14 @@ sourceRegistryCommand
 program
   .command("doctor")
   .description("Diagnose launcher environment and configuration")
-  .action(async () => diagnoseEnvironment());
+  .option("--json", "Output diagnostics as JSON")
+  .action(async (options: { json?: boolean }) => {
+    if (options.json) {
+      await diagnoseEnvironmentJson();
+    } else {
+      await diagnoseEnvironment();
+    }
+  });
 
 program
   .command("usage")

@@ -301,6 +301,12 @@ Scope reset:
 - The project is intentionally focused again on simple project template bootstrapping.
 - Enterprise team audit-chain, key-ring, signing, and retirement backlog entries are removed from the active roadmap.
 
+Milestone 82 is complete:
+
+- `whyi doctor --json` exposes machine-readable environment and configuration diagnostics.
+- JSON includes Node, npm, templates, CLI build, partial state, team policy, and remote registry status.
+- Existing text diagnostics remain unchanged.
+
 Milestone 74 is complete:
 
 - The built-in `docs` template creates a static Astro documentation site.

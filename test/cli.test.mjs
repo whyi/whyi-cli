@@ -1245,9 +1245,22 @@ test("doctor reports environment, templates, build, and configuration", async ()
   assert.equal(doctor.status, 0, doctor.stderr);
   assert.match(doctor.stdout, /PASS Node\.js/);
   assert.match(doctor.stdout, /PASS npm/);
-  assert.match(doctor.stdout, /PASS templates blog, static, api, web/);
+  assert.match(doctor.stdout, /PASS templates blog, static, api, web, docs/);
   assert.match(doctor.stdout, /PASS CLI build dist\/index\.js/);
   assert.match(doctor.stdout, /PASS configuration/);
+
+  const doctorJson = runCli(["doctor", "--json"]);
+  assert.equal(doctorJson.status, 0, doctorJson.stderr);
+  const diagnostics = JSON.parse(doctorJson.stdout);
+  assert.equal(diagnostics.ok, true);
+  assert.equal(diagnostics.node.valid, true);
+  assert.equal(diagnostics.npm.valid, true);
+  assert.deepEqual(
+    diagnostics.templates.names,
+    ["blog", "static", "api", "web", "docs"],
+  );
+  assert.equal(diagnostics.cliBuild.valid, true);
+  assert.equal(diagnostics.configuration.valid, true);
 
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-doctor-"));
   try {
@@ -1255,6 +1268,11 @@ test("doctor reports environment, templates, build, and configuration", async ()
     const invalid = runCli(["doctor"], process.env, tempDirectory);
     assert.equal(invalid.status, 3);
     assert.match(invalid.stdout, /FAIL configuration/);
+    const invalidJson = runCli(["doctor", "--json"], process.env, tempDirectory);
+    assert.equal(invalidJson.status, 3);
+    const invalidDiagnostics = JSON.parse(invalidJson.stdout);
+    assert.equal(invalidDiagnostics.ok, false);
+    assert.equal(invalidDiagnostics.configuration.valid, false);
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
