@@ -3,11 +3,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { RecipeFile } from "./blog-recipe.js";
 
-export function createProcessorRecipe(projectName: string, packageName: string): RecipeFile[] {
+export function createResumeRecipe(projectName: string, packageName: string): RecipeFile[] {
   const templateDirectory = findTemplateDirectory();
   const replacements = new Map<string, string>([
     ["{{PROJECT_NAME}}", projectName],
     ["{{PACKAGE_NAME}}", packageName],
+    ["{{HTML_PROJECT_NAME}}", escapeHtml(projectName)],
   ]);
   return readTemplateFiles(templateDirectory).map(({ path: filePath, contents }) => {
     let rendered = contents;
@@ -18,20 +19,27 @@ export function createProcessorRecipe(projectName: string, packageName: string):
   });
 }
 
-export const processorBuildOutputs = ["dist/processor.js"];
+export const resumeBuildOutputs = ["dist/index.html"];
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
 
 function findTemplateDirectory(): string {
   const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
-    path.join(currentDirectory, "templates", "processor"),
-    path.join(currentDirectory, "..", "templates", "processor"),
+    path.join(currentDirectory, "templates", "resume"),
+    path.join(currentDirectory, "..", "templates", "resume"),
   ];
   for (const candidate of candidates) {
     if (existsSync(candidate)) {
       return candidate;
     }
   }
-  throw new Error("Built-in processor template files were not found.");
+  throw new Error("Built-in resume template files were not found.");
 }
 
 function readTemplateFiles(

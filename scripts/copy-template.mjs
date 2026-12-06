@@ -41,38 +41,8 @@ await cp(
   { recursive: true },
 );
 await cp(
-  path.join(repositoryDirectory, "templates", "library"),
-  path.join(destinationDirectory, "library"),
-  { recursive: true },
-);
-await cp(
-  path.join(repositoryDirectory, "templates", "worker"),
-  path.join(destinationDirectory, "worker"),
-  { recursive: true },
-);
-await cp(
-  path.join(repositoryDirectory, "templates", "script"),
-  path.join(destinationDirectory, "script"),
-  { recursive: true },
-);
-await cp(
-  path.join(repositoryDirectory, "templates", "batch"),
-  path.join(destinationDirectory, "batch"),
-  { recursive: true },
-);
-await cp(
-  path.join(repositoryDirectory, "templates", "converter"),
-  path.join(destinationDirectory, "converter"),
-  { recursive: true },
-);
-await cp(
-  path.join(repositoryDirectory, "templates", "generator"),
-  path.join(destinationDirectory, "generator"),
-  { recursive: true },
-);
-await cp(
-  path.join(repositoryDirectory, "templates", "processor"),
-  path.join(destinationDirectory, "processor"),
+  path.join(repositoryDirectory, "templates", "resume"),
+  path.join(destinationDirectory, "resume"),
   { recursive: true },
 );
 await chmod(path.join(repositoryDirectory, "dist", "index.js"), 0o755);

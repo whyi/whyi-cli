@@ -209,74 +209,15 @@ startCommand
   .action(async (directory?: string) => launchTemplate("cli", directory));
 
 startCommand
-  .command("library")
-  .description("Create and validate a native Node.js library")
+  .command("resume")
+  .description("Create and validate a static resume site")
   .addHelpText(
     "after",
-    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
+    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
   )
-  .argument("[directory]", "Directory for the new library")
-  .action(async (directory?: string) => launchTemplate("library", directory));
+  .argument("[directory]", "Directory for the new resume")
+  .action(async (directory?: string) => launchTemplate("resume", directory));
 
-startCommand
-  .command("worker")
-  .description("Create and validate a native Node.js worker")
-  .addHelpText(
-    "after",
-    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
-  )
-  .argument("[directory]", "Directory for the new worker")
-  .action(async (directory?: string) => launchTemplate("worker", directory));
-
-startCommand
-  .command("script")
-  .description("Create and validate a native Node.js script")
-  .addHelpText(
-    "after",
-    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
-  )
-  .argument("[directory]", "Directory for the new script")
-  .action(async (directory?: string) => launchTemplate("script", directory));
-
-startCommand
-  .command("batch")
-  .description("Create and validate a native Node.js batch job")
-  .addHelpText(
-    "after",
-    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
-  )
-  .argument("[directory]", "Directory for the new batch job")
-  .action(async (directory?: string) => launchTemplate("batch", directory));
-
-startCommand
-  .command("converter")
-  .description("Create and validate a native Node.js text converter")
-  .addHelpText(
-    "after",
-    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
-  )
-  .argument("[directory]", "Directory for the new converter")
-  .action(async (directory?: string) => launchTemplate("converter", directory));
-
-startCommand
-  .command("generator")
-  .description("Create and validate a native Node.js file generator")
-  .addHelpText(
-    "after",
-    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
-  )
-  .argument("[directory]", "Directory for the new generator")
-  .action(async (directory?: string) => launchTemplate("generator", directory));
-
-startCommand
-  .command("processor")
-  .description("Create and validate a native Node.js text processor")
-  .addHelpText(
-    "after",
-    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
-  )
-  .argument("[directory]", "Directory for the new processor")
-  .action(async (directory?: string) => launchTemplate("processor", directory));
 
 for (const recipe of localRecipes) {
   startCommand
@@ -512,7 +453,9 @@ async function launchTemplate(
             ? "my-web"
             : templateName === "docs"
               ? "my-docs"
-              : "my-cli";
+              : templateName === "cli"
+                ? "my-cli"
+                : "my-resume";
   const projectName = path.basename(targetDirectory) || fallbackName;
   const packageName = toPackageName(projectName, fallbackName);
   const recipeFiles = template.createFiles(projectName, packageName);

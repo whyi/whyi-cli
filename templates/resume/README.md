@@ -1,9 +1,9 @@
 # {{PROJECT_NAME}}
 
-A native Node.js library created with whyi.
+A simple resume site created with whyi.
 
 ```bash
 npm install
-npm test
+npm run dev
 npm run build
 ```

@@ -1,14 +1,16 @@
 {
   "name": "{{PACKAGE_NAME}}",
-  "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "start": "node dist/batch.js",
-    "build": "node scripts/build.js",
-    "test": "node --test"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
   },
   "engines": {
     "node": ">=22.19.0",
     "npm": ">=9.6.5"
+  },
+  "dependencies": {
+    "astro": "^5.13.5"
   }
 }

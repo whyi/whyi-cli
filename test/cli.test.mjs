@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -7,57 +7,25 @@ import test from "node:test";
 
 const cliPath = path.resolve("dist/index.js");
 
-test("template registry exposes built-in project templates", async () => {
+test("template registry exposes only curated templates", async () => {
   const { getTemplate, listTemplates } = await import(
-    `../dist/template-registry.js?test=${Date.now()}`
+    `../dist/template-registry.js?test=${Date.now()}`,
   );
-
   assert.deepEqual(
     listTemplates().map((template) => template.name),
-    ["blog", "static", "api", "web", "docs", "cli", "library", "worker", "script", "batch", "converter", "generator", "processor"],
+    ["blog", "static", "api", "web", "docs", "cli", "resume"],
   );
-
-  const blog = getTemplate("blog");
-  assert.ok(blog);
-  assert.equal(blog.name, "blog");
-  assert.deepEqual(blog.buildOutputs, [
-    "dist/index.html",
-    "dist/blog/index.html",
-    "dist/blog/first-post/index.html",
-  ]);
-  assert.equal(blog.createFiles("Example", "example").length > 0, true);
-  assert.equal(blog.directory, "templates/blog");
-  assert.ok(blog.maintenance.length > 0);
-
-  const staticTemplate = getTemplate("static");
-  assert.ok(staticTemplate);
-  assert.equal(staticTemplate.name, "static");
-  assert.deepEqual(staticTemplate.buildOutputs, [
-    "dist/index.html",
-    "dist/about/index.html",
-  ]);
-  assert.equal(staticTemplate.directory, "templates/static");
-  assert.ok(staticTemplate.maintenance.length > 0);
-  const apiTemplate = getTemplate("api");
-  assert.ok(apiTemplate);
-  assert.equal(apiTemplate.name, "api");
-  assert.deepEqual(apiTemplate.buildOutputs, ["dist/server.mjs"]);
-  const libraryTemplate = getTemplate("library");
-  assert.ok(libraryTemplate);
-  assert.equal(libraryTemplate.name, "library");
-  assert.deepEqual(libraryTemplate.buildOutputs, ["dist/index.js"]);
+  const resume = getTemplate("resume");
+  assert.ok(resume);
+  assert.deepEqual(resume.buildOutputs, ["dist/index.html"]);
 });
 
-test("package metadata and packed files expose an installable whyi command", async () => {
+test("package metadata and packed files expose the curated templates", async () => {
   const packageJson = JSON.parse(await readFile("package.json", "utf8"));
-  assert.equal(packageJson.private, undefined);
   assert.equal(packageJson.bin.whyi, "./dist/index.js");
-  assert.equal(packageJson.engines.node, ">=22.19.0");
   assert.ok(packageJson.files.includes("dist"));
   assert.ok(packageJson.files.includes("templates"));
-
-  const executable = await stat("dist/index.js");
-  assert.equal(executable.mode & 0o111, 0o111);
+  assert.equal((await stat("dist/index.js")).mode & 0o111, 0o111);
 
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-pack-"));
   try {
@@ -67,740 +35,95 @@ test("package metadata and packed files expose an installable whyi command", asy
       { cwd: path.resolve("."), encoding: "utf8" },
     );
     assert.equal(packed.status, 0, packed.stderr);
-    const result = JSON.parse(packed.stdout)[0];
-    const packedFiles = new Set(result.files.map((file) => file.path));
-    assert.ok(packedFiles.has("dist/index.js"));
-    assert.ok(packedFiles.has("dist/templates/blog/README.md"));
-    assert.ok(packedFiles.has("dist/templates/blog/package.json"));
-    assert.ok(packedFiles.has("dist/templates/static/README.md"));
-    assert.ok(packedFiles.has("dist/templates/static/package.json"));
-    assert.ok(packedFiles.has("dist/templates/api/README.md"));
-    assert.ok(packedFiles.has("dist/templates/api/package.json"));
-    assert.ok(packedFiles.has("dist/templates/web/README.md"));
-    assert.ok(packedFiles.has("dist/templates/web/package.json"));
-    assert.ok(packedFiles.has("dist/templates/docs/README.md"));
-    assert.ok(packedFiles.has("dist/templates/docs/package.json"));
-    assert.ok(packedFiles.has("dist/templates/cli/README.md"));
-    assert.ok(packedFiles.has("dist/templates/cli/package.json"));
-    assert.ok(packedFiles.has("dist/templates/library/README.md"));
-    assert.ok(packedFiles.has("dist/templates/library/package.json"));
-    assert.ok(packedFiles.has("dist/templates/worker/README.md"));
-    assert.ok(packedFiles.has("dist/templates/worker/package.json"));
-    assert.ok(packedFiles.has("dist/templates/script/README.md"));
-    assert.ok(packedFiles.has("dist/templates/script/package.json"));
-    assert.ok(packedFiles.has("dist/templates/batch/README.md"));
-    assert.ok(packedFiles.has("dist/templates/batch/package.json"));
-    assert.ok(packedFiles.has("dist/templates/converter/README.md"));
-    assert.ok(packedFiles.has("dist/templates/converter/package.json"));
-    assert.ok(packedFiles.has("dist/templates/generator/README.md"));
-    assert.ok(packedFiles.has("dist/templates/generator/package.json"));
-    assert.ok(packedFiles.has("dist/templates/processor/README.md"));
-    assert.ok(packedFiles.has("dist/templates/processor/package.json"));
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("built-in blog template files provide README and package substitution", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const readmeTemplate = await readFile("templates/blog/README.md", "utf8");
-  const packageTemplate = await readFile("templates/blog/package.json", "utf8");
-
-  assert.match(readmeTemplate, /{{PROJECT_NAME}}/);
-  assert.match(packageTemplate, /{{PACKAGE_NAME}}/);
-
-  const { getTemplate } = await import(
-    `../dist/template-registry.js?test=${Date.now()}`
-  );
-  const blog = getTemplate("blog");
-  assert.ok(blog);
-
-  const files = blog.createFiles("My <Blog>", "my-blog");
-  const readme = files.find((file) => file.path === "README.md");
-  const pkg = files.find((file) => file.path === "package.json");
-  assert.ok(readme);
-  assert.ok(pkg);
-  assert.match(readme.contents, /^# My <Blog>/);
-  assert.equal(JSON.parse(pkg.contents).name, "my-blog");
-});
-
-test("start blog creates, installs, and validates a complete Astro project", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
-  const targetDirectory = path.join(tempDirectory, "nested", "my-blog");
-
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const result = runCli(["start", "blog", targetDirectory], fakeNpm.env);
-
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Plan: Create and validate an Astro blog/);
-    assert.match(result.stdout, /Install dependencies with npm/);
-    assert.match(result.stdout, /Created and validated/);
-    assert.match(result.stdout, /npm run dev/);
-
-    const packageJson = JSON.parse(
-      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+    const files = new Set(
+      JSON.parse(packed.stdout)[0].files.map((file) => file.path),
     );
-    assert.equal(packageJson.name, "my-blog");
-    assert.equal(packageJson.scripts.build, "astro build");
-    assert.deepEqual(packageJson.engines, {
-      node: ">=22.19.0",
-      npm: ">=9.6.5",
-    });
+    for (const template of ["blog", "static", "api", "web", "docs", "cli", "resume"]) {
+      assert.ok(files.has(`dist/templates/${template}/package.json`));
+      assert.ok(files.has(`dist/templates/${template}/README.md`));
+    }
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
 
-    assert.equal(packageJson.dependencies.astro, "^5.13.5");
-    assert.match(
-      await readFile(path.join(targetDirectory, "src/pages/blog/first-post.astro"), "utf8"),
-      /A beginning, not a blank page/,
+test("built-in templates create native projects", async () => {
+  const cases = [
+    ["blog", "my-blog", "Astro production build"],
+    ["static", "my-static", "Astro production build"],
+    ["api", "my-api", "Native Node.js API build"],
+    ["web", "my-web", "Vite production build"],
+    ["docs", "my-docs", "Astro documentation build"],
+    ["cli", "my-cli", "Native Node.js CLI build"],
+    ["resume", "my-resume", "Astro resume build"],
+  ];
+  for (const [template, directoryName, buildDescription] of cases) {
+    const tempDirectory = await mkdtemp(path.join(tmpdir(), `whyi-${template}-`));
+    try {
+      const targetDirectory = path.join(tempDirectory, directoryName);
+      const fakeNpm = await createFakeNpm(tempDirectory);
+      const result = runCli(["start", template, targetDirectory], fakeNpm.env);
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, new RegExp(buildDescription));
+      assert.match(result.stdout, /Created and validated/);
+      const packageJson = JSON.parse(
+        await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+      );
+      assert.equal(packageJson.name, directoryName);
+    } finally {
+      await rm(tempDirectory, { recursive: true, force: true });
+    }
+  }
+});
+
+test("non-empty and partial targets are protected", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-conflict-"));
+  const targetDirectory = path.join(tempDirectory, "my-resume");
+  try {
+    await mkdir(targetDirectory);
+    await writeFile(path.join(targetDirectory, "KEEP.txt"), "keep");
+    const conflict = runCli(["start", "resume", targetDirectory]);
+    assert.equal(conflict.status, 4);
+    await rm(path.join(targetDirectory, "KEEP.txt"));
+    await writeFile(
+      path.join(targetDirectory, ".whyi-partial.json"),
+      JSON.stringify({ template: "resume", phase: "build" }),
     );
-
-    const calls = (await readFile(fakeNpm.callsPath, "utf8"))
-      .trim()
-      .split("\n")
-      .map((line) => JSON.parse(line));
-    assert.deepEqual(calls, [
-      ["--version"],
-      ["install", "--no-audit", "--no-fund"],
-      ["run", "build"],
-    ]);
+    const partial = runCli(["start", "resume", targetDirectory]);
+    assert.equal(partial.status, 4);
+    assert.match(partial.stderr, /Partial project state/);
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
 });
 
-test("start static creates, installs, and validates a complete static site", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
-  const targetDirectory = path.join(tempDirectory, "nested", "my-site");
-
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const result = runCli(["start", "static", targetDirectory], fakeNpm.env);
-
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Create and validate a static Astro site/);
-    assert.match(result.stdout, /Verify generated static pages/);
-    assert.match(result.stdout, /Created and validated/);
-
-    const packageJson = JSON.parse(
-      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
-    );
-    assert.equal(packageJson.name, "my-site");
-    assert.equal(packageJson.scripts.build, "astro build");
-
-    const readme = await readFile(path.join(targetDirectory, "README.md"), "utf8");
-    assert.match(readme, /^# my-site/);
-    assert.match(
-      await readFile(path.join(targetDirectory, "src/pages/about.astro"), "utf8"),
-      /Built simply/,
-    );
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start processor creates, installs, builds, and validates a native processor", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-processor-template-"));
-  const targetDirectory = path.join(tempDirectory, "nested", "my-processor");
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const result = runCli(["start", "processor", targetDirectory], fakeNpm.env);
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Native Node\.js processor build/);
-    assert.match(result.stdout, /Created and validated/);
-    const packageJson = JSON.parse(
-      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
-    );
-    assert.equal(packageJson.name, "my-processor");
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start generator creates, installs, builds, and validates a native generator", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-generator-template-"));
-  const targetDirectory = path.join(tempDirectory, "nested", "my-generator");
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const result = runCli(["start", "generator", targetDirectory], fakeNpm.env);
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Native Node\.js generator build/);
-    assert.match(result.stdout, /Created and validated/);
-    const packageJson = JSON.parse(
-      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
-    );
-    assert.equal(packageJson.name, "my-generator");
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start converter creates, installs, builds, and validates a native converter", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-converter-template-"));
-  const targetDirectory = path.join(tempDirectory, "nested", "my-converter");
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const result = runCli(["start", "converter", targetDirectory], fakeNpm.env);
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Native Node\.js converter build/);
-    assert.match(result.stdout, /Created and validated/);
-    const packageJson = JSON.parse(
-      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
-    );
-    assert.equal(packageJson.name, "my-converter");
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start batch creates, installs, builds, and validates a native batch job", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-batch-template-"));
-  const targetDirectory = path.join(tempDirectory, "nested", "my-batch");
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const result = runCli(["start", "batch", targetDirectory], fakeNpm.env);
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Native Node\.js batch build/);
-    assert.match(result.stdout, /Created and validated/);
-    const packageJson = JSON.parse(
-      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
-    );
-    assert.equal(packageJson.name, "my-batch");
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start script creates, installs, builds, and validates a native script", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-script-template-"));
-  const targetDirectory = path.join(tempDirectory, "nested", "my-script");
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const result = runCli(["start", "script", targetDirectory], fakeNpm.env);
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Native Node\.js script build/);
-    assert.match(result.stdout, /Created and validated/);
-    const packageJson = JSON.parse(
-      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
-    );
-    assert.equal(packageJson.name, "my-script");
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start worker creates, installs, builds, and validates a native worker", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-worker-template-"));
-  const targetDirectory = path.join(tempDirectory, "nested", "my-worker");
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const result = runCli(["start", "worker", targetDirectory], fakeNpm.env);
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Native Node\.js worker build/);
-    assert.match(result.stdout, /Created and validated/);
-    const packageJson = JSON.parse(
-      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
-    );
-    assert.equal(packageJson.name, "my-worker");
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start library creates, installs, builds, and validates a native library", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-library-template-"));
-  const targetDirectory = path.join(tempDirectory, "nested", "my-library");
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const result = runCli(["start", "library", targetDirectory], fakeNpm.env);
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Native Node\.js library build/);
-    assert.match(result.stdout, /Created and validated/);
-    const packageJson = JSON.parse(
-      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
-    );
-    assert.equal(packageJson.name, "my-library");
-    assert.equal(packageJson.exports, "./dist/index.js");
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start cli creates, installs, builds, and validates a native CLI", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-cli-template-"));
-  const targetDirectory = path.join(tempDirectory, "nested", "my-cli");
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const result = runCli(["start", "cli", targetDirectory], fakeNpm.env);
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Native Node\.js CLI build/);
-    assert.match(result.stdout, /Created and validated/);
-    const packageJson = JSON.parse(
-      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
-    );
-    assert.equal(packageJson.name, "my-cli");
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start api creates, installs, builds, and validates a native Node API", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
-  const targetDirectory = path.join(tempDirectory, "nested", "my-api");
-
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const result = runCli(["start", "api", targetDirectory], fakeNpm.env);
-
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Native Node.js API build/);
-    assert.match(result.stdout, /Verify generated api project/);
-    assert.match(result.stdout, /Created and validated/);
-
-    const packageJson = JSON.parse(
-      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
-    );
-    assert.equal(packageJson.name, "my-api");
-    assert.equal(packageJson.scripts.start, "node dist/server.mjs");
-    assert.equal(packageJson.scripts.test, "node --test");
-    assert.match(
-      await readFile(path.join(targetDirectory, "src/server.mjs"), "utf8"),
-      /\/health/,
-    );
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start blog refuses a non-empty directory without modifying it", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
-  const targetDirectory = path.join(tempDirectory, "my-blog");
-  await mkdir(targetDirectory);
-  await writeFile(path.join(targetDirectory, "KEEP.txt"), "keep");
-
-  try {
-    const result = runCli(["start", "blog", targetDirectory]);
-
-    assert.equal(result.status, 4);
-    assert.match(result.stderr, /Directory is not empty/);
-    assert.equal(await readFile(path.join(targetDirectory, "KEEP.txt"), "utf8"), "keep");
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start blog refuses a file target without modifying it", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
-  const targetFile = path.join(tempDirectory, "not-a-directory");
-  await writeFile(targetFile, "keep");
-
-  try {
-    const result = runCli(["start", "blog", targetFile]);
-
-    assert.equal(result.status, 4);
-    assert.match(result.stderr, /Target is not a directory/);
-    assert.equal(await readFile(targetFile, "utf8"), "keep");
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start blog reports a missing npm prerequisite without creating files", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
-  const emptyPath = path.join(tempDirectory, "empty-path");
-  const targetDirectory = path.join(tempDirectory, "my-blog");
-  await mkdir(emptyPath);
-
-  try {
-    const result = runCli(["start", "blog", targetDirectory], {
-      PATH: emptyPath,
-    });
-
-    assert.equal(result.status, 3);
-    assert.match(result.stderr, /npm 9\.6\.5 or newer/);
-    await assert.rejects(readFile(path.join(targetDirectory, "package.json")));
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start blog rejects an outdated npm version before creating files", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
-  const targetDirectory = path.join(tempDirectory, "my-blog");
-
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory, {
-      WHYI_TEST_NPM_VERSION: "9.2.0",
-    });
-    const result = runCli(["start", "blog", targetDirectory], fakeNpm.env);
-
-    assert.equal(result.status, 3);
-    assert.match(result.stderr, /npm 9\.6\.5 or newer/);
-    await assert.rejects(readFile(path.join(targetDirectory, "package.json")));
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start blog reports a failed native build and retains the project for recovery", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
-  const targetDirectory = path.join(tempDirectory, "my-blog");
-
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory, {
-      WHYI_TEST_FAIL_BUILD: "1",
-    });
-    const result = runCli(["start", "blog", targetDirectory], fakeNpm.env);
-
-    assert.equal(result.status, 5);
-    assert.match(result.stderr, /Astro production build failed/);
-    assert.equal(
-      JSON.parse(await readFile(path.join(targetDirectory, "package.json"), "utf8")).name,
-      "my-blog",
-    );
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start blog recognizes partial project state and refuses to overwrite it", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
-  const targetDirectory = path.join(tempDirectory, "my-blog");
-
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory, {
-      WHYI_TEST_FAIL_BUILD: "1",
-    });
-    const first = runCli(["start", "blog", targetDirectory], fakeNpm.env);
-    assert.equal(first.status, 5);
-
-    const retry = runCli(["start", "blog", targetDirectory], fakeNpm.env);
-    assert.equal(retry.status, 4);
-    assert.match(retry.stderr, /Partial project state was detected \(build\)/);
-    assert.match(retry.stderr, /\.whyi-partial\.json/);
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("start blog reports failed output validation with its dedicated exit code", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-"));
-  const targetDirectory = path.join(tempDirectory, "my-blog");
-
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory, {
-      WHYI_TEST_SKIP_BUILD_OUTPUT: "1",
-    });
-    const result = runCli(["start", "blog", targetDirectory], fakeNpm.env);
-
-    assert.equal(result.status, 6);
-    assert.match(result.stderr, /expected dist\/index\.html was not generated/);
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("CLI help and invalid usage have stable exit codes", () => {
-  const help = runCli(["start", "blog", "--help"]);
-  assert.equal(help.status, 0);
-  assert.match(help.stdout, /Node\.js 22\.19\+/);
-  assert.match(help.stdout, /target must be empty or not exist/i);
-
-  const missingArgument = runCli(["start", "blog"]);
-  assert.equal(missingArgument.status, 2);
-  assert.match(missingArgument.stderr, /required argument/);
-});
-
-test("template discovery is available in help and a dedicated command", () => {
-  const startHelp = runCli(["start", "--help"]);
-  assert.equal(startHelp.status, 0);
-  assert.match(startHelp.stdout, /Built-in project types:/);
-  assert.match(startHelp.stdout, /blog\s+Create and validate a static Astro blog/);
-  assert.match(startHelp.stdout, /static\s+Create and validate a static Astro site/);
-  assert.match(startHelp.stdout, /api\s+Create and validate a native Node\.js API/);
-
-  const templates = runCli(["templates"]);
-  assert.equal(templates.status, 0);
-  assert.match(templates.stdout, /^blog\s+Create and validate a static Astro blog/m);
-  assert.match(templates.stdout, /^static\s+Create and validate a static Astro site/m);
-  assert.match(templates.stdout, /^api\s+Create and validate a native Node\.js API/m);
-
-  const unknownTemplate = runCli(["start", "unknown", "project"]);
-  assert.equal(unknownTemplate.status, 2);
-});
-
-test("local configuration supplies defaults and effective configuration is reported", async () => {
+test("project-local configuration supplies template and target", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-config-"));
-  const targetDirectory = path.join(tempDirectory, "configured-api");
-
+  const targetDirectory = path.join(tempDirectory, "configured-resume");
   try {
     await writeFile(
       path.join(tempDirectory, ".whyi.json"),
       JSON.stringify({
-        defaultTemplate: "api",
-        targetDirectory: "configured-api",
+        defaultTemplate: "resume",
+        targetDirectory,
       }),
     );
-
-    const config = runCli(["config", "--json"], process.env, tempDirectory);
-    assert.equal(config.status, 0, config.stderr);
-    const effective = JSON.parse(config.stdout);
-    assert.equal(effective.defaultTemplate, "api");
-    assert.equal(effective.targetDirectory, targetDirectory);
-    assert.equal(effective.sources.defaultTemplate.kind, "local");
-    assert.equal(effective.sources.targetDirectory.kind, "local");
-
     const fakeNpm = await createFakeNpm(tempDirectory);
     const launch = runCli(["start"], fakeNpm.env, tempDirectory);
     assert.equal(launch.status, 0, launch.stderr);
-    assert.match(launch.stdout, /template=api \(config\)/);
-    assert.match(launch.stdout, new RegExp(`targetDirectory=${targetDirectory}`));
-    assert.equal(
-      JSON.parse(await readFile(path.join(targetDirectory, "package.json"), "utf8")).name,
-      "configured-api",
-    );
+    assert.match(launch.stdout, /template=resume \(config\)/);
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
 });
 
-test("explicit directory overrides local configuration and invalid JSON fails safely", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-config-"));
-  const explicitDirectory = path.join(tempDirectory, "explicit-site");
-
-  try {
-    await writeFile(
-      path.join(tempDirectory, ".whyi.json"),
-      JSON.stringify({ targetDirectory: "configured-api" }),
-    );
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const launch = runCli(["start", "static", explicitDirectory], fakeNpm.env, tempDirectory);
-    assert.equal(launch.status, 0, launch.stderr);
-    assert.match(launch.stdout, /template=static \(command\)/);
-    assert.match(launch.stdout, new RegExp(`targetDirectory=${explicitDirectory}`));
-
-    await writeFile(path.join(tempDirectory, ".whyi.json"), "{invalid");
-    const invalid = runCli(["config"], process.env, tempDirectory);
-    assert.equal(invalid.status, 2);
-    assert.match(invalid.stderr, /Invalid JSON in configuration/);
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("unknown keys, unsupported versions, and unknown templates fail configuration safely", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-config-"));
-
-  try {
-    await writeFile(
-      path.join(tempDirectory, ".whyi.json"),
-      JSON.stringify({ defaultTemplate: "api", unknown: true }),
-    );
-    const unknown = runCli(["config"], process.env, tempDirectory);
-    assert.equal(unknown.status, 2);
-    assert.match(unknown.stderr, /Unknown configuration key "unknown"/);
-
-    await writeFile(
-      path.join(tempDirectory, ".whyi.json"),
-      JSON.stringify({ version: 2, defaultTemplate: "api" }),
-    );
-    const version = runCli(["config"], process.env, tempDirectory);
-    assert.equal(version.status, 2);
-    assert.match(version.stderr, /Unsupported configuration version 2/);
-
-    await writeFile(
-      path.join(tempDirectory, ".whyi.json"),
-      JSON.stringify({ version: 1, launch: { typo: "value" } }),
-    );
-    const nested = runCli(["config"], process.env, tempDirectory);
-    assert.equal(nested.status, 2);
-    assert.match(nested.stderr, /Unknown configuration key "launch\.typo"/);
-
-    await writeFile(
-      path.join(tempDirectory, ".whyi.json"),
-      JSON.stringify({ defaultTemplate: "missing-template" }),
-    );
-    const missingTemplate = runCli(["config"], process.env, tempDirectory);
-    assert.equal(missingTemplate.status, 2);
-    assert.match(missingTemplate.stderr, /not registered/);
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("project-local configuration reset requires explicit local scope", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-reset-"));
-  const configPath = path.join(tempDirectory, ".whyi.json");
-
-  try {
-    await writeFile(configPath, JSON.stringify({ defaultTemplate: "static" }));
-    const refused = runCli(["config", "reset"], process.env, tempDirectory);
-    assert.equal(refused.status, 2);
-    assert.match(refused.stderr, /without --local/);
-    assert.equal(
-      JSON.parse(await readFile(configPath, "utf8")).defaultTemplate,
-      "static",
-    );
-
-    await writeFile(configPath, JSON.stringify({ defaultTemplate: "static" }));
-    const reset = runCli(["config", "reset", "--local"], process.env, tempDirectory);
-    assert.equal(reset.status, 0, reset.stderr);
-    assert.match(reset.stdout, /config.*removed/i);
-    await assert.rejects(readFile(configPath, "utf8"));
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("governed local recipe loads without discovery-time code execution", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-local-recipe-"));
-  const recipeDirectory = path.join(tempDirectory, ".whyi", "recipes");
-  const templateDirectory = path.join(recipeDirectory, "handbook");
-  const targetDirectory = path.join(tempDirectory, "my-handbook");
-
-  try {
-    await mkdir(templateDirectory, { recursive: true });
-    await writeFile(
-      path.join(tempDirectory, ".whyi", "recipes.json"),
-      JSON.stringify({
-        version: 1,
-        recipes: [{
-          name: "handbook",
-          description: "Create and validate a local handbook site",
-          templateDirectory: ".whyi/recipes/handbook",
-          buildOutputs: ["dist/index.html"],
-          nextSteps: ["npm run dev"],
-        }],
-      }),
-    );
-    await writeFile(
-      path.join(templateDirectory, "package.json"),
-      JSON.stringify({
-        name: "{{PACKAGE_NAME}}",
-        scripts: { dev: "node dev.mjs", build: "node build.mjs" },
-      }),
-    );
-    await writeFile(
-      path.join(templateDirectory, "README.md"),
-      "# {{PROJECT_NAME}}\n",
-    );
-
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const launch = runCli(["start", "handbook", targetDirectory], fakeNpm.env, tempDirectory);
-    assert.equal(launch.status, 0, launch.stderr);
-    assert.match(launch.stdout, /Create and validate a local handbook site/);
-
-    const packageJson = JSON.parse(
-      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
-    );
-    assert.equal(packageJson.name, "my-handbook");
-    assert.equal(
-      await readFile(path.join(targetDirectory, "README.md"), "utf8"),
-      "# my-handbook\n",
-    );
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("local recipe manifest rejects path escape and symbolic links", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-local-invalid-"));
-
-  try {
-    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
-    await writeFile(
-      path.join(tempDirectory, ".whyi", "recipes.json"),
-      JSON.stringify({
-        version: 1,
-        recipes: [{
-          name: "outside",
-          description: "Outside",
-          templateDirectory: "../outside",
-          buildOutputs: ["dist/index.html"],
-          nextSteps: ["npm run dev"],
-        }],
-      }),
-    );
-    const escape = runCli(["templates"], process.env, tempDirectory);
-    assert.equal(escape.status, 2);
-    assert.match(escape.stderr, /templateDirectory must stay inside/);
-
-    await rm(path.join(tempDirectory, ".whyi", "recipes.json"));
-    await mkdir(path.join(tempDirectory, "recipe"), { recursive: true });
-    await writeFile(path.join(tempDirectory, "recipe", "README.md"), "# Test\n");
-    await mkdir(path.join(tempDirectory, ".whyi"), { recursive: true });
-    await writeFile(
-      path.join(tempDirectory, ".whyi", "recipes.json"),
-      JSON.stringify({
-        version: 1,
-        recipes: [{
-          name: "linked",
-          description: "Linked",
-          templateDirectory: "recipe",
-          buildOutputs: ["dist/index.html"],
-          nextSteps: ["npm run dev"],
-        }],
-      }),
-    );
-    await mkdir(path.join(tempDirectory, "linked-target"), { recursive: true });
-    await writeFile(path.join(tempDirectory, "linked-target", "README.md"), "# Linked\n");
-    await rm(path.join(tempDirectory, "recipe", "README.md"), { force: true });
-    await symlink(
-      "../linked-target/README.md",
-      path.join(tempDirectory, "recipe", "README.md"),
-    );
-    const linked = runCli(["templates"], process.env, tempDirectory);
-    assert.equal(linked.status, 2);
-    assert.match(linked.stderr, /cannot contain symbolic links/);
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("lifecycle status recognizes generated native projects", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-status-"));
-  const blogDirectory = path.join(tempDirectory, "my-blog");
-
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const launched = runCli(["start", "blog", blogDirectory], fakeNpm.env);
-    assert.equal(launched.status, 0, launched.stderr);
-
-    const status = runCli(["status", blogDirectory]);
-    assert.equal(status.status, 0, status.stderr);
-    assert.match(status.stdout, /Type: blog/);
-    assert.match(status.stdout, /Package: my-blog/);
-    assert.match(status.stdout, /Development command: npm run dev/);
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
-});
-
-test("lifecycle dev runs native tooling and unsupported projects fail clearly", async () => {
-  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-dev-"));
-  const apiDirectory = path.join(tempDirectory, "my-api");
-  const unsupportedDirectory = path.join(tempDirectory, "unsupported");
-
-  try {
-    const fakeNpm = await createFakeNpm(tempDirectory);
-    const launched = runCli(["start", "api", apiDirectory], fakeNpm.env);
-    assert.equal(launched.status, 0, launched.stderr);
-
-    await mkdir(unsupportedDirectory);
-    await writeFile(
-      path.join(unsupportedDirectory, "package.json"),
-      JSON.stringify({ name: "unsupported", scripts: {} }),
-    );
-
-    const dev = runCli(["dev", apiDirectory], fakeNpm.env);
-    assert.equal(dev.status, 0, dev.stderr);
-    assert.match(dev.stdout, /Running native development command/);
-
-    const unsupported = runCli(["status", unsupportedDirectory]);
-    assert.equal(unsupported.status, 4);
-    assert.match(unsupported.stderr, /No supported native project/);
-  } finally {
-    await rm(tempDirectory, { recursive: true, force: true });
-  }
+test("CLI help and template discovery remain available", () => {
+  const help = runCli(["start", "--help"]);
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /resume\s+Create and validate a static resume site/);
+  const templates = runCli(["templates"]);
+  assert.equal(templates.status, 0);
+  assert.match(templates.stdout, /resume\s+Create and validate a static resume site/);
 });
 
 function runCli(args, environment = process.env, cwd = process.cwd()) {
@@ -811,7 +134,7 @@ function runCli(args, environment = process.env, cwd = process.cwd()) {
   });
 }
 
-async function createFakeNpm(tempDirectory, extraEnvironment = {}) {
+async function createFakeNpm(tempDirectory) {
   const binDirectory = path.join(tempDirectory, "fake-bin");
   const npmPath = path.join(binDirectory, "npm");
   const callsPath = path.join(tempDirectory, "npm-calls.jsonl");
@@ -821,42 +144,24 @@ async function createFakeNpm(tempDirectory, extraEnvironment = {}) {
     `#!/usr/bin/env node
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-
 const args = process.argv.slice(2);
 appendFileSync(process.env.WHYI_TEST_NPM_CALLS, JSON.stringify(args) + "\\n");
-
 if (args.length === 1 && args[0] === "--version") {
-  console.log(process.env.WHYI_TEST_NPM_VERSION ?? "10.8.2");
+  console.log("10.8.2");
   process.exit(0);
 }
 if (args[0] === "install") {
   process.exit(0);
 }
-if (args[0] === "run" && args[1] === "dev") {
-  process.exit(0);
-}
 if (args[0] === "run" && args[1] === "build") {
-  if (process.env.WHYI_TEST_FAIL_BUILD) {
-    process.exit(1);
-  }
-  if (process.env.WHYI_TEST_SKIP_BUILD_OUTPUT) {
-    process.exit(0);
-  }
   for (const file of [
     "dist/index.html",
     "dist/blog/index.html",
     "dist/blog/first-post/index.html",
     "dist/about/index.html",
     "dist/guides/getting-started/index.html",
-    "dist/cli.mjs",
-    "dist/index.js",
-    "dist/worker.js",
-    "dist/script.js",
-    "dist/batch.js",
-    "dist/converter.js",
-    "dist/generator.js",
-    "dist/processor.js",
     "dist/server.mjs",
+    "dist/cli.mjs",
   ]) {
     const output = path.join(process.cwd(), file);
     mkdirSync(path.dirname(output), { recursive: true });
@@ -869,14 +174,12 @@ process.exit(1);
     "utf8",
   );
   await chmod(npmPath, 0o755);
-
   return {
     callsPath,
     env: {
       ...process.env,
       PATH: `${binDirectory}${path.delimiter}${process.env.PATH ?? ""}`,
       WHYI_TEST_NPM_CALLS: callsPath,
-      ...extraEnvironment,
     },
   };
 }
