@@ -1,6 +1,6 @@
 # whyi
 
-Whyi creates native project files from small built-in templates.
+Create a small native project from a built-in template.
 
 ```bash
 npm install --global whyi
@@ -8,24 +8,11 @@ whyi templates
 whyi start blog ./my-blog
 ```
 
-Available templates:
-
-- `blog` — Astro blog
-- `static` — Astro static site
-- `api` — native Node.js API
-- `web` — Vite browser app
-- `docs` — Astro documentation
-- `cli` — native Node.js CLI
-
-More commands:
+Templates: `blog`, `static`, `api`, `web`, `docs`, `cli`.
 
 ```bash
-whyi init docs ./my-docs
-whyi start docs ./my-docs --dry-run
-whyi template docs --check
-whyi templates --check
-whyi status ./my-docs
-whyi doctor
+whyi start docs ./my-docs
+whyi start cli ./my-cli
 ```
 
-Projects are created without a whyi runtime dependency. Existing non-empty directories and partial launches are protected.
+The launcher creates files only in an empty or missing directory.

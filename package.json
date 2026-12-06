@@ -11,10 +11,6 @@
   "bin": {
     "whyi": "./dist/index.js"
   },
-  "exports": {
-    ".": "./dist/index.js",
-    "./extension-api": "./dist/extension-api.js"
-  },
   "files": [
     "dist",
     "templates",
@@ -26,8 +22,7 @@
     "prepack": "npm run build",
     "dev": "tsx src/index.ts",
     "test": "pnpm run build && node --test test/cli.test.mjs",
-    "release-check": "pnpm run build && node scripts/release-check.mjs",
-    "platform-smoke": "pnpm run build && node scripts/platform-smoke.mjs"
+    "release-check": "pnpm run build && node scripts/release-check.mjs"
   },
   "dependencies": {
     "commander": "^14.0.2"

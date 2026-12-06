@@ -104,8 +104,7 @@ registerTemplate({
   description: "Create and validate a Vite web application",
   directory: "templates/web",
   maintenance: [
-    "Keep Vite scripts, entry page, and build output smoke-tested.",
-    "Remove only after an archived migration and updated discovery tests.",
+    "Keep Vite scripts and dist/index.html smoke-tested.",
   ],
   nodeMinimum: "22.19.0",
   npmMinimum: "9.6.5",
@@ -120,8 +119,7 @@ registerTemplate({
   description: "Create and validate a static documentation site",
   directory: "templates/docs",
   maintenance: [
-    "Keep the Astro documentation pages and guide output smoke-tested.",
-    "Remove only after an archived migration and updated discovery tests.",
+    "Keep documentation pages and build outputs smoke-tested.",
   ],
   nodeMinimum: "22.19.0",
   npmMinimum: "9.6.5",
@@ -136,8 +134,7 @@ registerTemplate({
   description: "Create and validate a native Node.js CLI",
   directory: "templates/cli",
   maintenance: [
-    "Keep the native command entry, build script, and executable smoke-tested.",
-    "Remove only after an archived migration and updated discovery tests.",
+    "Keep the CLI entry point and executable build output smoke-tested.",
   ],
   nodeMinimum: "22.19.0",
   npmMinimum: "9.6.5",
