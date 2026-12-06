@@ -367,6 +367,9 @@ whyi init docs ./my-docs --interactive
 Interactive init uses the same launch plan and confirmation flow before changing files.
 It cannot be combined with `--json`.
 
+Running `whyi init` with no arguments reports the configured default plan. Use
+`whyi init --dry-run --json` to inspect it read-only.
+
 JSON launch dry runs are read-only and require `--dry-run`; the plan includes target state, project metadata, build outputs, and next steps.
 
 Inspect resolved launcher configuration for scripts and automation:

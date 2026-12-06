@@ -293,6 +293,37 @@ test("init interactive and json modes are mutually exclusive", () => {
   assert.match(conflict.stderr, /cannot be combined/);
 });
 
+test("init with no arguments uses configured defaults safely", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-init-default-"));
+  const targetDirectory = path.join(tempDirectory, "configured-docs");
+  try {
+    await writeFile(
+      path.join(tempDirectory, ".whyi.json"),
+      JSON.stringify({
+        defaultTemplate: "docs",
+        targetDirectory,
+      }),
+    );
+    const explained = runCli(["init"], process.env, tempDirectory);
+    assert.equal(explained.status, 2);
+    assert.match(explained.stdout, /Default init plan: docs/);
+    assert.match(explained.stdout, /--dry-run/);
+
+    const dryRun = runCli(
+      ["init", "--dry-run", "--json"],
+      process.env,
+      tempDirectory,
+    );
+    assert.equal(dryRun.status, 0, dryRun.stderr);
+    const plan = JSON.parse(dryRun.stdout);
+    assert.equal(plan.template, "docs");
+    assert.equal(plan.targetDirectory, targetDirectory);
+    assert.equal(plan.dryRun, true);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force:  true });
+  }
+});
+
 test("init rejects unknown templates and supports dry-run", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-init-dry-"));
   const targetDirectory = path.join(tempDirectory, "preview");

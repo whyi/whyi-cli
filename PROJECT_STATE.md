@@ -319,6 +319,12 @@ Milestone 84 is complete:
 - Interactive launch shows a dry-run plan before confirmation.
 - `--interactive` refuses combination with `--json`.
 
+Milestone 85 is complete:
+
+- `whyi init` with no arguments reports the configured default plan.
+- It resolves template and target from effective configuration.
+- Mutation requires dry-run, JSON, or interactive follow-up instead of implicit execution.
+
 Milestone 74 is complete:
 
 - The built-in `docs` template creates a static Astro documentation site.

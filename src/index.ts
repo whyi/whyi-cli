@@ -456,6 +456,30 @@ program
       return;
     }
     const effective = await loadEffectiveConfig();
+    if (!templateName && !directory && !options.interactive) {
+      templateName = effective.config.defaultTemplate ?? "blog";
+      directory = effective.config.targetDirectory;
+      if (!directory) {
+        console.log(
+          `Default template: ${templateName}`,
+        );
+        console.log(
+          "No target directory is configured. Pass <directory>, use --interactive, or set targetDirectory.",
+        );
+        process.exitCode = EXIT_CODES.usage;
+        return;
+      }
+      if (!options.dryRun && !options.json) {
+        console.log(
+          `Default init plan: ${templateName} -> ${directory}`,
+        );
+        console.log(
+          "Re-run with --dry-run to inspect, or --interactive to confirm before launch.",
+        );
+        process.exitCode = EXIT_CODES.usage;
+        return;
+      }
+    }
     let interactiveReadline:
       | ReturnType<typeof createInterface>
       | undefined;
