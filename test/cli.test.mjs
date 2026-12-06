@@ -14,7 +14,7 @@ test("template registry exposes built-in project templates", async () => {
 
   assert.deepEqual(
     listTemplates().map((template) => template.name),
-    ["blog", "static", "api", "web", "docs", "cli"],
+    ["blog", "static", "api", "web", "docs", "cli", "library"],
   );
 
   const blog = getTemplate("blog");
@@ -42,6 +42,10 @@ test("template registry exposes built-in project templates", async () => {
   assert.ok(apiTemplate);
   assert.equal(apiTemplate.name, "api");
   assert.deepEqual(apiTemplate.buildOutputs, ["dist/server.mjs"]);
+  const libraryTemplate = getTemplate("library");
+  assert.ok(libraryTemplate);
+  assert.equal(libraryTemplate.name, "library");
+  assert.deepEqual(libraryTemplate.buildOutputs, ["dist/index.js"]);
 });
 
 test("package metadata and packed files expose an installable whyi command", async () => {
@@ -175,6 +179,25 @@ test("start static creates, installs, and validates a complete static site", asy
       await readFile(path.join(targetDirectory, "src/pages/about.astro"), "utf8"),
       /Built simply/,
     );
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("start library creates, installs, builds, and validates a native library", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-library-template-"));
+  const targetDirectory = path.join(tempDirectory, "nested", "my-library");
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const result = runCli(["start", "library", targetDirectory], fakeNpm.env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Native Node\.js library build/);
+    assert.match(result.stdout, /Created and validated/);
+    const packageJson = JSON.parse(
+      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+    );
+    assert.equal(packageJson.name, "my-library");
+    assert.equal(packageJson.exports, "./dist/index.js");
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
@@ -704,6 +727,7 @@ if (args[0] === "run" && args[1] === "build") {
     "dist/about/index.html",
     "dist/guides/getting-started/index.html",
     "dist/cli.mjs",
+    "dist/index.js",
     "dist/server.mjs",
   ]) {
     const output = path.join(process.cwd(), file);

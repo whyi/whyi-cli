@@ -4,6 +4,7 @@ import { apiBuildOutputs, createApiRecipe } from "./api-recipe.js";
 import { createWebRecipe, webBuildOutputs } from "./web-recipe.js";
 import { createDocsRecipe, docsBuildOutputs } from "./docs-recipe.js";
 import { createCliRecipe, cliBuildOutputs } from "./cli-recipe.js";
+import { createLibraryRecipe, libraryBuildOutputs } from "./library-recipe.js";
 
 export interface TemplateDefinition {
   name: string;
@@ -142,4 +143,19 @@ registerTemplate({
   buildOutputs: cliBuildOutputs,
   buildDescription: "Native Node.js CLI build",
   nextSteps: ["npm start"],
+});
+
+registerTemplate({
+  name: "library",
+  description: "Create and validate a native Node.js library",
+  directory: "templates/library",
+  maintenance: [
+    "Keep the exported module and dist/index.js build output smoke-tested.",
+  ],
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createLibraryRecipe,
+  buildOutputs: libraryBuildOutputs,
+  buildDescription: "Native Node.js library build",
+  nextSteps: ["npm test", "npm run build"],
 });

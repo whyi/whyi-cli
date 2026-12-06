@@ -208,6 +208,16 @@ startCommand
   .argument("[directory]", "Directory for the new CLI")
   .action(async (directory?: string) => launchTemplate("cli", directory));
 
+startCommand
+  .command("library")
+  .description("Create and validate a native Node.js library")
+  .addHelpText(
+    "after",
+    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
+  )
+  .argument("[directory]", "Directory for the new library")
+  .action(async (directory?: string) => launchTemplate("library", directory));
+
 for (const recipe of localRecipes) {
   startCommand
     .command(recipe.name)
