@@ -364,6 +364,12 @@ whyi init docs ./output-directory --dry-run --json
 
 JSON launch dry runs are read-only and require `--dry-run`; the plan includes target state, project metadata, build outputs, and next steps.
 
+Inspect resolved launcher configuration for scripts and automation:
+
+```bash
+whyi config --json
+```
+
 For development from a repository checkout:
 
 ```bash

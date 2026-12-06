@@ -1533,6 +1533,8 @@ const configCommand = program
     }
     if (options.json) {
       console.log(JSON.stringify({
+        resolvedTemplate: effective.config.defaultTemplate ?? "blog",
+        resolvedTargetDirectory: effective.config.targetDirectory ?? null,
         defaultTemplate: effective.config.defaultTemplate ?? null,
         targetDirectory: effective.config.targetDirectory ?? null,
         sources: effective.sources,

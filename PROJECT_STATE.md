@@ -307,6 +307,12 @@ Milestone 82 is complete:
 - JSON includes Node, npm, templates, CLI build, partial state, team policy, and remote registry status.
 - Existing text diagnostics remain unchanged.
 
+Milestone 83 is complete:
+
+- `whyi config --json` includes resolved template and target fields.
+- Existing source metadata and team policy output remain available.
+- Text output and unknown-template validation remain unchanged.
+
 Milestone 74 is complete:
 
 - The built-in `docs` template creates a static Astro documentation site.

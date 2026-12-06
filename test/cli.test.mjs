@@ -1332,6 +1332,8 @@ test("local configuration supplies defaults and effective configuration is repor
     const config = runCli(["config", "--json"], process.env, tempDirectory);
     assert.equal(config.status, 0, config.stderr);
     const effective = JSON.parse(config.stdout);
+    assert.equal(effective.resolvedTemplate, "api");
+    assert.equal(effective.resolvedTargetDirectory, targetDirectory);
     assert.equal(effective.defaultTemplate, "api");
     assert.equal(effective.targetDirectory, targetDirectory);
     assert.equal(effective.sources.defaultTemplate.kind, "local");
