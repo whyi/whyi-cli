@@ -6,6 +6,7 @@ import { createDocsRecipe, docsBuildOutputs } from "./docs-recipe.js";
 import { createCliRecipe, cliBuildOutputs } from "./cli-recipe.js";
 import { createLibraryRecipe, libraryBuildOutputs } from "./library-recipe.js";
 import { createWorkerRecipe, workerBuildOutputs } from "./worker-recipe.js";
+import { createScriptRecipe, scriptBuildOutputs } from "./script-recipe.js";
 
 export interface TemplateDefinition {
   name: string;
@@ -173,5 +174,20 @@ registerTemplate({
   createFiles: createWorkerRecipe,
   buildOutputs: workerBuildOutputs,
   buildDescription: "Native Node.js worker build",
+  nextSteps: ["npm start", "npm test"],
+});
+
+registerTemplate({
+  name: "script",
+  description: "Create and validate a native Node.js script",
+  directory: "templates/script",
+  maintenance: [
+    "Keep the script entry point and dist/script.js build output smoke-tested.",
+  ],
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createScriptRecipe,
+  buildOutputs: scriptBuildOutputs,
+  buildDescription: "Native Node.js script build",
   nextSteps: ["npm start", "npm test"],
 });

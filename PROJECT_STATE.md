@@ -14,6 +14,7 @@ Whyi is a simple project template launcher.
 - `cli`: native Node.js CLI
 - `library`: native Node.js library
 - `worker`: native Node.js worker
+- `script`: native Node.js script
 
 ## Behavior
 
@@ -29,12 +30,12 @@ Whyi is a simple project template launcher.
 - Shared launch engine and partial-state protection.
 - Native project lifecycle basics.
 - Personal and project-local configuration.
-- Built-in blog, static, API, web, docs, CLI, library, and worker templates.
+- Built-in blog, static, API, web, docs, CLI, library, worker, and script templates.
 
 ## Next Milestone
 
-### Milestone 92: Worker Template
+### Milestone 93: Script Template
 
-- Add a built-in dependency-free Node.js worker template.
-- Generate package metadata, one worker entry file, test, and build script.
-- Verify `dist/worker.js` through the standard launch lifecycle.
+- Add a built-in dependency-free Node.js script template.
+- Generate package metadata, one script entry file, test, and build script.
+- Verify `dist/script.js` through the standard launch lifecycle.
