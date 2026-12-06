@@ -9,7 +9,7 @@
     />
     <link rel="canonical" href="https://www.whyi.net/cli" />
     <meta property="og:title" content="whyi — One command, a working project" />
-    <meta property="og:description" content="Start a native blog, static site, web app, or API with one command." />
+    <meta property="og:description"     content="Start a native blog, static site, web app, docs, CLI, resume, portfolio, landing, or contact project with one command." />
     <meta property="og:url" content="https://www.whyi.net/cli" />
     <title>whyi — One command, a working project</title>
     <link rel="stylesheet" href="./styles.css" />
@@ -45,8 +45,8 @@
           <div class="eyebrow">Opinionated project launcher</div>
           <h1>One command.<br /><span>A working project.</span></h1>
           <p class="hero-lede">
-            Start a native blog, static site, web app, or API without stitching together
-            scaffolding, scripts, and setup.
+            Start a native blog, static site, web app, docs, CLI, or portfolio without
+            stitching together scaffolding, scripts, and setup.
           </p>
           <div class="install">
             <code id="install-command">npm install --global https://github.com/whyi/whyi-cli/releases/download/v0.2.0/whyi-0.2.0.tgz</code>
@@ -77,14 +77,14 @@
           </div>
           <img
             src="./assets/whyi-mvp-demo.gif"
-            alt="A terminal demo showing whyi starting a blog"
+            alt="A terminal demo showing whyi discovering templates and starting a project"
           />
         </div>
       </section>
 
       <section class="proof-strip" aria-label="Product highlights">
         <div><strong>1</strong><span>command</span></div>
-        <div><strong>4</strong><span>built-in recipes</span></div>
+        <div><strong>10</strong><span>built-in templates</span></div>
         <div><strong>0</strong><span>whyi runtime dependencies</span></div>
       </section>
 
@@ -112,29 +112,29 @@
         </div>
       </section>
 
-      <section class="capabilities" aria-label="whyï v0.2 capabilities">
+      <section class="capabilities" aria-label="whyï core capabilities">
         <div class="section-heading">
-          <div class="eyebrow">New in v0.2.0</div>
-          <h2>More control. Still native.</h2>
+          <div class="eyebrow">Core workflow</div>
+          <h2>Simple. Native. Direct.</h2>
         </div>
         <div class="capability-grid">
           <article>
-            <code>--dry-run</code>
-            <h3>Preview first</h3>
-            <p>Inspect the target, recipe, and effective configuration before changing files.</p>
+            <code>whyi templates</code>
+            <h3>See every template</h3>
+            <p>Discover the complete built-in template list before creating a project.</p>
           </article>
           <article>
-            <code>whyi doctor</code>
-            <h3>Diagnose clearly</h3>
-            <p>Check Node.js, npm, configuration, templates, and CLI build readiness.</p>
+            <code>whyi start</code>
+            <h3>Launch clearly</h3>
+            <p>Choose a template and target directory, then let whyi create and build it.</p>
           </article>
           <article>
-            <code>whyi update</code>
-            <h3>Review migration drift</h3>
-            <p>Compare native scripts and build outputs without editing the project.</p>
+            <code>whyi status</code>
+            <h3>Inspect native projects</h3>
+            <p>Recognize existing generated projects and report their package metadata.</p>
           </article>
           <article>
-            <code>whyi build / preview</code>
+            <code>whyi build / dev</code>
             <h3>Stay in the native flow</h3>
             <p>Run existing project tooling through concise lifecycle commands.</p>
           </article>
@@ -173,6 +173,48 @@
             <div>
               <h3>Web app</h3>
               <code>whyi start web ./my-web</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">D</div>
+            <div>
+              <h3>Docs</h3>
+              <code>whyi start docs ./my-docs</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">C</div>
+            <div>
+              <h3>CLI</h3>
+              <code>whyi start cli ./my-cli</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">R</div>
+            <div>
+              <h3>Resume</h3>
+              <code>whyi start resume ./my-resume</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">P</div>
+            <div>
+              <h3>Portfolio</h3>
+              <code>whyi start portfolio ./my-portfolio</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">L</div>
+            <div>
+              <h3>Landing</h3>
+              <code>whyi start landing ./my-landing</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">C</div>
+            <div>
+              <h3>Contact</h3>
+              <code>whyi start contact ./my-contact</code>
             </div>
           </article>
         </div>

@@ -7,6 +7,32 @@ import test from "node:test";
 
 const cliPath = path.resolve("dist/index.js");
 
+test("public docs reflect the curated template set", async () => {
+  const readme = await readFile("README.md", "utf8");
+  const landing = await readFile("docs/index.html", "utf8");
+  const recipes = await readFile("docs/recipes.md", "utf8");
+
+  for (const name of [
+    "blog", "static", "api", "web", "docs",
+    "cli", "resume", "portfolio", "landing", "contact",
+  ]) {
+    assert.ok(
+      readme.includes(name) || readme.includes(`whyi start ${name}`),
+      `README missing ${name}`,
+    );
+  }
+
+  assert.match(landing, /<strong>10<\/strong>/);
+  assert.match(landing, /whyi start contact/);
+  assert.match(landing, /whyi start landing/);
+  for (const name of ["Resume", "Portfolio", "Landing", "Contact"]) {
+    assert.ok(recipes.includes(`## ${name}`), `Recipes missing ${name}`);
+  }
+
+  const gif = await stat("docs/assets/whyi-mvp-demo.gif");
+  assert.ok(gif.size > 100_000);
+});
+
 test("styled static templates contain responsive CSS and visual sections", async () => {
   const checks = [
     ["landing", "templates/landing/src/pages/index.astro", ["<style>", "@media", "Get started", ".hero"]],

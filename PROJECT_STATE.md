@@ -39,6 +39,7 @@ Whyi is a simple project template launcher.
 - Minimal landing page with one hero section and one CTA.
 - Improved built-in static templates with responsive CSS and polished layouts.
 - Visual QA regression verifies styled sections and responsive CSS markers.
+- Public docs and demo GIF now reflect all 10 curated templates.
 - Minimal contact page with name, email, and message fields.
 
 ## Visual QA Milestone

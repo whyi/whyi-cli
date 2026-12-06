@@ -64,6 +64,59 @@ Use `whyi templates` to list built-in recipes or `whyi start --help` to view pro
 - **Maintenance:** Keep the entry point and executable build output smoke-tested.
 - **Removal:** Archive the recipe migration, remove its template and registry entry, and update discovery and packed-package tests.
 
+## Resume
+
+- **Command:** `whyi start resume <directory>`
+- **Stack:** Astro static resume site
+- **Purpose:** A polished resume page with experience, skills, and education sections.
+- **Requirements:** Node.js 22.19 or newer and npm 9.6.5 or newer.
+- **Validation:** Builds the generated project and verifies `dist/index.html`.
+
+## Portfolio
+
+- **Command:** `whyi start portfolio <directory>`
+- **Stack:** Astro static portfolio
+- **Purpose:** A simple portfolio with project cards and contact information.
+- **Requirements:** Node.js 22.19 or newer and npm 9.6.5 or newer.
+- **Validation:** Builds the generated project and verifies `dist/index.html`.
+
+## Landing
+
+- **Command:** `whyi start landing <directory>`
+- **Stack:** Astro static landing page
+- **Purpose:** A focused hero page with a concise call to action.
+- **Requirements:** Node.js 22.19 or newer and npm 9.6.5 or newer.
+- **Validation:** Builds the generated project and verifies `dist/index.html`.
+
+## Contact
+
+- **Command:** `whyi start contact <directory>`
+- **Stack:** Astro static contact page
+- **Purpose:** A simple contact page with name, email, and message fields.
+- **Requirements:** Node.js 22.19 or newer and npm 9.6.5 or newer.
+- **Validation:** Builds the generated project and verifies `dist/index.html`.
+
+## Resume
+
+- **Command:** `whyi start resume <directory>`
+- **Stack:** Astro static resume site
+- **Purpose:** A polished one-page resume with experience, skills, and education.
+- **Validation:** Builds the generated project and verifies `dist/index.html`.
+
+## Portfolio
+
+- **Command:** `whyi start portfolio <directory>`
+- **Stack:** Astro static portfolio
+- **Purpose:** A portfolio page with project cards and contact information.
+- **Validation:** Builds the generated project and verifies `dist/index.html`.
+
+## Landing
+
+- **Command:** `whyi start landing <directory>`
+- **Stack:** Astro static landing page
+- **Purpose:** A minimal hero section with one call to action.
+- **Validation:** Builds the generated project and verifies `dist/index.html`.
+
 Both recipes generate native projects with no whyi runtime dependency. Existing files and partial launch state are protected by the shared launch engine.
 
 ## Local Recipe Governance
