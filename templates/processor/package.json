@@ -1,0 +1,14 @@
+{
+  "name": "{{PACKAGE_NAME}}",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "node dist/processor.js",
+    "build": "node scripts/build.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.19.0",
+    "npm": ">=9.6.5"
+  }
+}

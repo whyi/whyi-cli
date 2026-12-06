@@ -8,7 +8,7 @@ whyi templates
 whyi start blog ./my-blog
 ```
 
-Templates: `blog`, `static`, `api`, `web`, `docs`, `cli`, `library`, `worker`, `script`, `batch`, `converter`, `generator`.
+Templates: `blog`, `static`, `api`, `web`, `docs`, `cli`, `library`, `worker`, `script`, `batch`, `converter`, `generator`, `processor`.
 
 ```bash
 whyi start docs ./my-docs
@@ -19,6 +19,7 @@ whyi start script ./my-script
 whyi start batch ./my-batch
 whyi start converter ./my-converter
 whyi start generator ./my-generator
+whyi start processor ./my-processor
 ```
 
 The launcher creates files only in an empty or missing directory.

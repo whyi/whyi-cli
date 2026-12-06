@@ -70,4 +70,9 @@ await cp(
   path.join(destinationDirectory, "generator"),
   { recursive: true },
 );
+await cp(
+  path.join(repositoryDirectory, "templates", "processor"),
+  path.join(destinationDirectory, "processor"),
+  { recursive: true },
+);
 await chmod(path.join(repositoryDirectory, "dist", "index.js"), 0o755);
