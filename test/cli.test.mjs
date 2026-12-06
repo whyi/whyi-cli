@@ -620,6 +620,14 @@ test("single template details are available as text and JSON", () => {
   assert.equal(details.directory, "templates/docs");
   assert.deepEqual(details.nextSteps, ["npm run dev"]);
 
+  const checked = runCli(["template", "docs", "--check", "--json"]);
+  assert.equal(checked.status, 0, checked.stderr);
+  const readiness = JSON.parse(checked.stdout);
+  assert.equal(readiness.name, "docs");
+  assert.equal(readiness.ready, true);
+  assert.equal(readiness.node.valid, true);
+  assert.equal(readiness.npm.valid, true);
+
   const unknown = runCli(["template", "unknown"]);
   assert.equal(unknown.status, 2);
   assert.match(unknown.stderr, /Unknown template/);

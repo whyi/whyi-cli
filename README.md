@@ -353,6 +353,8 @@ whyi templates
 whyi templates --json
 whyi template docs
 whyi template docs --json
+whyi template docs --check
+whyi template docs --check --json
 ```
 
 Create a project directly with the template alias:

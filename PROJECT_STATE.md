@@ -337,6 +337,12 @@ Milestone 87 is complete:
 - Text and JSON include prerequisites, build outputs, maintenance guidance, and next steps.
 - Unknown template names return explicit usage guidance.
 
+Milestone 88 is complete:
+
+- `whyi template <name> --check` reports prerequisite readiness.
+- Node.js and npm versions are compared with template minimums.
+- Text and JSON readiness output use prerequisite exit code `3` when not ready.
+
 Milestone 74 is complete:
 
 - The built-in `docs` template creates a static Astro documentation site.

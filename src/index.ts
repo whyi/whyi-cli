@@ -515,7 +515,8 @@ program
   .description("Inspect one built-in project template")
   .argument("<name>", "Template name")
   .option("--json", "Output template details as JSON")
-  .action((name: string, options: { json?: boolean }) => {
+  .option("--check", "Check template prerequisites without changing files")
+  .action((name: string, options: { json?: boolean; check?: boolean }) => {
     const template = getTemplate(name);
     if (!template) {
       console.error(
@@ -535,6 +536,52 @@ program
       nextSteps: template.nextSteps,
       maintenance: template.maintenance,
     };
+    if (options.check) {
+      const nodeVersion = process.versions.node;
+      const nodeValid = isVersionAtLeast(nodeVersion, template.nodeMinimum);
+      const npmCheck = spawnSync(npmCommand(), ["--version"], {
+        encoding: "utf8",
+        shell: process.platform === "win32",
+        windowsHide: true,
+      });
+      const npmVersion =
+        !npmCheck.error && npmCheck.status === 0
+          ? npmCheck.stdout.trim()
+          : null;
+      const npmValid =
+        npmVersion !== null &&
+        isVersionAtLeast(npmVersion, template.npmMinimum);
+      const readiness = {
+        name: template.name,
+        ready: nodeValid && npmValid,
+        node: {
+          version: nodeVersion,
+          minimum: template.nodeMinimum,
+          valid: nodeValid,
+        },
+        npm: {
+          version: npmVersion,
+          minimum: template.npmMinimum,
+          valid: npmValid,
+        },
+      };
+      if (options.json) {
+        console.log(JSON.stringify(readiness, null, 2));
+      } else {
+        console.log(`Template: ${template.name}`);
+        console.log(
+          `Node.js: ${nodeValid ? "ready" : "missing"} (${nodeVersion}, minimum ${template.nodeMinimum})`,
+        );
+        console.log(
+          `npm: ${npmValid ? "ready" : "missing"} (${npmVersion ?? "unavailable"}, minimum ${template.npmMinimum})`,
+        );
+        console.log(`Ready: ${readiness.ready ? "yes" : "no"}`);
+      }
+      process.exitCode = readiness.ready
+        ? EXIT_CODES.success
+        : EXIT_CODES.prerequisite;
+      return;
+    }
     if (options.json) {
       console.log(JSON.stringify(details, null, 2));
       return;
