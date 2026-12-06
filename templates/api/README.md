@@ -1,6 +1,6 @@
 # {{PROJECT_NAME}}
 
-A dependency-free HTTP API built with Node.js.
+A dependency-free Node.js HTTP API.
 
 ## Getting started
 

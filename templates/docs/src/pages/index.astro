@@ -3,7 +3,18 @@ import DocsLayout from "../layouts/DocsLayout.astro";
 ---
 
 <DocsLayout title="{{HTML_PROJECT_NAME}} Documentation">
+  <p class="eyebrow">Documentation</p>
   <h1>{{HTML_PROJECT_NAME}} documentation</h1>
-  <p>Start here to learn how to install, configure, and use {{HTML_PROJECT_NAME}}.</p>
-  <p><a href="/guides/getting-started/">Read the getting started guide</a></p>
+  <p>Everything you need to install, configure, and use {{HTML_PROJECT_NAME}}.</p>
+  <div class="cards">
+    <a href="/guides/getting-started/">Getting started <span>→</span></a>
+    <a href="#">Core concepts <span>→</span></a>
+  </div>
 </DocsLayout>
+
+<style is:global>
+  .eyebrow { color: #4f46e5; font-size: .78rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 2.5rem; }
+  .cards a { display: flex; justify-content: space-between; border: 1px solid #e2e8f0; border-radius: .75rem; background: white; padding: 1.25rem; color: #172033 !important; text-decoration: none; }
+  @media (max-width: 700px) { .cards { grid-template-columns: 1fr; } }
+</style>

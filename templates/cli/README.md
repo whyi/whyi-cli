@@ -1,6 +1,6 @@
 # {{PROJECT_NAME}}
 
-A native Node.js command-line tool created with whyi.
+A native Node.js command-line tool.
 
 ```bash
 npm install

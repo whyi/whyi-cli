@@ -30,19 +30,26 @@ const { title, description = "A fast, simple static site." } = Astro.props;
 <style>
   :global(*) { box-sizing: border-box; }
   :global(body) {
-    max-width: 60rem;
-    margin: 0 auto;
-    padding: 1.5rem;
-    color: #20231f;
-    background: #f7f8f4;
-    font-family: Georgia, "Times New Roman", serif;
+    min-height: 100vh;
+    margin: 0;
+    color: #172033;
+    background: #f7f9fc;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   }
   header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid #e2e8f0;
   }
-  nav { display: flex; gap: 1.25rem; }
-  a { color: inherit; }
+  nav { display: flex; gap: 1.5rem; }
+  a { color: #334155; font-weight: 700; text-decoration: none; }
+  a:hover { color: #2563eb; }
   .wordmark { font-weight: 700; text-decoration: none; }
+  :global(main) {
+    max-width: 72rem;
+  }
 </style>

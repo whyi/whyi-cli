@@ -13,20 +13,40 @@ const { title } = Astro.props;
     <title>{title}</title>
   </head>
   <body>
-    <header>
-      <a href="/"> {{HTML_PROJECT_NAME}} Docs</a>
+    <header class="topbar">
+      <a class="brand" href="/">{{HTML_PROJECT_NAME}} Docs</a>
+      <a class="github" href="#">GitHub</a>
     </header>
-    <main>
-      <slot />
-    </main>
+    <div class="shell">
+      <aside>
+        <p class="label">Documentation</p>
+        <a class="active" href="/">Introduction</a>
+        <a href="/guides/getting-started/">Getting started</a>
+      </aside>
+      <main>
+        <slot />
+      </main>
+    </div>
   </body>
 </html>
 
 <style is:global>
-  :root { color: #18212f; background: #f7f9fc; font-family: system-ui, sans-serif; }
+  :root { color: #172033; background: #f8fafc; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+  * { box-sizing: border-box; }
   body { margin: 0; }
-  header { padding: 1rem 2rem; border-bottom: 1px solid #dfe4ec; background: white; }
-  header a { color: inherit; font-weight: 700; text-decoration: none; }
-  main { max-width: 48rem; margin: 0 auto; padding: 4rem 2rem; }
-  code { background: #edf1f7; padding: 0.15rem 0.35rem; border-radius: 0.25rem; }
+  .topbar { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; border-bottom: 1px solid #e2e8f0; background: rgba(255,255,255,.92); }
+  .brand { color: #172033; font-weight: 800; text-decoration: none; }
+  .github { color: #64748b; font-size: .85rem; text-decoration: none; }
+  .shell { max-width: 68rem; min-height: calc(100vh - 64px); margin: 0 auto; display: grid; grid-template-columns: 14rem 1fr; }
+  aside { padding: 3rem 1.5rem; border-right: 1px solid #e2e8f0; }
+  aside .label { margin: 0 0 1rem; color: #94a3b8; font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  aside a { display: block; margin: .35rem 0; border-radius: .5rem; padding: .55rem .75rem; color: #475569; font-size: .9rem; text-decoration: none; }
+  aside a.active { background: #eef2ff; color: #4f46e5; font-weight: 800; }
+  main { min-width: 0; max-width: 48rem; padding: 4rem 4rem 6rem; }
+  h1 { margin: 0 0 1.25rem; font-size: clamp(2.75rem, 7vw, 5rem); line-height: 1; letter-spacing: -.055em; }
+  main p { color: #64748b; font-size: 1.05rem; line-height: 1.75; }
+  main a { color: #4f46e5; font-weight: 800; }
+  code { border-radius: .35rem; background: #eef2f7; padding: .16rem .38rem; color: #334155; }
+  ol { line-height: 2; }
+  @media (max-width: 700px) { .shell { grid-template-columns: 1fr; } aside { display: none; } main { padding: 3rem 1.25rem; } .topbar { padding: 0 1.25rem; } }
 </style>
