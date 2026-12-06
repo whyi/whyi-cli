@@ -413,6 +413,80 @@ startCommand.addHelpText(
 );
 
 program
+  .command("check-target")
+  .description("Inspect a project target without changing files")
+  .argument("[directory]", "Target directory")
+  .option("--json", "Output target state as JSON")
+  .action(async (
+    directory: string | undefined,
+    options: { json?: boolean },
+  ) => {
+    const effective = await loadEffectiveConfig();
+    const targetDirectory = directory
+      ? path.resolve(directory)
+      : effective.config.targetDirectory;
+    if (!targetDirectory) {
+      if (options.json) {
+        console.log(JSON.stringify({
+          targetDirectory: null,
+          state: "missing",
+          usable: false,
+          reason: "No target directory was provided or configured.",
+        }, null, 2));
+      } else {
+        console.error(
+          "Error: A target directory is required. Pass [directory] or set targetDirectory in configuration.",
+        );
+      }
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
+
+    let state: "missing" | "empty" | "conflict" | "partial";
+    let reason: string | null = null;
+    try {
+      const inspected = await inspectLaunchTarget(targetDirectory);
+      state = inspected.partial ? "partial" : "empty";
+      if (inspected.partial) {
+        reason = "A .whyi-partial.json launch state is present.";
+      }
+    } catch (error) {
+      if (isFileSystemError(error) && error.code === "ENOENT") {
+        state = "missing";
+      } else if (isFileSystemError(error) && error.code === "ENOTDIR") {
+        state = "conflict";
+        reason = "Target exists but is not a directory.";
+      } else if (isFileSystemError(error) && error.code === "ENOTEMPTY") {
+        state = "conflict";
+        reason = "Directory is not empty.";
+      } else {
+        state = "conflict";
+        reason = error instanceof Error ? error.message : "Target could not be inspected.";
+      }
+    }
+    const usable = state === "missing" || state === "empty";
+    if (options.json) {
+      console.log(JSON.stringify({
+        targetDirectory,
+        state,
+        usable,
+        reason,
+      }, null, 2));
+    } else {
+      console.log(`Target directory: ${targetDirectory}`);
+      console.log(`Target state: ${state}`);
+      console.log(`Usable: ${usable ? "yes" : "no"}`);
+      if (reason) {
+        console.log(`Reason: ${reason}`);
+      }
+    }
+    process.exitCode =
+      state === "missing" || state === "empty"
+        ? EXIT_CODES.success
+        : EXIT_CODES.conflict;
+  });
+
+program
   .command("templates")
   .description("List built-in project templates")
   .option("--json", "Output template metadata as JSON")

@@ -370,6 +370,13 @@ It cannot be combined with `--json`.
 Running `whyi init` with no arguments reports the configured default plan. Use
 `whyi init --dry-run --json` to inspect it read-only.
 
+Inspect a launch target without changing it:
+
+```bash
+whyi check-target ./my-project
+whyi check-target ./my-project --json
+```
+
 JSON launch dry runs are read-only and require `--dry-run`; the plan includes target state, project metadata, build outputs, and next steps.
 
 Inspect resolved launcher configuration for scripts and automation:

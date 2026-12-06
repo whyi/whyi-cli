@@ -570,6 +570,41 @@ test("CLI help and invalid usage have stable exit codes", () => {
   assert.match(missingArgument.stderr, /required argument/);
 });
 
+test("check-target reports missing, empty, conflict, and partial states", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-check-target-"));
+  try {
+    const missing = path.join(tempDirectory, "missing");
+    const missingResult = runCli(["check-target", missing, "--json"]);
+    assert.equal(missingResult.status, 0, missingResult.stderr);
+    assert.equal(JSON.parse(missingResult.stdout).state, "missing");
+
+    const empty = path.join(tempDirectory, "empty");
+    await mkdir(empty);
+    const emptyResult = runCli(["check-target", empty]);
+    assert.equal(emptyResult.status, 0, emptyResult.stderr);
+    assert.match(emptyResult.stdout, /Target state: empty/);
+    assert.match(emptyResult.stdout, /Usable: yes/);
+
+    const conflict = path.join(tempDirectory, "conflict.txt");
+    await writeFile(conflict, "keep");
+    const conflictResult = runCli(["check-target", conflict, "--json"]);
+    assert.equal(conflictResult.status, 4, conflictResult.stderr);
+    assert.equal(JSON.parse(conflictResult.stdout).state, "conflict");
+
+    const partial = path.join(tempDirectory, "partial");
+    await mkdir(partial);
+    await writeFile(
+      path.join(partial, ".whyi-partial.json"),
+      JSON.stringify({ template: "docs", phase: "build" }),
+    );
+    const partialResult = runCli(["check-target", partial, "--json"]);
+    assert.equal(partialResult.status, 4, partialResult.stderr);
+    assert.equal(JSON.parse(partialResult.stdout).state, "partial");
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("template discovery is available in help and a dedicated command", () => {
   const startHelp = runCli(["start", "--help"]);
   assert.equal(startHelp.status, 0);

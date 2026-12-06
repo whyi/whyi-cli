@@ -325,6 +325,12 @@ Milestone 85 is complete:
 - It resolves template and target from effective configuration.
 - Mutation requires dry-run, JSON, or interactive follow-up instead of implicit execution.
 
+Milestone 86 is complete:
+
+- `whyi check-target [directory]` inspects launch targets read-only.
+- Text and JSON outputs report missing, empty, conflict, and partial states.
+- Usability and existing target conflicts are surfaced without mutation.
+
 Milestone 74 is complete:
 
 - The built-in `docs` template creates a static Astro documentation site.
