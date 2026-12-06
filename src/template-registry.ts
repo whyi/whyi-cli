@@ -7,6 +7,7 @@ import { createCliRecipe, cliBuildOutputs } from "./cli-recipe.js";
 import { createLibraryRecipe, libraryBuildOutputs } from "./library-recipe.js";
 import { createWorkerRecipe, workerBuildOutputs } from "./worker-recipe.js";
 import { createScriptRecipe, scriptBuildOutputs } from "./script-recipe.js";
+import { createBatchRecipe, batchBuildOutputs } from "./batch-recipe.js";
 
 export interface TemplateDefinition {
   name: string;
@@ -189,5 +190,20 @@ registerTemplate({
   createFiles: createScriptRecipe,
   buildOutputs: scriptBuildOutputs,
   buildDescription: "Native Node.js script build",
+  nextSteps: ["npm start", "npm test"],
+});
+
+registerTemplate({
+  name: "batch",
+  description: "Create and validate a native Node.js batch job",
+  directory: "templates/batch",
+  maintenance: [
+    "Keep the batch entry point and dist/batch.js build output smoke-tested.",
+  ],
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createBatchRecipe,
+  buildOutputs: batchBuildOutputs,
+  buildDescription: "Native Node.js batch build",
   nextSteps: ["npm start", "npm test"],
 });

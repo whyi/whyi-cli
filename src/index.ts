@@ -238,6 +238,16 @@ startCommand
   .argument("[directory]", "Directory for the new script")
   .action(async (directory?: string) => launchTemplate("script", directory));
 
+startCommand
+  .command("batch")
+  .description("Create and validate a native Node.js batch job")
+  .addHelpText(
+    "after",
+    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
+  )
+  .argument("[directory]", "Directory for the new batch job")
+  .action(async (directory?: string) => launchTemplate("batch", directory));
+
 for (const recipe of localRecipes) {
   startCommand
     .command(recipe.name)

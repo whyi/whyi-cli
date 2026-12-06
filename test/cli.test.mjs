@@ -14,7 +14,7 @@ test("template registry exposes built-in project templates", async () => {
 
   assert.deepEqual(
     listTemplates().map((template) => template.name),
-    ["blog", "static", "api", "web", "docs", "cli", "library", "worker", "script"],
+    ["blog", "static", "api", "web", "docs", "cli", "library", "worker", "script", "batch"],
   );
 
   const blog = getTemplate("blog");
@@ -88,6 +88,8 @@ test("package metadata and packed files expose an installable whyi command", asy
     assert.ok(packedFiles.has("dist/templates/worker/package.json"));
     assert.ok(packedFiles.has("dist/templates/script/README.md"));
     assert.ok(packedFiles.has("dist/templates/script/package.json"));
+    assert.ok(packedFiles.has("dist/templates/batch/README.md"));
+    assert.ok(packedFiles.has("dist/templates/batch/package.json"));
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
@@ -185,6 +187,24 @@ test("start static creates, installs, and validates a complete static site", asy
       await readFile(path.join(targetDirectory, "src/pages/about.astro"), "utf8"),
       /Built simply/,
     );
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("start batch creates, installs, builds, and validates a native batch job", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-batch-template-"));
+  const targetDirectory = path.join(tempDirectory, "nested", "my-batch");
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const result = runCli(["start", "batch", targetDirectory], fakeNpm.env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Native Node\.js batch build/);
+    assert.match(result.stdout, /Created and validated/);
+    const packageJson = JSON.parse(
+      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+    );
+    assert.equal(packageJson.name, "my-batch");
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
@@ -772,6 +792,7 @@ if (args[0] === "run" && args[1] === "build") {
     "dist/index.js",
     "dist/worker.js",
     "dist/script.js",
+    "dist/batch.js",
     "dist/server.mjs",
   ]) {
     const output = path.join(process.cwd(), file);
