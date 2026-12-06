@@ -276,10 +276,11 @@ program
   .argument("[directory]", "Directory for the new project")
   .option("--dry-run", "Show the launch plan without creating files")
   .option("--name <name>", "Explicit project name")
+  .option("--json", "Output a dry-run plan as JSON")
   .action(async (
     templateName: string,
     directory: string | undefined,
-    options: { dryRun?: boolean; name?: string },
+    options: { dryRun?: boolean; name?: string; json?: boolean },
   ) => {
     const template = getTemplate(templateName);
     if (!template) {
@@ -307,6 +308,7 @@ program
       "command",
       options.dryRun,
       options.name,
+      options.json,
     );
   });
 
@@ -2081,9 +2083,10 @@ startCommand
   )
   .option("--dry-run", "Show the launch plan without creating files")
   .option("--name <name>", "Explicit project name")
+  .option("--json", "Output a dry-run plan as JSON")
   .argument("[directory]", "Directory for the new blog")
-  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string }) =>
-    launchTemplate("blog", directory, undefined, "command", options.dryRun, options.name),
+  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string; json?: boolean }) =>
+    launchTemplate("blog", directory, undefined, "command", options.dryRun, options.name, options.json),
   );
 
 startCommand
@@ -2095,9 +2098,10 @@ startCommand
   )
   .option("--dry-run", "Show the launch plan without creating files")
   .option("--name <name>", "Explicit project name")
+  .option("--json", "Output a dry-run plan as JSON")
   .argument("[directory]", "Directory for the new static site")
-  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string }) =>
-    launchTemplate("static", directory, undefined, "command", options.dryRun, options.name),
+  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string; json?: boolean }) =>
+    launchTemplate("static", directory, undefined, "command", options.dryRun, options.name, options.json),
   );
 
 startCommand
@@ -2109,9 +2113,10 @@ startCommand
   )
   .option("--dry-run", "Show the launch plan without creating files")
   .option("--name <name>", "Explicit project name")
+  .option("--json", "Output a dry-run plan as JSON")
   .argument("[directory]", "Directory for the new API")
-  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string }) =>
-    launchTemplate("api", directory, undefined, "command", options.dryRun, options.name),
+  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string; json?: boolean }) =>
+    launchTemplate("api", directory, undefined, "command", options.dryRun, options.name, options.json),
   );
 
 startCommand
@@ -2123,9 +2128,10 @@ startCommand
   )
   .option("--dry-run", "Show the launch plan without creating files")
   .option("--name <name>", "Explicit project name")
+  .option("--json", "Output a dry-run plan as JSON")
   .argument("[directory]", "Directory for the new web application")
-  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string }) =>
-    launchTemplate("web", directory, undefined, "command", options.dryRun, options.name),
+  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string; json?: boolean }) =>
+    launchTemplate("web", directory, undefined, "command", options.dryRun, options.name, options.json),
   );
 
 startCommand
@@ -2137,9 +2143,10 @@ startCommand
   )
   .option("--dry-run", "Show the launch plan without creating files")
   .option("--name <name>", "Explicit project name")
+  .option("--json", "Output a dry-run plan as JSON")
   .argument("[directory]", "Directory for the new documentation site")
-  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string }) =>
-    launchTemplate("docs", directory, undefined, "command", options.dryRun, options.name),
+  .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string; json?: boolean }) =>
+    launchTemplate("docs", directory, undefined, "command", options.dryRun, options.name, options.json),
   );
 
 for (const recipe of localRecipes) {
@@ -2152,9 +2159,10 @@ for (const recipe of localRecipes) {
     )
     .option("--dry-run", "Show the launch plan without creating files")
     .option("--name <name>", "Explicit project name")
+    .option("--json", "Output a dry-run plan as JSON")
     .argument("[directory]", `Directory for the ${recipe.name} project`)
-    .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string }) =>
-      launchTemplate(recipe.name, directory, undefined, "command", options.dryRun, options.name),
+    .action(async (directory: string | undefined, options: { dryRun?: boolean; name?: string; json?: boolean }) =>
+      launchTemplate(recipe.name, directory, undefined, "command", options.dryRun, options.name, options.json),
     );
 }
 
@@ -2470,6 +2478,7 @@ async function launchTemplate(
   templateSource: "command" | "config" = "command",
   dryRun = false,
   projectNameOverride?: string,
+  jsonOutput = false,
 ): Promise<void> {
   const template = getTemplate(templateName);
   if (!template) {
@@ -2484,6 +2493,11 @@ async function launchTemplate(
     console.error(
       "Error: Project name must be 1-214 characters and contain no control characters.",
     );
+    process.exitCode = EXIT_CODES.usage;
+    return;
+  }
+  if (jsonOutput && !dryRun) {
+    console.error("Error: --json requires --dry-run.");
     process.exitCode = EXIT_CODES.usage;
     return;
   }
@@ -2511,12 +2525,14 @@ async function launchTemplate(
     process.exitCode = EXIT_CODES.usage;
     return;
   }
-  console.log(
-    `Configuration: template=${templateName} (${templateSource})`,
-  );
-  console.log(
-    `Configuration: targetDirectory=${targetDirectory} (${directory ? "command" : effective.sources.targetDirectory.kind})`,
-  );
+  if (!jsonOutput) {
+    console.log(
+      `Configuration: template=${templateName} (${templateSource})`,
+    );
+    console.log(
+      `Configuration: targetDirectory=${targetDirectory} (${directory ? "command" : effective.sources.targetDirectory.kind})`,
+    );
+  }
   let targetState;
 
   try {
@@ -2579,6 +2595,41 @@ async function launchTemplate(
   const packageName = toPackageName(projectName, fallbackName);
   const recipeFiles = template.createFiles(projectName, packageName);
 
+  if (dryRun) {
+    if (jsonOutput) {
+      console.log(JSON.stringify({
+        dryRun: true,
+        template: templateName,
+        targetDirectory,
+        targetState: targetState.exists ? "empty" : "missing",
+        projectName,
+        packageName,
+        fileCount: recipeFiles.length,
+        buildDescription: template.buildDescription,
+        buildOutputs: template.buildOutputs,
+        nextSteps: template.nextSteps,
+      }, null, 2));
+    } else {
+      console.log(
+        templateName === "blog"
+          ? `Plan: Create and validate an Astro blog at ${targetDirectory}`
+          : `Plan: ${template.description} at ${targetDirectory}`,
+      );
+      if (!targetState.exists) {
+        console.log("- Create the target directory");
+      }
+      console.log(`- Write ${recipeFiles.length} project files`);
+      console.log("- Install dependencies with npm");
+      console.log(`- Run the ${template.buildDescription}`);
+      console.log(
+        templateName === "blog" || templateName === "static"
+          ? `- Verify generated ${templateName} pages`
+          : `- Verify generated ${templateName} project`,
+      );
+      console.log("Dry run: no files or dependencies were changed.");
+    }
+    return;
+  }
   console.log(
     templateName === "blog"
       ? `Plan: Create and validate an Astro blog at ${targetDirectory}`
@@ -2595,10 +2646,6 @@ async function launchTemplate(
       ? `- Verify generated ${templateName} pages`
       : `- Verify generated ${templateName} project`,
   );
-  if (dryRun) {
-    console.log("Dry run: no files or dependencies were changed.");
-    return;
-  }
 
   try {
     await writeRecipeFiles(

@@ -357,7 +357,10 @@ Create a project directly with the template alias:
 whyi init docs ./my-docs
 whyi init static ./my-site --dry-run
 whyi init docs ./output-directory --name "Developer Guide"
+whyi init docs ./output-directory --dry-run --json
 ```
+
+JSON launch dry runs are read-only and require `--dry-run`; the plan includes target state, project metadata, build outputs, and next steps.
 
 For development from a repository checkout:
 

@@ -268,6 +268,20 @@ test("init rejects unknown templates and supports dry-run", async () => {
     const dryRun = runCli(["init", "static", targetDirectory, "--dry-run"]);
     assert.equal(dryRun.status, 0, dryRun.stderr);
     assert.match(dryRun.stdout, /Dry run: no files or dependencies were changed/);
+    const jsonDryRun = runCli([
+      "init", "docs", targetDirectory,
+      "--dry-run", "--json", "--name", "Developer Guide",
+    ]);
+    assert.equal(jsonDryRun.status, 0, jsonDryRun.stderr);
+    const plan = JSON.parse(jsonDryRun.stdout);
+    assert.equal(plan.dryRun, true);
+    assert.equal(plan.template, "docs");
+    assert.equal(plan.projectName, "Developer Guide");
+    assert.equal(plan.packageName, "developer-guide");
+    assert.deepEqual(plan.buildOutputs, [
+      "dist/index.html",
+      "dist/guides/getting-started/index.html",
+    ]);
     await assert.rejects(readFile(path.join(targetDirectory, "package.json"), "utf8"));
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });

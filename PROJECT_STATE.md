@@ -337,6 +337,12 @@ Milestone 79 is complete:
 - JSON includes name, description, directory, build outputs, and next steps.
 - Existing text discovery remains unchanged for normal CLI use.
 
+Milestone 80 is complete:
+
+- `init` and built-in `start` commands support JSON launch dry runs.
+- JSON plans expose template, target, project/package names, file count, outputs, and target state.
+- `--json` requires `--dry-run`; text dry-run output remains unchanged.
+
 Milestone 77 is in progress:
 
 - Report partial launch state from `whyi status`.
