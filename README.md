@@ -360,7 +360,12 @@ whyi init docs ./my-docs
 whyi init static ./my-site --dry-run
 whyi init docs ./output-directory --name "Developer Guide"
 whyi init docs ./output-directory --dry-run --json
+whyi init --interactive
+whyi init docs ./my-docs --interactive
 ```
+
+Interactive init uses the same launch plan and confirmation flow before changing files.
+It cannot be combined with `--json`.
 
 JSON launch dry runs are read-only and require `--dry-run`; the plan includes target state, project metadata, build outputs, and next steps.
 

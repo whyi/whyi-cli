@@ -253,6 +253,46 @@ test("init creates a template project through the same launch engine", async () 
   }
 });
 
+test("init interactive prompts show a plan and require confirmation", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-init-interactive-"));
+  const targetDirectory = path.join(tempDirectory, "interactive-docs");
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const cancelled = runCli(
+      ["init", "--interactive"],
+      fakeNpm.env,
+      tempDirectory,
+      `docs\n${targetDirectory}\nno\n`,
+    );
+    assert.equal(cancelled.status, 7);
+    assert.match(cancelled.stdout, /Available templates:/);
+    assert.match(cancelled.stdout, /Plan:/);
+    assert.match(cancelled.stdout, /Launch cancelled/);
+    await assert.rejects(readFile(path.join(targetDirectory, "package.json"), "utf8"));
+
+    const launched = runCli(
+      ["init", "--interactive"],
+      fakeNpm.env,
+      tempDirectory,
+      `docs\n${targetDirectory}\nyes\n`,
+    );
+    assert.equal(launched.status, 0, launched.stderr);
+    assert.match(launched.stdout, /Plan:/);
+    assert.match(launched.stdout, /Created and validated/);
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("init interactive and json modes are mutually exclusive", () => {
+  const conflict = runCli([
+    "init", "docs", "./docs",
+    "--interactive", "--json", "--dry-run",
+  ]);
+  assert.equal(conflict.status, 2);
+  assert.match(conflict.stderr, /cannot be combined/);
+});
+
 test("init rejects unknown templates and supports dry-run", async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-init-dry-"));
   const targetDirectory = path.join(tempDirectory, "preview");
@@ -2303,11 +2343,12 @@ test("lifecycle dev runs native tooling and unsupported projects fail clearly", 
   }
 });
 
-function runCli(args, environment = process.env, cwd = process.cwd()) {
+function runCli(args, environment = process.env, cwd = process.cwd(), input) {
   return spawnSync(process.execPath, [cliPath, ...args], {
     encoding: "utf8",
     env: environment,
     cwd,
+    input,
   });
 }
 

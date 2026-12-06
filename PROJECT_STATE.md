@@ -313,6 +313,12 @@ Milestone 83 is complete:
 - Existing source metadata and team policy output remain available.
 - Text output and unknown-template validation remain unchanged.
 
+Milestone 84 is complete:
+
+- `whyi init --interactive` prompts for template and target.
+- Interactive launch shows a dry-run plan before confirmation.
+- `--interactive` refuses combination with `--json`.
+
 Milestone 74 is complete:
 
 - The built-in `docs` template creates a static Astro documentation site.

@@ -2,8 +2,10 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { lstat, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { createInterface } from "node:readline";
 import { Command, CommanderError } from "commander";
 import { getTemplate, listTemplates, registerTemplate } from "./template-registry.js";
 import { ConfigError, loadEffectiveConfig, type TeamPolicy } from "./config.js";
@@ -437,18 +439,69 @@ program
 program
   .command("init")
   .description("Create a project from a built-in template")
-  .argument("<template>", "Built-in template name")
+  .argument("[template]", "Built-in template name")
   .argument("[directory]", "Directory for the new project")
   .option("--dry-run", "Show the launch plan without creating files")
   .option("--name <name>", "Explicit project name")
   .option("--json", "Output a dry-run plan as JSON")
+  .option("--interactive", "Prompt for template and target before launch")
   .action(async (
-    templateName: string,
+    templateName: string | undefined,
     directory: string | undefined,
-    options: { dryRun?: boolean; name?: string; json?: boolean },
+    options: { dryRun?: boolean; name?: string; json?: boolean; interactive?: boolean },
   ) => {
+    if (options.interactive && options.json) {
+      console.error("Error: --interactive cannot be combined with --json.");
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
+    const effective = await loadEffectiveConfig();
+    let interactiveReadline:
+      | ReturnType<typeof createInterface>
+      | undefined;
+    let pipedAnswers: string[] | undefined;
+    if (options.interactive) {
+      if (process.stdin.isTTY) {
+        interactiveReadline = createInterface({
+          input: process.stdin,
+          output: process.stdout,
+        });
+      } else {
+        pipedAnswers = readFileSync(process.stdin.fd, "utf8")
+          .split(/\r?\n/)
+          .filter((answer) => answer.length > 0);
+      }
+      if (!templateName) {
+        console.log(
+          `Available templates: ${listTemplates().map((template) => template.name).join(", ")}`,
+        );
+        templateName = await promptInteractive(
+          interactiveReadline,
+          pipedAnswers,
+          "Template",
+          effective.config.defaultTemplate ?? "blog",
+        );
+      }
+      if (!directory) {
+        directory = await promptInteractive(
+          interactiveReadline,
+          pipedAnswers,
+          "Target directory",
+          effective.config.targetDirectory ?? path.join(process.cwd(), "project"),
+        );
+      }
+    }
+    if (!templateName) {
+      interactiveReadline?.close();
+      console.error(
+        'Error: A template is required. Pass <template> or use --interactive.',
+      );
+      process.exitCode = EXIT_CODES.usage;
+      return;
+    }
     const template = getTemplate(templateName);
     if (!template) {
+      interactiveReadline?.close();
       console.error(
         `Error: Unknown template "${templateName}". Run "whyi templates" to list built-in templates.`,
       );
@@ -456,16 +509,40 @@ program
       return;
     }
     if (!directory) {
-      const effective = await loadEffectiveConfig();
       directory = effective.config.targetDirectory;
     }
     if (!directory) {
+      interactiveReadline?.close();
       console.error(
         "Error: A target directory is required. Pass <directory> or set targetDirectory in configuration.",
       );
       process.exitCode = EXIT_CODES.usage;
       return;
     }
+    if (options.interactive && !options.dryRun) {
+      await launchTemplate(
+        templateName,
+        directory,
+        effective,
+        "command",
+        true,
+        options.name,
+        false,
+      );
+      const answer = await promptInteractive(
+        interactiveReadline,
+        pipedAnswers,
+        "Proceed with launch? (yes/no)",
+        "no",
+      );
+      if (!/^y(?:es)?$/i.test(answer.trim())) {
+        interactiveReadline?.close();
+        process.exitCode = EXIT_CODES.cancelled;
+        console.log("Launch cancelled.");
+        return;
+      }
+    }
+    interactiveReadline?.close();
     await launchTemplate(
       templateName,
       directory,
@@ -2684,6 +2761,25 @@ async function fileExists(filePath: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+async function promptInteractive(
+  readline: ReturnType<typeof createInterface> | undefined,
+  pipedAnswers: string[] | undefined,
+  label: string,
+  defaultValue: string,
+): Promise<string> {
+  if (pipedAnswers) {
+    const answer = pipedAnswers.shift()?.trim() ?? "";
+    return answer || defaultValue;
+  }
+  if (!readline) {
+    return defaultValue;
+  }
+  const answer = await new Promise<string>((resolve) => {
+    readline.question(`${label} [${defaultValue}]: `, resolve);
+  });
+  return answer.trim() || defaultValue;
 }
 
 async function launchTemplate(
