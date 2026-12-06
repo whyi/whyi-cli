@@ -8,6 +8,7 @@ import { createLibraryRecipe, libraryBuildOutputs } from "./library-recipe.js";
 import { createWorkerRecipe, workerBuildOutputs } from "./worker-recipe.js";
 import { createScriptRecipe, scriptBuildOutputs } from "./script-recipe.js";
 import { createBatchRecipe, batchBuildOutputs } from "./batch-recipe.js";
+import { createConverterRecipe, converterBuildOutputs } from "./converter-recipe.js";
 
 export interface TemplateDefinition {
   name: string;
@@ -205,5 +206,20 @@ registerTemplate({
   createFiles: createBatchRecipe,
   buildOutputs: batchBuildOutputs,
   buildDescription: "Native Node.js batch build",
+  nextSteps: ["npm start", "npm test"],
+});
+
+registerTemplate({
+  name: "converter",
+  description: "Create and validate a native Node.js text converter",
+  directory: "templates/converter",
+  maintenance: [
+    "Keep the converter entry point and dist/converter.js build output smoke-tested.",
+  ],
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createConverterRecipe,
+  buildOutputs: converterBuildOutputs,
+  buildDescription: "Native Node.js converter build",
   nextSteps: ["npm start", "npm test"],
 });

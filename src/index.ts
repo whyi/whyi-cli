@@ -248,6 +248,16 @@ startCommand
   .argument("[directory]", "Directory for the new batch job")
   .action(async (directory?: string) => launchTemplate("batch", directory));
 
+startCommand
+  .command("converter")
+  .description("Create and validate a native Node.js text converter")
+  .addHelpText(
+    "after",
+    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the native build is verified.",
+  )
+  .argument("[directory]", "Directory for the new converter")
+  .action(async (directory?: string) => launchTemplate("converter", directory));
+
 for (const recipe of localRecipes) {
   startCommand
     .command(recipe.name)
