@@ -666,6 +666,16 @@ test("template discovery is available in help and a dedicated command", () => {
   ]);
   assert.deepEqual(docs.nextSteps, ["npm run dev"]);
 
+  const checked = runCli(["templates", "--check", "--json"]);
+  assert.equal(checked.status, 0, checked.stderr);
+  const readiness = JSON.parse(checked.stdout);
+  assert.equal(readiness.ready, true);
+  assert.equal(readiness.templates.length, 5);
+  assert.equal(
+    readiness.templates.every((template) => template.ready),
+    true,
+  );
+
   const unknownTemplate = runCli(["start", "unknown", "project"]);
   assert.equal(unknownTemplate.status, 2);
 });

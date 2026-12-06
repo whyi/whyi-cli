@@ -351,6 +351,8 @@ List the built-in project types with:
 ```bash
 whyi templates
 whyi templates --json
+whyi templates --check
+whyi templates --check --json
 whyi template docs
 whyi template docs --json
 whyi template docs --check

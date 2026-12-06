@@ -490,7 +490,60 @@ program
   .command("templates")
   .description("List built-in project templates")
   .option("--json", "Output template metadata as JSON")
-  .action((options: { json?: boolean }) => {
+  .option("--check", "Check prerequisites for every built-in template")
+  .action((options: { json?: boolean; check?: boolean }) => {
+    if (options.check) {
+      const nodeVersion = process.versions.node;
+      const npmCheck = spawnSync(npmCommand(), ["--version"], {
+        encoding: "utf8",
+        shell: process.platform === "win32",
+        windowsHide: true,
+      });
+      const npmVersion =
+        !npmCheck.error && npmCheck.status === 0
+          ? npmCheck.stdout.trim()
+          : null;
+      const templates = listTemplates().map((template) => {
+        const nodeValid = isVersionAtLeast(nodeVersion, template.nodeMinimum);
+        const npmValid =
+          npmVersion !== null &&
+          isVersionAtLeast(npmVersion, template.npmMinimum);
+        return {
+          name: template.name,
+          ready: nodeValid && npmValid,
+          node: {
+            version: nodeVersion,
+            minimum: template.nodeMinimum,
+            valid: nodeValid,
+          },
+          npm: {
+            version: npmVersion,
+            minimum: template.npmMinimum,
+            valid: npmValid,
+          },
+        };
+      });
+      const ready = templates.every((template) => template.ready);
+      if (options.json) {
+        console.log(JSON.stringify({
+          ready,
+          node: nodeVersion,
+          npm: npmVersion,
+          templates,
+        }, null, 2));
+      } else {
+        console.log(`Node.js: ${nodeVersion}`);
+        console.log(`npm: ${npmVersion ?? "unavailable"}`);
+        for (const template of templates) {
+          console.log(`${template.ready ? "READY" : "NOT READY"} ${template.name}`);
+        }
+        console.log(`Ready: ${ready ? "yes" : "no"}`);
+      }
+      process.exitCode = ready
+        ? EXIT_CODES.success
+        : EXIT_CODES.prerequisite;
+      return;
+    }
     if (options.json) {
       console.log(JSON.stringify(
         listTemplates().map((template) => ({

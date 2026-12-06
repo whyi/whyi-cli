@@ -343,6 +343,12 @@ Milestone 88 is complete:
 - Node.js and npm versions are compared with template minimums.
 - Text and JSON readiness output use prerequisite exit code `3` when not ready.
 
+Milestone 89 is complete:
+
+- `whyi templates --check` summarizes readiness for the whole built-in registry.
+- JSON and text output include Node.js/npm readiness per template.
+- Aggregate not-ready status returns prerequisite exit code `3`.
+
 Milestone 74 is complete:
 
 - The built-in `docs` template creates a static Astro documentation site.
