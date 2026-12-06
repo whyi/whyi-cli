@@ -343,6 +343,12 @@ Milestone 80 is complete:
 - JSON plans expose template, target, project/package names, file count, outputs, and target state.
 - `--json` requires `--dry-run`; text dry-run output remains unchanged.
 
+Milestone 81 is complete:
+
+- `whyi status [directory] --json` outputs machine-readable project metadata.
+- JSON includes type, package, development command, partial state, and next steps.
+- Existing text status output remains unchanged.
+
 Milestone 77 is in progress:
 
 - Report partial launch state from `whyi status`.

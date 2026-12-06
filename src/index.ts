@@ -1312,7 +1312,10 @@ program
   .command("status")
   .description("Inspect an existing native project")
   .argument("[directory]", "Project directory")
-  .action(async (directory?: string) => inspectLifecycleProject(directory));
+  .option("--json", "Output project status as JSON")
+  .action(async (directory: string | undefined, options: { json?: boolean }) =>
+    inspectLifecycleProject(directory, options.json),
+  );
 
 program
   .command("dev")
@@ -2264,16 +2267,24 @@ interface LifecycleProject {
   devScript: string;
 }
 
-async function inspectLifecycleProject(directory?: string): Promise<void> {
+async function inspectLifecycleProject(
+  directory?: string,
+  jsonOutput = false,
+): Promise<void> {
   const targetDirectory = await lifecycleDirectory(directory);
+  let partial: { template: string; phase: string } | undefined;
+  let partialInvalid = false;
   try {
-    const partial = await readPartialState(targetDirectory);
-    console.log(`Partial launch: ${partial.template}`);
-    console.log(`Partial phase: ${partial.phase}`);
-    console.log("Recovery: inspect or fix generated files; do not reuse this target with launch until state is handled.");
+    partial = await readPartialState(targetDirectory);
+    if (!jsonOutput) {
+      console.log(`Partial launch: ${partial.template}`);
+      console.log(`Partial phase: ${partial.phase}`);
+      console.log("Recovery: inspect or fix generated files; do not reuse this target with launch until state is handled.");
+    }
   } catch (error) {
-    if (!isFileSystemError(error) || error.code !== "ENOENT") {
-      if (error instanceof SyntaxError) {
+    if (error instanceof SyntaxError) {
+      partialInvalid = true;
+      if (!jsonOutput) {
         console.log("Partial launch: unknown");
         console.log("Partial phase: unknown");
         console.log("Recovery: inspect .whyi-partial.json and project files before retrying.");
@@ -2282,6 +2293,20 @@ async function inspectLifecycleProject(directory?: string): Promise<void> {
   }
   const project = await recognizeLifecycleProject(targetDirectory);
   if (!project) {
+    if (jsonOutput) {
+      console.log(JSON.stringify({
+        project: targetDirectory,
+        type: null,
+        package: null,
+        developmentCommand: null,
+        partial: partialInvalid
+          ? { template: null, phase: null, invalid: true }
+          : partial
+            ? { ...partial, invalid: false }
+            : null,
+        nextSteps: [],
+      }, null, 2));
+    }
     console.error(
       `Error: No supported native project was found at ${targetDirectory}. Supported projects have a package.json with a dev script.`,
     );
@@ -2289,11 +2314,27 @@ async function inspectLifecycleProject(directory?: string): Promise<void> {
     return;
   }
 
+  const template = getTemplate(project.kind);
+  const nextSteps = template?.nextSteps ?? [];
+  if (jsonOutput) {
+    console.log(JSON.stringify({
+      project: targetDirectory,
+      type: project.kind,
+      package: project.packageName,
+      developmentCommand: "npm run dev",
+      partial: partialInvalid
+        ? { template: null, phase: null, invalid: true }
+        : partial
+          ? { ...partial, invalid: false }
+          : null,
+      nextSteps,
+    }, null, 2));
+    return;
+  }
   console.log(`Project: ${targetDirectory}`);
   console.log(`Type: ${project.kind}`);
   console.log(`Package: ${project.packageName}`);
   console.log(`Development command: npm run dev`);
-  const template = getTemplate(project.kind);
   if (template) {
     for (const step of template.nextSteps) {
       console.log(`Next step: ${step}`);

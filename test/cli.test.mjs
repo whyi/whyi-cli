@@ -2177,6 +2177,16 @@ test("lifecycle status recognizes docs projects and reports next steps", async (
     assert.equal(status.status, 0, status.stderr);
     assert.match(status.stdout, /Type: docs/);
     assert.match(status.stdout, /Next step: npm run dev/);
+
+    const jsonStatus = runCli(["status", docsDirectory, "--json"]);
+    assert.equal(jsonStatus.status, 0, jsonStatus.stderr);
+    const statusJson = JSON.parse(jsonStatus.stdout);
+    assert.equal(statusJson.project, docsDirectory);
+    assert.equal(statusJson.type, "docs");
+    assert.equal(statusJson.package, "my-docs");
+    assert.equal(statusJson.developmentCommand, "npm run dev");
+    assert.equal(statusJson.partial, null);
+    assert.deepEqual(statusJson.nextSteps, ["npm run dev"]);
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
