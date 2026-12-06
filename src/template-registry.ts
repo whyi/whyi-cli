@@ -9,6 +9,7 @@ import { createWorkerRecipe, workerBuildOutputs } from "./worker-recipe.js";
 import { createScriptRecipe, scriptBuildOutputs } from "./script-recipe.js";
 import { createBatchRecipe, batchBuildOutputs } from "./batch-recipe.js";
 import { createConverterRecipe, converterBuildOutputs } from "./converter-recipe.js";
+import { createGeneratorRecipe, generatorBuildOutputs } from "./generator-recipe.js";
 
 export interface TemplateDefinition {
   name: string;
@@ -221,5 +222,20 @@ registerTemplate({
   createFiles: createConverterRecipe,
   buildOutputs: converterBuildOutputs,
   buildDescription: "Native Node.js converter build",
+  nextSteps: ["npm start", "npm test"],
+});
+
+registerTemplate({
+  name: "generator",
+  description: "Create and validate a native Node.js file generator",
+  directory: "templates/generator",
+  maintenance: [
+    "Keep the generator entry point and dist/generator.js build output smoke-tested.",
+  ],
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createGeneratorRecipe,
+  buildOutputs: generatorBuildOutputs,
+  buildDescription: "Native Node.js generator build",
   nextSteps: ["npm start", "npm test"],
 });

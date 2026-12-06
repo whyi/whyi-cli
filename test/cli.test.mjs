@@ -14,7 +14,7 @@ test("template registry exposes built-in project templates", async () => {
 
   assert.deepEqual(
     listTemplates().map((template) => template.name),
-    ["blog", "static", "api", "web", "docs", "cli", "library", "worker", "script", "batch", "converter"],
+    ["blog", "static", "api", "web", "docs", "cli", "library", "worker", "script", "batch", "converter", "generator"],
   );
 
   const blog = getTemplate("blog");
@@ -92,6 +92,8 @@ test("package metadata and packed files expose an installable whyi command", asy
     assert.ok(packedFiles.has("dist/templates/batch/package.json"));
     assert.ok(packedFiles.has("dist/templates/converter/README.md"));
     assert.ok(packedFiles.has("dist/templates/converter/package.json"));
+    assert.ok(packedFiles.has("dist/templates/generator/README.md"));
+    assert.ok(packedFiles.has("dist/templates/generator/package.json"));
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
@@ -189,6 +191,24 @@ test("start static creates, installs, and validates a complete static site", asy
       await readFile(path.join(targetDirectory, "src/pages/about.astro"), "utf8"),
       /Built simply/,
     );
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
+test("start generator creates, installs, builds, and validates a native generator", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-generator-template-"));
+  const targetDirectory = path.join(tempDirectory, "nested", "my-generator");
+  try {
+    const fakeNpm = await createFakeNpm(tempDirectory);
+    const result = runCli(["start", "generator", targetDirectory], fakeNpm.env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Native Node\.js generator build/);
+    assert.match(result.stdout, /Created and validated/);
+    const packageJson = JSON.parse(
+      await readFile(path.join(targetDirectory, "package.json"), "utf8"),
+    );
+    assert.equal(packageJson.name, "my-generator");
   } finally {
     await rm(tempDirectory, { recursive: true, force: true });
   }
@@ -814,6 +834,7 @@ if (args[0] === "run" && args[1] === "build") {
     "dist/script.js",
     "dist/batch.js",
     "dist/converter.js",
+    "dist/generator.js",
     "dist/server.mjs",
   ]) {
     const output = path.join(process.cwd(), file);

@@ -17,6 +17,7 @@ Whyi is a simple project template launcher.
 - `script`: native Node.js script
 - `batch`: native Node.js batch job
 - `converter`: native Node.js text converter
+- `generator`: native Node.js file generator
 
 ## Behavior
 
@@ -32,12 +33,12 @@ Whyi is a simple project template launcher.
 - Shared launch engine and partial-state protection.
 - Native project lifecycle basics.
 - Personal and project-local configuration.
-- Built-in blog, static, API, web, docs, CLI, library, worker, script, batch, and converter templates.
+- Built-in blog, static, API, web, docs, CLI, library, worker, script, batch, converter, and generator templates.
 
 ## Next Milestone
 
-### Milestone 95: Converter Template
+### Milestone 96: Generator Template
 
-- Add a built-in dependency-free Node.js text converter template.
-- Generate package metadata, one converter entry file, test, and build script.
-- Verify `dist/converter.js` through the standard launch lifecycle.
+- Add a built-in dependency-free Node.js file generator template.
+- Generate package metadata, one generator entry file, test, and build script.
+- Verify `dist/generator.js` through the standard launch lifecycle.
