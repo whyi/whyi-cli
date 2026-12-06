@@ -15,6 +15,7 @@ Whyi is a simple project template launcher.
 - `resume`: static resume site
 - `portfolio`: static portfolio site
 - `landing`: minimal static landing page
+- `contact`: simple static contact page
 
 ## Behavior
 
@@ -30,12 +31,17 @@ Whyi is a simple project template launcher.
 - Shared launch engine and partial-state protection.
 - Native project lifecycle basics.
 - Personal and project-local configuration.
-- Built-in blog, static, API, web, docs, CLI, resume, portfolio, and landing templates.
+- Built-in blog, static, API, web, docs, CLI, resume, portfolio, landing, and contact templates.
 
 ## Completed Milestone
 
 - Simple portfolio site with project cards and contact section.
 - Minimal landing page with one hero section and one CTA.
+- Minimal contact page with name, email, and message fields.
+
+## Next Milestone
+
+- A minimal contact page with name, email, and message fields.
 
 ## Next Milestone
 

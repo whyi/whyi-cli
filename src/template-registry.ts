@@ -7,6 +7,7 @@ import { createCliRecipe, cliBuildOutputs } from "./cli-recipe.js";
 import { createResumeRecipe, resumeBuildOutputs } from "./resume-recipe.js";
 import { createPortfolioRecipe, portfolioBuildOutputs } from "./portfolio-recipe.js";
 import { createLandingRecipe, landingBuildOutputs } from "./landing-recipe.js";
+import { createContactRecipe, contactBuildOutputs } from "./contact-recipe.js";
 
 export interface TemplateDefinition {
   name: string;
@@ -189,5 +190,20 @@ registerTemplate({
   createFiles: createLandingRecipe,
   buildOutputs: landingBuildOutputs,
   buildDescription: "Astro landing page build",
+  nextSteps: ["npm run dev"],
+});
+
+registerTemplate({
+  name: "contact",
+  description: "Create and validate a simple contact page",
+  directory: "templates/contact",
+  maintenance: [
+    "Keep the contact form and dist/index.html build output smoke-tested.",
+  ],
+  nodeMinimum: "22.19.0",
+  npmMinimum: "9.6.5",
+  createFiles: createContactRecipe,
+  buildOutputs: contactBuildOutputs,
+  buildDescription: "Astro contact page build",
   nextSteps: ["npm run dev"],
 });

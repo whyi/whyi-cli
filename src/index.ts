@@ -238,6 +238,16 @@ startCommand
   .argument("[directory]", "Directory for the new landing page")
   .action(async (directory?: string) => launchTemplate("landing", directory));
 
+startCommand
+  .command("contact")
+  .description("Create and validate a simple contact page")
+  .addHelpText(
+    "after",
+    "\nRequirements: Node.js 22.19+ and npm 9.6.5+.\nThe target must be empty or not exist; dependencies are installed and the production build is verified.",
+  )
+  .argument("[directory]", "Directory for the new contact page")
+  .action(async (directory?: string) => launchTemplate("contact", directory));
+
 
 for (const recipe of localRecipes) {
   startCommand
