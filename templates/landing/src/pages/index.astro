@@ -1,0 +1,140 @@
+---
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{{PROJECT_NAME}}</title>
+  </head>
+  <body>
+    <main class="hero">
+      <div class="orb orb-one"></div>
+      <div class="orb orb-two"></div>
+      <section class="content">
+        <p class="eyebrow">Now available</p>
+        <h1>{{PROJECT_NAME}}</h1>
+        <p class="lede">Build a focused first impression for your product, event, or new idea. This starter is already polished and responsive.</p>
+        <button type="button" class="theme-toggle" data-theme-toggle>Toggle theme</button>
+        <div class="actions">
+          <a class="primary" href="#contact">Get started</a>
+          <a class="secondary" href="#details">Learn more</a>
+        </div>
+      </section>
+      <section id="details" class="proof">
+        <span>Fast</span>
+        <span>Simple</span>
+        <span>Ready</span>
+      </section>
+    </main>
+  </body>
+</html>
+
+<style>
+  :global(*) { box-sizing: border-box; }
+  :global(body) {
+    min-height: 100vh;
+    margin: 0;
+    overflow-x: hidden;
+    background: #08111f;
+    color: #f8fafc;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  }
+  :global(body.light) { background:#eef2ff; color:#172033; }
+  :global(body.light) .content { color:#172033; }
+  :global(body.light) .lede { color:#475569; }
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 4rem 1.5rem;
+  }
+  .orb {
+    position: absolute;
+    border-radius: 999px;
+    filter: blur(1px);
+    opacity: .45;
+  }
+  .orb-one {
+    width: 22rem;
+    height: 22rem;
+    right: -8rem;
+    top: -10rem;
+    background: #2563eb;
+  }
+  .orb-two {
+    width: 18rem;
+    height: 18rem;
+    left: -8rem;
+    bottom: -8rem;
+    background: #22c55e;
+  }
+  .content {
+    position: relative;
+    z-index: 1;
+    max-width: 46rem;
+    text-align: center;
+  }
+  .eyebrow {
+    margin: 0 0 1.25rem;
+    color: #93c5fd;
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(4rem, 13vw, 9rem);
+    line-height: .85;
+    letter-spacing: -.08em;
+  }
+  .lede {
+    max-width: 38rem;
+    margin: 2rem auto 0;
+    color: #cbd5e1;
+    font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+  }
+  .actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin-top: 2rem;
+  }
+  .actions a {
+    border-radius: 999px;
+    padding: .9rem 1.25rem;
+    font-weight: 800;
+    text-decoration: none;
+  }
+  .primary { background: #60a5fa; color: #08111f; }
+  .theme-toggle { margin-top:1.25rem; border:1px solid #475569; border-radius:999px; background:transparent; color:inherit; padding:.55rem .85rem; cursor:pointer; }
+  .secondary { border: 1px solid #475569; color: #e2e8f0; }
+  .proof {
+    position: absolute;
+    bottom: 2rem;
+    display: flex;
+    gap: 1.5rem;
+    color: #94a3b8;
+    font-size: .78rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  @media (max-width: 700px) {
+    .hero { padding: 3rem 1.25rem 5rem; }
+    h1 { font-size: clamp(3.25rem, 18vw, 5.5rem); }
+    .actions { flex-direction: column; align-items: stretch; }
+    .actions a { text-align: center; }
+    .proof { bottom: 1.25rem; gap: .75rem; font-size: .68rem; }
+  }
+</style>
+
+<script>
+  const toggle = document.querySelector("[data-theme-toggle]");
+  toggle?.addEventListener("click", () => {
+    document.body.classList.toggle("light");
+  });
+</script>

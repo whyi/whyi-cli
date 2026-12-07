@@ -1,0 +1,83 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = "Notes and stories from this blog." } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="/">{ {{PROJECT_NAME_JSON}} }</a>
+      <nav aria-label="Main navigation">
+        <a href="/">Home</a>
+        <a href="/blog/">Blog</a>
+      </nav>
+    </header>
+    <slot />
+    <footer class="site-footer">
+      <p>Made with care using Astro.</p>
+    </footer>
+  </body>
+</html>
+
+<style>
+  :global(*) {
+    box-sizing: border-box;
+  }
+
+  :global(body) {
+    margin: 0;
+    color: #24211f;
+    background: #fbf8f2;
+    font-family: Georgia, "Times New Roman", serif;
+    line-height: 1.65;
+  }
+
+  .site-header,
+  .site-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem;
+  }
+
+  .site-header {
+    border-bottom: 1px solid #eee6da;
+  }
+
+  .wordmark {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  nav {
+    display: flex;
+    gap: 1.25rem;
+  }
+
+  a {
+    color: inherit;
+    text-decoration-color: #bf6d45;
+    text-underline-offset: 0.2em;
+  }
+
+  .site-footer {
+    justify-content: flex-start;
+    margin-top: 5rem;
+    border-top: 1px solid #e8dfd3;
+    color: #655e55;
+    font-size: 0.9rem;
+  }
+</style>

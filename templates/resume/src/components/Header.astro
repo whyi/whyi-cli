@@ -1,0 +1,23 @@
+---
+import ThemeIcon from "./ThemeIcon.astro";
+
+interface Props {
+  name: string;
+}
+
+const { name } = Astro.props;
+const initials = name
+  .split(/\s+/)
+  .filter(Boolean)
+  .map((word) => word[0].toUpperCase())
+  .slice(0, 2)
+  .join("");
+---
+
+<div class="resume-initials" aria-hidden="true">
+  <span>{initials}</span>
+</div>
+<div class="resume-actions print-hidden">
+  <a class="download" href="#experience" aria-label="View resume experience">View</a>
+  <ThemeIcon />
+</div>

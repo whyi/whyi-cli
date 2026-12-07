@@ -1,0 +1,59 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = "A fast, simple static site." } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+  </head>
+  <body>
+    <header>
+      <a class="wordmark" href="/">{ {{PROJECT_NAME_JSON}} }</a>
+      <nav aria-label="Main navigation">
+        <a href="/">Home</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+    <slot />
+  </body>
+</html>
+
+<style>
+  :global(*) { box-sizing: border-box; }
+  :global(body) {
+    min-height: 100vh;
+    margin: 0;
+    color: #172033;
+    background: #f7f9fc;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  nav { display: flex; gap: 1.5rem; }
+  a { color: #334155; font-weight: 700; text-decoration: none; }
+  a:hover { color: #2563eb; }
+  .wordmark { font-weight: 700; text-decoration: none; }
+  :global(main) {
+    max-width: 72rem;
+  }
+  @media (max-width: 700px) {
+    header { padding: 1rem 1.25rem; }
+    nav { gap: .75rem; font-size: .9rem; }
+  }
+</style>

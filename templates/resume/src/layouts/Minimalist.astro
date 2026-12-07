@@ -1,0 +1,37 @@
+---
+import Header from "../components/Header.astro";
+import Company from "../components/Company.astro";
+import Education from "../components/Education.astro";
+import OpenSource from "../components/OpenSource.astro";
+import Footer from "../components/Footer.astro";
+import "../styles.css";
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={`${title} resume`} />
+    <title>{title}</title>
+  </head>
+  <body>
+    <div class="container">
+      <article class="minimalist">
+        <Header name={title} />
+        <slot />
+        <Company />
+        <Education />
+        <OpenSource />
+        <Footer />
+      </article>
+    </div>
+  </body>
+</html>

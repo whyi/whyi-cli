@@ -1,0 +1,30 @@
+---
+const educations = [
+  {
+    degree: "Degree Name",
+    institution: "Example University",
+    duration: "2020 - 2022",
+    location: "City, State",
+  },
+  {
+    degree: "Degree Name",
+    institution: "Example College",
+    duration: "2016 - 2020",
+    location: "City, State",
+  },
+];
+---
+
+<section class="education">
+  <h2>Education</h2>
+  <div class="education-container">
+    {educations.map((education) => (
+      <article class="education-entry">
+        <div class="education-title">{education.degree}</div>
+        <div class="education-duration">{education.duration}</div>
+        <div class="education-name">{education.institution}</div>
+        <div class="education-location">{education.location}</div>
+      </article>
+    ))}
+  </div>
+</section>

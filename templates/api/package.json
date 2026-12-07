@@ -1,0 +1,14 @@
+{
+  "name": "{{PACKAGE_NAME}}",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "node dist/server.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.19.0",
+    "npm": ">=9.6.5"
+  }
+}

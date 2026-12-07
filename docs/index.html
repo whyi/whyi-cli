@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="whyi creates native, validated projects with one opinionated command."
+    />
+    <link rel="canonical" href="https://www.whyi.net/cli" />
+    <meta property="og:title" content="whyi — One command, a working project" />
+    <meta property="og:description"     content="Start a native blog, static site, web app, docs, CLI, resume, portfolio, landing, or contact project with one command." />
+    <meta property="og:url" content="https://www.whyi.net/cli" />
+    <title>whyi — One command, a working project</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="nav-shell">
+      <nav class="nav" aria-label="Primary navigation">
+        <a class="brand" href="#" aria-label="whyi home">
+          <img class="brand-mark" src="./assets/whyi-new-logo-round.gif" alt="" />
+          <span>whyi</span>
+        </a>
+        <div class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#recipes">Recipes</a>
+          <a
+            href="https://github.com/whyi/whyi-cli"
+            target="_blank"
+            rel="noreferrer"
+          >GitHub</a>
+        </div>
+        <a
+          class="button button-small"
+          href="https://github.com/whyi/whyi-cli/releases/tag/v0.3.0"
+          target="_blank"
+          rel="noreferrer"
+        >Get v0.3.0</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">Opinionated project launcher</div>
+          <h1>One command.<br /><span>A working project.</span></h1>
+          <p class="hero-lede">
+            Start a native blog, static site, web app, docs, CLI, or portfolio without
+            stitching together scaffolding, scripts, and setup.
+          </p>
+          <div class="install">
+            <code id="install-command">npm install --global https://github.com/whyi/whyi-cli/releases/download/v0.3.0/whyi-0.3.0.tgz</code>
+            <button class="copy-button" type="button" data-copy="install-command" aria-label="Copy install command">
+              Copy
+            </button>
+          </div>
+          <div class="hero-actions">
+            <a
+              class="button"
+              href="https://github.com/whyi/whyi-cli/releases/tag/v0.3.0"
+              target="_blank"
+              rel="noreferrer"
+            >Download release</a>
+            <a
+              class="text-link"
+              href="https://github.com/whyi/whyi-cli"
+              target="_blank"
+              rel="noreferrer"
+            >View source <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+
+        <div class="demo-frame" aria-label="whyï CLI demo">
+          <div class="demo-bar">
+            <span></span><span></span><span></span>
+            <p>whyi demo</p>
+          </div>
+          <img
+            src="./assets/whyi-mvp-demo.gif"
+            alt="A terminal demo showing whyi discovering templates and starting a project"
+          />
+        </div>
+      </section>
+
+      <section class="proof-strip" aria-label="Product highlights">
+        <div><strong>1</strong><span>command</span></div>
+        <div><strong>10</strong><span>built-in templates</span></div>
+        <div><strong>0</strong><span>whyi runtime dependencies</span></div>
+      </section>
+
+      <section class="features" id="features">
+        <div class="section-heading">
+          <div class="eyebrow">Built for a fast first run</div>
+          <h2>From empty folder to verified project.</h2>
+        </div>
+        <div class="feature-grid">
+          <article>
+            <span class="feature-number">01</span>
+            <h3>Opinionated defaults</h3>
+            <p>Start with one coherent stack and a focused set of native scripts.</p>
+          </article>
+          <article>
+            <span class="feature-number">02</span>
+            <h3>Validated setup</h3>
+            <p>Prerequisites, build output, and generated project structure are checked.</p>
+          </article>
+          <article>
+            <span class="feature-number">03</span>
+            <h3>Native ownership</h3>
+            <p>The generated project works without whyi. Keep the files and ecosystem tools.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="capabilities" aria-label="whyï core capabilities">
+        <div class="section-heading">
+          <div class="eyebrow">Core workflow</div>
+          <h2>Simple. Native. Direct.</h2>
+        </div>
+        <div class="capability-grid">
+          <article>
+            <code>whyi templates</code>
+            <h3>See every template</h3>
+            <p>Discover the complete built-in template list before creating a project.</p>
+          </article>
+          <article>
+            <code>whyi start</code>
+            <h3>Launch clearly</h3>
+            <p>Choose a template and target directory, then let whyi create and build it.</p>
+          </article>
+          <article>
+            <code>whyi status</code>
+            <h3>Inspect native projects</h3>
+            <p>Recognize existing generated projects and report their package metadata.</p>
+          </article>
+          <article>
+            <code>whyi build / dev</code>
+            <h3>Stay in the native flow</h3>
+            <p>Run existing project tooling through concise lifecycle commands.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="recipes" id="recipes">
+        <div class="section-heading">
+          <div class="eyebrow">Built-in recipes</div>
+          <h2>Choose a project. Start creating.</h2>
+        </div>
+        <div class="recipe-grid">
+          <article>
+            <div class="recipe-icon">B</div>
+            <div>
+              <h3>Blog</h3>
+              <code>whyi start blog ./my-blog</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">S</div>
+            <div>
+              <h3>Static site</h3>
+              <code>whyi start static ./my-site</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">A</div>
+            <div>
+              <h3>API</h3>
+              <code>whyi start api ./my-api</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">W</div>
+            <div>
+              <h3>Web app</h3>
+              <code>whyi start web ./my-web</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">D</div>
+            <div>
+              <h3>Docs</h3>
+              <code>whyi start docs ./my-docs</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">C</div>
+            <div>
+              <h3>CLI</h3>
+              <code>whyi start cli ./my-cli</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">R</div>
+            <div>
+              <h3>Resume</h3>
+              <code>whyi start resume ./my-resume</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">P</div>
+            <div>
+              <h3>Portfolio</h3>
+              <code>whyi start portfolio ./my-portfolio</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">L</div>
+            <div>
+              <h3>Landing</h3>
+              <code>whyi start landing ./my-landing</code>
+            </div>
+          </article>
+          <article>
+            <div class="recipe-icon">C</div>
+            <div>
+              <h3>Contact</h3>
+              <code>whyi start contact ./my-contact</code>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="cta">
+        <div>
+          <div class="eyebrow">Start with whyi</div>
+          <h2>Make the first move.</h2>
+        </div>
+        <div class="cta-actions">
+          <a
+            class="button button-light"
+            href="https://github.com/whyi/whyi-cli/releases/tag/v0.2.0"
+            target="_blank"
+            rel="noreferrer"
+          >Download v0.3.0</a>
+          <a
+            class="text-link text-link-light"
+            href="https://github.com/whyi/whyi-cli"
+            target="_blank"
+            rel="noreferrer"
+          >GitHub repository <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <a class="brand" href="#">
+        <img class="brand-mark" src="./assets/whyi-new-logo-round.gif" alt="" />
+        <span>whyi</span>
+      </a>
+      <p>Opinionated project launching.</p>
+      <a
+        href="https://github.com/whyi/whyi-cli"
+        target="_blank"
+        rel="noreferrer"
+      >GitHub</a>
+    </footer>
+
+    <script src="./script.js"></script>
+  </body>
+</html>

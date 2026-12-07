@@ -1,0 +1,46 @@
+---
+const companies = [
+  {
+    title: "Senior Software Engineer",
+    name: "Example Company",
+    duration: "2023 - Present",
+    location: "City, State",
+    department: "Engineering Team",
+    bullets: [
+      "Led delivery of a production application used by a large customer base.",
+      "Improved reliability, performance, and developer workflows.",
+      "Collaborated across product, design, and engineering teams.",
+    ],
+  },
+  {
+    title: "Software Engineer",
+    name: "Previous Company",
+    duration: "2020 - 2023",
+    location: "City, State",
+    department: "Product Engineering",
+    bullets: [
+      "Built and maintained customer-facing web features.",
+      "Reduced latency and improved system observability.",
+      "Automated repetitive deployment and release work.",
+    ],
+  },
+];
+---
+
+<section class="company" id="experience">
+  <h2>Professional Experience</h2>
+  <div class="company-container">
+    {companies.map((company) => (
+      <article class="company-entry">
+        <div class="company-title">{company.title}</div>
+        <div class="company-duration">{company.duration}</div>
+        <div class="company-name">{company.name}</div>
+        <div class="company-location">{company.location}</div>
+        <div class="company-description">
+          <h4>{company.department}</h4>
+          <ul>{company.bullets.map((bullet) => <li>{bullet}</li>)}</ul>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>

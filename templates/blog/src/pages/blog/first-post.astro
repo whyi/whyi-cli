@@ -1,0 +1,68 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+---
+
+<SiteLayout
+  title="A beginning, not a blank page — {{HTML_PROJECT_NAME}}"
+  description="A welcome note for the first post on {{HTML_PROJECT_NAME}}."
+>
+  <main class="post">
+    <a class="back-link" href="/blog/">← All posts</a>
+    <p class="date">{{POST_DATE}}</p>
+    <h1>A beginning, not a blank page</h1>
+    <p class="lead">Every good publication starts with one idea worth sharing.</p>
+    <div class="prose">
+      <p>
+        This is the first post on {{HTML_PROJECT_NAME}}. It is here to show how a finished article
+        can look and to give you a place to begin.
+      </p>
+      <h2>Make it yours</h2>
+      <p>
+        Edit this page, add a new Astro page in <code>src/pages/blog/</code>, and link to it
+        from the blog index. Astro turns these files into fast, static pages.
+      </p>
+      <p>Thanks for reading. The next story is yours to write.</p>
+    </div>
+  </main>
+</SiteLayout>
+
+<style>
+  .post {
+    max-width: 46rem;
+    margin: 4rem auto;
+    padding: 0 1.25rem;
+  }
+
+  .back-link {
+    color: #8a4c30;
+  }
+
+  .date {
+    margin-top: 3rem;
+    color: #8a7662;
+    font-size: 0.9rem;
+  }
+
+  h1 {
+    margin: 0.5rem 0 1rem;
+    font-size: clamp(2.7rem, 7vw, 4.5rem);
+    font-weight: 500;
+    letter-spacing: -0.05em;
+    line-height: 1.05;
+  }
+
+  .lead {
+    color: #655e55;
+    font-size: 1.3rem;
+  }
+
+  .prose {
+    margin-top: 3rem;
+    font-size: 1.1rem;
+  }
+
+  .prose h2 {
+    margin-top: 2.5rem;
+    font-size: 1.7rem;
+  }
+</style>
