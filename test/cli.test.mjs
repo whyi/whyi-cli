@@ -274,6 +274,32 @@ test("package metadata and packed files expose the curated templates", async () 
   }
 });
 
+test("every built-in template passes a real npm install and build", async () => {
+  const tempDirectory = await mkdtemp(path.join(tmpdir(), "whyi-real-builds-"));
+  try {
+    for (const templateName of [
+      "blog", "static", "api", "web", "docs", "cli",
+      "resume", "portfolio", "landing", "contact",
+    ]) {
+      const targetDirectory = path.join(tempDirectory, `real-${templateName}`);
+      const generated = runCli(["start", templateName, targetDirectory]);
+      assert.equal(
+        generated.status,
+        0,
+        `${templateName} failed:\n${generated.stdout}\n${generated.stderr}`,
+      );
+      const output = `${generated.stdout}\n${generated.stderr}`.toLowerCase();
+      assert.doesNotMatch(
+        output,
+        /deprecated|npm warn|tsconfck|\bwarn\b/,
+        `${templateName} emitted a warning`,
+      );
+    }
+  } finally {
+    await rm(tempDirectory, { recursive: true, force: true });
+  }
+});
+
 test("all curated templates pass a complete native build smoke", async () => {
   const cases = [
     ["blog", "my-blog", "Astro production build"],

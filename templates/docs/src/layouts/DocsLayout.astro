@@ -42,11 +42,11 @@ const { title } = Astro.props;
   .github { color: #64748b; font-size: .85rem; text-decoration: none; }
   .top-actions { display:flex; align-items:center; gap:.75rem; }
   .top-actions button { border:1px solid #cbd5e1; border-radius:999px; background:white; color:#334155; padding:.45rem .7rem; cursor:pointer; }
-  :global(body.dark) { background:#111827; color:#edf1f7; }
-  :global(body.dark) .topbar { background:#111827; border-color:#374151; }
-  :global(body.dark) aside { border-color:#374151; }
-  :global(body.dark) aside a.active { background:#1f2937; color:#93c5fd; }
-  :global(body.dark) code { background:#1f2937; color:#dbeafe; }
+  body.dark { background:#111827; color:#edf1f7; }
+  body.dark .topbar { background:#111827; border-color:#374151; }
+  body.dark aside { border-color:#374151; }
+  body.dark aside a.active { background:#1f2937; color:#93c5fd; }
+  body.dark code { background:#1f2937; color:#dbeafe; }
   .shell { max-width: 68rem; min-height: calc(100vh - 64px); margin: 0 auto; display: grid; grid-template-columns: 14rem 1fr; }
   aside { padding: 3rem 1.5rem; border-right: 1px solid #e2e8f0; }
   aside .label { margin: 0 0 1rem; color: #94a3b8; font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }

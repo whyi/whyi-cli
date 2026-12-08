@@ -83,6 +83,12 @@ Whyi is a simple project template launcher.
 - Public docs and template discovery show all 10 built-in templates.
 - Static and visual templates retain responsive CSS, scripts, and light/dark theme controls.
 
+## Real Template Build Milestone
+
+- Every built-in template is generated and built with real npm dependencies.
+- The docs template uses valid CSS selectors without Astro/LigthningCSS warnings.
+- Template build regressions reject deprecated packages and warning output.
+
 ## Polished Resume Milestone
 
 - Resume template follows a minimalist resume structure.
