@@ -15,4 +15,9 @@ npm run build
 npm run preview
 ```
 
-Add a new page under `src/pages/blog/` to publish a post.
+## Add or remove posts
+
+- Add a new post file under `src/pages/blog/`.
+- Link the new post from `src/pages/blog/index.astro`.
+- Remove a post by deleting its `.astro` file.
+- Edit the shared header, footer, theme toggle, and navigation in `src/layouts/SiteLayout.astro`.

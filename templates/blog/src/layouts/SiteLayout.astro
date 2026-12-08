@@ -22,6 +22,9 @@ const { title, description = "Notes and stories from this blog." } = Astro.props
         <a href="/">Home</a>
         <a href="/blog/">Blog</a>
       </nav>
+      <button type="button" data-theme-toggle aria-label="Toggle light and dark theme">
+        Toggle theme
+      </button>
     </header>
     <slot />
     <footer class="site-footer">
@@ -57,6 +60,30 @@ const { title, description = "Notes and stories from this blog." } = Astro.props
     border-bottom: 1px solid #eee6da;
   }
 
+  :global(body.dark) {
+    color: #edf1f7;
+    background: #17191f;
+  }
+
+  :global(body.dark) .site-header,
+  :global(body.dark) .site-footer {
+    border-color: #454b57;
+  }
+
+  :global(body.dark) .site-footer,
+  :global(body.dark) article > p:last-child {
+    color: #cbd5e1;
+  }
+
+  button {
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    padding: .55rem .85rem;
+    cursor: pointer;
+  }
+
   .wordmark {
     font-size: 1.25rem;
     font-weight: 700;
@@ -80,4 +107,24 @@ const { title, description = "Notes and stories from this blog." } = Astro.props
     color: #655e55;
     font-size: 0.9rem;
   }
+
+  @media (max-width: 700px) {
+    .site-header {
+      flex-wrap: wrap;
+      gap: .75rem;
+    }
+
+    nav {
+      order: 3;
+      width: 100%;
+      padding-top: .25rem;
+    }
+  }
 </style>
+
+<script>
+  const toggle = document.querySelector("[data-theme-toggle]");
+  toggle?.addEventListener("click", () => {
+    document.body.classList.toggle("dark");
+  });
+</script>

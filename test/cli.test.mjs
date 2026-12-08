@@ -80,6 +80,7 @@ test("templates document simple page and section editing paths", async () => {
   const checks = [
     ["static", "templates/static/README.md", ["src/pages/", "SiteLayout.astro"]],
     ["docs", "templates/docs/README.md", ["src/pages/", "DocsLayout.astro"]],
+    ["blog", "templates/blog/README.md", ["src/pages/blog/", "SiteLayout.astro"]],
     ["portfolio", "templates/portfolio/README.md", ["src/pages/index.astro", "src/pages/projects/"]],
     ["resume", "templates/resume/README.md", ["Company.astro", "Education.astro", "styles.css"]],
   ];
@@ -93,6 +94,12 @@ test("templates document simple page and section editing paths", async () => {
   const staticLayout = await readFile("templates/static/src/layouts/SiteLayout.astro", "utf8");
   assert.match(staticLayout, /data-theme-toggle/);
   assert.match(staticLayout, /href="\/about\/"/);
+
+  const blogLayout = await readFile("templates/blog/src/layouts/SiteLayout.astro", "utf8");
+  assert.match(blogLayout, /data-theme-toggle/);
+  assert.match(blogLayout, /href="\/blog\/"/);
+  assert.match(blogLayout, /body\.dark/);
+  assert.match(blogLayout, /@media \(max-width:/);
 });
 
 test("styled static templates contain responsive CSS and visual sections", async () => {

@@ -95,6 +95,12 @@ Whyi is a simple project template launcher.
 - Template READMEs explain where to add or remove pages and edit resume/portfolio sections.
 - Regression tests verify those editing paths and shared layout behavior.
 
+## Blog Editing Milestone
+
+- Blog header, footer, navigation, and theme toggle are centralized in `src/layouts/SiteLayout.astro`.
+- The README documents adding, linking, and removing post pages under `src/pages/blog/`.
+- Responsive and dark-mode blog layout behavior is covered by regression tests.
+
 ## Polished Resume Milestone
 
 - Resume template follows a minimalist resume structure.
