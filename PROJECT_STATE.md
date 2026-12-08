@@ -89,6 +89,12 @@ Whyi is a simple project template launcher.
 - The docs template uses valid CSS selectors without Astro/LigthningCSS warnings.
 - Template build regressions reject deprecated packages and warning output.
 
+## Editable Template Milestone
+
+- Static page navigation and theme behavior share `src/layouts/SiteLayout.astro`.
+- Template READMEs explain where to add or remove pages and edit resume/portfolio sections.
+- Regression tests verify those editing paths and shared layout behavior.
+
 ## Polished Resume Milestone
 
 - Resume template follows a minimalist resume structure.

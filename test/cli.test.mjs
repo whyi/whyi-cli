@@ -76,6 +76,25 @@ test("resume template contains no personal or employer-specific details", async 
   assert.match(education, /Example College/);
 });
 
+test("templates document simple page and section editing paths", async () => {
+  const checks = [
+    ["static", "templates/static/README.md", ["src/pages/", "SiteLayout.astro"]],
+    ["docs", "templates/docs/README.md", ["src/pages/", "DocsLayout.astro"]],
+    ["portfolio", "templates/portfolio/README.md", ["src/pages/index.astro", "src/pages/projects/"]],
+    ["resume", "templates/resume/README.md", ["Company.astro", "Education.astro", "styles.css"]],
+  ];
+  for (const [name, file, markers] of checks) {
+    const source = await readFile(file, "utf8");
+    for (const marker of markers) {
+      assert.ok(source.includes(marker), `${name} template README missing "${marker}"`);
+    }
+  }
+
+  const staticLayout = await readFile("templates/static/src/layouts/SiteLayout.astro", "utf8");
+  assert.match(staticLayout, /data-theme-toggle/);
+  assert.match(staticLayout, /href="\/about\/"/);
+});
+
 test("styled static templates contain responsive CSS and visual sections", async () => {
   const checks = [
     ["landing", "templates/landing/src/pages/index.astro", ["<style>", "@media", "Get started", ".hero", "Toggle theme"]],
